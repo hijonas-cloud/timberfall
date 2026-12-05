@@ -15,7 +15,10 @@ namespace Timberfall
         public int[] seeds = new int[3];   // apple, pine, birch
         public readonly List<Commission> commissions = new List<Commission>();
         public readonly List<Windbreak> windbreaks = new List<Windbreak>();
-        public Vehicle wagon, cart;
+        public Vehicle wagon, cart, trailer;
+        public readonly List<GameObject> conveyors = new List<GameObject>();
+        public bool Has(string f) { return flags.Contains(f); }
+        public int SeedCap { get { return Has("pouch") ? 20 : 3; } }
         public Vector3 beltDir = Vector3.forward;
         public readonly List<WoodPiece> pieces = new List<WoodPiece>();
         public readonly List<string> flags = new List<string>();
@@ -58,9 +61,13 @@ namespace Timberfall
             while (commissions.Count < 3) commissions.Add(Commission.Random(Rank));
         }
 
-        public void AddSeed(WoodKind k, int n)
+        // Returns how many seeds actually fit.
+        public int AddSeed(WoodKind k, int n)
         {
-            seeds[(int)k] += n;
+            int total = seeds[0] + seeds[1] + seeds[2];
+            int fit = Mathf.Clamp(SeedCap - total, 0, n);
+            seeds[(int)k] += fit;
+            return fit;
         }
 
         void Update()
@@ -141,8 +148,12 @@ namespace Timberfall
                 {
                     items = new List<Item>
                     {
+                        new Item { id = "pouch", name = "Seed pouch", price = 25, desc = "Holds 20 seeds instead of 3. Replanting earns reputation." },
                         new Item { id = "strap", name = "Strap tool", price = 40, desc = "Press G by a cart or wagon to strap the load so it can't spill." },
+                        new Item { id = "cap", name = "Patched work cap", price = 50, desc = "Your first hat. Flops when you run. Purely for looks." },
+                        new Item { id = "bucksaw", name = "Bucksaw", price = 60, desc = "Cuts felled logs on the ground twice as fast, so you can size them for the cart." },
                         new Item { id = "iron", name = "Iron axe head", price = 80, desc = "Chops twice as fast as the borrowed flint hatchet." },
+                        new Item { id = "pike", name = "Pike pole", price = 120, desc = "Hook and grab logs from twice as far away." },
                         new Item { id = "mill", name = "Rattlebox Mill", price = 300, desc = "For your plot. Logs dropped in the hopper come out as planks worth 2.5 times as much." },
                         new Item { id = "bench", name = "Joiner's workbench", price = 200, desc = "For your plot. Drop planks on it to craft crates, stools, chairs and tables for the commission board. E changes what it makes." },
                     };
@@ -154,7 +165,12 @@ namespace Timberfall
                     }
                     items.Add(new Item { id = "steel", name = "Steel axe head", price = 1200, rank = 1, desc = "Three times faster than flint." });
                     items.Add(new Item { id = "windbreak", name = "Windbreak panel", price = 120, rank = 1, desc = "Stand it anywhere. Logs, carts and wagons within 7 m ignore ridge gusts. Buy as many as you like." });
+                    items.Add(new Item { id = "conveyor", name = "Conveyor section", price = 45, rank = 1, desc = "A 4 m roller conveyor for your plot, like the one at the sell yard. Line them up to feed your machines. Buy as many as you like." });
+                    items.Add(new Item { id = "flannel", name = "Bandana and flannel", price = 400, rank = 1, desc = "Ridge outfit with a flapping bandana. Purely for looks." });
+                    items.Add(new Item { id = "charm", name = "Seedcatcher charm", price = 600, rank = 1, desc = "+1 seed from every tree you fell." });
+                    items.Add(new Item { id = "hickory", name = "Hickory handle", price = 800, rank = 1, desc = "Swings 25% faster than ash." });
                     items.Add(new Item { id = "wagon", name = "Ox wagon", price = 1800, rank = 1, desc = "Carries about 9 logs. Press E to drive it. Sways on every turn." });
+                    items.Add(new Item { id = "trailer", name = "Log trailer", price = 1400, rank = 1, desc = "Hitches behind the ox wagon for a second load. Snakes on downhill turns. F beside it hitches or unhitches." });
                 }
                 return items;
             }
@@ -168,6 +184,10 @@ namespace Timberfall
             if (it.id == "mill" && mill != null) return "Owned";
             if (it.id == "bench" && workbench != null) return "Owned";
             if (it.id == "wagon" && wagon != null) return "Owned";
+            if (it.id == "trailer" && trailer != null) return "Owned";
+            if (it.id == "pouch" || it.id == "cap" || it.id == "bucksaw" || it.id == "pike" || it.id == "flannel" || it.id == "charm" || it.id == "hickory")
+                if (Has(it.id)) return "Owned";
+            if (it.id == "trailer" && wagon == null && Rank >= it.rank) return "Needs the ox wagon";
             if (it.tier >= 0 && densifier != null && densifier.tier >= it.tier) return "Owned";
             if (Rank < it.rank) return it.rank < RankName.Length ? "Needs " + RankName[it.rank] : "Later areas";
             if (coins < it.price) return "Save up";
@@ -194,6 +214,17 @@ namespace Timberfall
                 case "mill": placeKind = Machine.Kind.Mill; placeTier = 0; break;
                 case "bench": placeKind = Machine.Kind.Workbench; placeTier = 0; break;
                 case "windbreak": placeKind = Machine.Kind.Windbreak; placeTier = 0; break;
+                case "conveyor": placeKind = Machine.Kind.Conveyor; placeTier = 0; break;
+                case "pouch": case "cap": case "bucksaw": case "pike": case "flannel": case "charm": case "hickory":
+                    flags.Add(it.id);
+                    Toast(it.name + (it.id == "cap" || it.id == "flannel" ? ": looking sharp" : " bought"));
+                    if (Player.I != null) Player.I.RefreshOutfit();
+                    break;
+                case "trailer":
+                    trailer = Vehicle.Create(false, wagon.transform.TransformPoint(-6.2f, 0.3f, 0), wagon.transform.eulerAngles.y, true);
+                    trailer.Hitch(wagon);
+                    Toast("Log trailer hitched to your wagon");
+                    break;
                 default:
                     if (densifier != null)
                     {

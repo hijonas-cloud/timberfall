@@ -89,8 +89,9 @@ namespace Timberfall
             var gs = GameState.I;
             if (gs != null)
             {
-                gs.AddSeed(kind, 1);
-                gs.Toast("Picked up a " + Woods.Name(kind).ToLowerInvariant() + " seed · Q plants it");
+                int got = gs.AddSeed(kind, gs.Has("charm") ? 2 : 1);
+                if (got > 0) gs.Toast("Picked up " + (got > 1 ? got + " " : "a ") + Woods.Name(kind).ToLowerInvariant() + " seed" + (got > 1 ? "s" : "") + " · Q plants");
+                else gs.Toast(gs.Has("pouch") ? "Seed pouch is full" : "Your pockets hold 3 seeds. A seed pouch holds 20");
             }
             // wild trees come back slowly on their own; replanting by hand is faster and earns rep
             Invoke("Regrow", 90f);

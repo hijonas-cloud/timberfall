@@ -1,5 +1,22 @@
 # Changelog
 
+## v0.5.0 — more store items, log trailer, outfits (2026-12-05)
+
+- Fennick's shop now has 10 more items. Starting tools:
+  - Seed pouch, 25: holds 20 seeds. Without it your pockets hold 3.
+  - Patched work cap, 50: flops when you run.
+  - Bucksaw, 60: logs on the ground cut twice as fast.
+  - Pike pole, 120: grab from twice as far away.
+- From Rank 1:
+  - Conveyor section, 45: a 4 m roller conveyor for your plot that drops wood into machine hoppers. Buy as many as you like.
+  - Bandana and flannel, 400: blue flannel shirt and a flapping red bandana.
+  - Seedcatcher charm, 600: +1 seed per tree.
+  - Hickory handle, 800: swings 25% faster.
+  - Log trailer, 1400: needs the ox wagon.
+- Log trailer: it hitches behind the ox wagon and follows (and snakes) on turns. F beside it unhitches it. Back the wagon up to it and press F to hitch again, or pull it by hand. It can be strapped and tipped like the other vehicles, and gusts push it too.
+- The save keeps the trailer (hitched or not), conveyor sections and everything you bought.
+- The help card is taller to fit the new controls.
+
 ## v0.4.0 — Whistlecliff Ridge, wind, road events (2026-12-05)
 
 - Whistlecliff Ridge is a real place now: past the gate the road winds about 6 m up onto an open plateau full of windbirch, with the Whistlecliff lookout (hut and windsock) at the top.

@@ -28,4 +28,10 @@ New in v0.4.0:
 17. Ride the zip-line from the lookout tower back down to the road (E).
 18. Watch for road events: a fallen tree across the road, or a "Market rush" banner at the top of the screen.
 
+New in v0.5.0:
+
+19. Buy the seed pouch, the cap and the pike pole. Run around to watch the cap flop, and grab a log from twice as far away.
+20. Buy a few conveyor sections and line them up into your Densifier's hopper.
+21. With the ox wagon bought, buy the log trailer. Drive and watch it follow you. Press F beside it to unhitch it.
+
 Things that are rough on purpose: carts wobble, loads spill, big logs swing on your grab. That's the lovable jank from the plan.

@@ -8,7 +8,8 @@ namespace Timberfall
     // wobbly handling: loads slide and spill on sharp turns unless you strap them.
     public class Vehicle : MonoBehaviour
     {
-        public bool isWagon;
+        public bool isWagon, isTrailer;
+        public Vehicle towedBy;   // a trailer follows the wagon's hitch
         public float hx, hz, top;
         public Rigidbody rb;
         public Player puller, driver;
@@ -22,20 +23,20 @@ namespace Timberfall
         public Vector3 seatLocal;
         bool tipping;
 
-        public string Title { get { return isWagon ? "ox wagon" : "handcart"; } }
+        public string Title { get { return isWagon ? "ox wagon" : isTrailer ? "log trailer" : "handcart"; } }
         public float ForwardSpeed { get { return Vector3.Dot(Compat.GetVel(rb), transform.right); } }
 
-        public static Vehicle Create(bool wagon, Vector3 pos, float yaw)
+        public static Vehicle Create(bool wagon, Vector3 pos, float yaw, bool trailer = false)
         {
-            var g = new GameObject(wagon ? "Ox wagon" : "Handcart");
+            var g = new GameObject(wagon ? "Ox wagon" : trailer ? "Log trailer" : "Handcart");
             g.transform.position = pos;
             g.transform.eulerAngles = new Vector3(0, yaw, 0);
             var v = g.AddComponent<Vehicle>();
-            v.isWagon = wagon;
+            v.isWagon = wagon; v.isTrailer = trailer && !wagon;
             v.rb = g.AddComponent<Rigidbody>();
             v.rb.interpolation = RigidbodyInterpolation.Interpolate;
             var t = g.transform;
-            var red = Shapes.Mat(wagon ? "#B5503A" : "#9C6B3E");
+            var red = Shapes.Mat(wagon ? "#B5503A" : trailer ? "#5E8C6A" : "#9C6B3E");
             var dark = Shapes.Mat("#7A4E2D");
             float wr;
             if (!wagon)
@@ -193,7 +194,18 @@ namespace Timberfall
             local.z *= 0.85f; // wheels resist sliding sideways
             var av = rb.angularVelocity;
             var gs = GameState.I;
-            if (puller != null)
+            if (towedBy != null && puller == null)
+            {
+                var hitch = towedBy.transform.TransformPoint(-towedBy.hx - 0.3f, 0, 0);
+                var to = hitch - transform.position; to.y = 0;
+                float dist = to.magnitude;
+                var fwd = transform.right; fwd.y = 0; fwd.Normalize();
+                float want = dist > 3.5f ? Mathf.Min(14f, (dist - 3.5f) * 10f) : 0f;
+                local.x = Mathf.Lerp(local.x, want * Mathf.Max(0, Vector3.Dot(fwd, to.normalized)), 0.5f);
+                if (dist > 0.6f) av.y = Vector3.SignedAngle(fwd, to, Vector3.up) * Mathf.Deg2Rad * 3f;
+                if (dist > 12f) { towedBy = null; if (gs != null) gs.Toast("The trailer came unhitched!"); }
+            }
+            else if (puller != null)
             {
                 var to = puller.transform.position - transform.position; to.y = 0;
                 float dist = to.magnitude;
@@ -237,6 +249,13 @@ namespace Timberfall
             transform.SetPositionAndRotation(pos + Vector3.up * 0.2f, rot);
             rb.position = transform.position; rb.rotation = rot;
             Compat.SetVel(rb, Vector3.zero); rb.angularVelocity = Vector3.zero;
+        }
+
+        public void Hitch(Vehicle wagon)
+        {
+            towedBy = wagon;
+            if (wagon == null) return;
+            foreach (var a in Colliders) foreach (var b in wagon.Colliders) Physics.IgnoreCollision(a, b, true);
         }
 
         public Vector3 SeatPoint { get { return transform.TransformPoint(seatLocal); } }

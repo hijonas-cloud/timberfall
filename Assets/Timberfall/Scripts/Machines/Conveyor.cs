@@ -9,6 +9,17 @@ namespace Timberfall
         public float speed = 1.6f;
         public Vector3 Dir { get { return transform.forward; } }
 
+        // A 4 m section from the shop: high enough at its far end to drop wood into a hopper.
+        public static GameObject PlaceSection(Vector3 pos, float yaw)
+        {
+            var g = new GameObject("Conveyor section");
+            g.transform.position = pos;
+            g.transform.eulerAngles = new Vector3(0, yaw, 0);
+            Build(g.transform, new Vector3(0, 0, -2f), 4f, 1.2f, 1.5f, 1.3f);
+            if (GameState.I != null) GameState.I.conveyors.Add(g);
+            return g;
+        }
+
         public static Conveyor Build(Transform parent, Vector3 localPos, float L, float W, float h0, float h1)
         {
             var root = new GameObject("Roller conveyor").transform;

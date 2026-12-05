@@ -95,7 +95,7 @@ namespace Timberfall
                 p.rb.AddForce(dir * accel, ForceMode.Acceleration);
                 p.rb.AddTorque(Vector3.Cross(Vector3.up, dir) * accel * 0.6f, ForceMode.Acceleration);
             }
-            foreach (var v in new[] { gs.cart, gs.wagon })
+            foreach (var v in new[] { gs.cart, gs.wagon, gs.trailer })
             {
                 if (v == null || !Terra.OnRidge(v.transform.position) || Sheltered(v.transform.position)) continue;
                 int loose = v.strapped ? 0 : v.Cargo().Count;

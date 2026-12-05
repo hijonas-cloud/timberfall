@@ -133,7 +133,8 @@ namespace Timberfall
 
         void HelpCard(float W, float H)
         {
-            var r = new Rect(W / 2 - 300, H / 2 - 320, 600, 640);
+            float hh = Mathf.Min(H - 20f, 740f);
+            var r = new Rect(W / 2 - 300, H / 2 - hh / 2f, 600, hh);
             GUI.Box(r, GUIContent.none, panel);
             GUILayout.BeginArea(new Rect(r.x + 24, r.y + 18, r.width - 48, r.height - 36));
             GUILayout.Label("How to play", h2);
@@ -149,6 +150,7 @@ namespace Timberfall
                 "<b>Workbench</b> drop planks on it to craft goods · E beside it changes the recipe",
                 "<b>Commissions</b> sell a matching crafted good for bonus coins and rep (board by Fennick's)",
                 "<b>Seeds</b> felling drops a seed · Q plants where you aim · Z picks the seed type",
+                "<b>Ridge</b> gusts roll loose logs: strap loads, stand windbreaks · zip-line at the lookout (E)",
                 "<b>Demo shortcut</b> P adds 1,000 coins",
             };
             foreach (var l in lines) GUILayout.Label("• " + l, body);

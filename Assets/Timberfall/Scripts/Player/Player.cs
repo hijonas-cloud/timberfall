@@ -28,6 +28,11 @@ namespace Timberfall
         ZipLine zip; float zipT;
         public bool Zipping { get { return zip != null; } }
 
+        float Reach { get { return gs.Has("pike") ? 9.6f : 4.8f; } }
+        float SwingLen { get { return gs.Has("hickory") ? 0.3f : 0.38f; } }
+        Transform hat, hatBrim, bandana;
+        MeshRenderer shirtR;
+
         public string tip = "", info = "";
         public float Yaw { get { return yaw; } }
         public void SetPose(Vector3 p, float y) { Teleport(p); yaw = y; }
@@ -61,12 +66,13 @@ namespace Timberfall
         }
 
         void Awake() { I = this; }
+        void Start() { RefreshOutfit(); }
 
         void BuildFox()
         {
             fox = new GameObject("Fox").transform; fox.SetParent(transform, false);
             var fur = Shapes.Mat("#D9772B"); var cream = Shapes.Mat("#F6E7CF"); var shirt = Shapes.Mat("#B5503A"); var dark = Shapes.Mat("#2A1F18");
-            Shapes.Box(fox, new Vector3(0.8f, 0.9f, 0.55f), shirt, new Vector3(0, 1f, 0));
+            shirtR = Shapes.Box(fox, new Vector3(0.8f, 0.9f, 0.55f), shirt, new Vector3(0, 1f, 0)).GetComponent<MeshRenderer>();
             Shapes.Box(fox, new Vector3(0.5f, 0.55f, 0.08f), cream, new Vector3(0, 0.98f, 0.29f));
             foxHead = new GameObject("Head").transform; foxHead.SetParent(fox, false); foxHead.localPosition = new Vector3(0, 1.72f, 0);
             Shapes.Box(foxHead, new Vector3(0.7f, 0.6f, 0.6f), fur, Vector3.zero);
@@ -146,8 +152,9 @@ namespace Timberfall
             if (swing >= 0)
             {
                 swing += dt;
-                if (swing > 0.17f && swing - dt <= 0.17f) Hit();
-                if (swing >= 0.38f) swing = -1f;
+                float hitAt = SwingLen * 0.45f;
+                if (swing > hitAt && swing - dt <= hitAt) Hit();
+                if (swing >= SwingLen) swing = -1f;
             }
             Prompts();
         }
@@ -203,8 +210,8 @@ namespace Timberfall
         bool Aim(out RaycastHit hit)
         {
             var ray = cam.ViewportPointToRay(new Vector3(0.5f, 0.5f, 0));
-            if (Physics.Raycast(ray, out hit, zoom + 6f, Mask, QueryTriggerInteraction.Ignore))
-                return Vector3.Distance(hit.point, head) < 4.8f;
+            if (Physics.Raycast(ray, out hit, zoom + Reach + 1.2f, Mask, QueryTriggerInteraction.Ignore))
+                return Vector3.Distance(hit.point, head) < Reach;
             return false;
         }
 
@@ -262,7 +269,9 @@ namespace Timberfall
             var seg = CuttableAt(h);
             if (seg == null) return;
             var tree = seg.GetComponentInParent<TreeRoot>();
-            seg.Hit(h.point, gs.AxePower, transform.position);
+            float power = gs.AxePower;
+            if (tree == null && gs.Has("bucksaw")) power *= 2f;   // the bucksaw makes short work of logs on the ground
+            seg.Hit(h.point, power, transform.position);
             FX.Chips(h.point, Woods.Ring(seg.kind, seg.bonus), 8, 5f);
             Sfx.Play("chop");
             if (tree != null) tree.Shake();
@@ -315,7 +324,7 @@ namespace Timberfall
             if (driving != null) return driving;
             if (pulling != null) return pulling;
             Vehicle best = null; float bd = 999;
-            foreach (var v in new[] { gs.cart, gs.wagon })
+            foreach (var v in new[] { gs.cart, gs.wagon, gs.trailer })
             {
                 if (v == null) continue;
                 float d = FlatDist(v.transform.position, transform.position);
@@ -354,9 +363,42 @@ namespace Timberfall
 
         void TogglePull()
         {
-            if (driving != null || gs.cart == null) return;
-            if (pulling != null) { pulling.puller = null; pulling = null; gs.Toast("Let go of the handcart"); return; }
-            if (FlatDist(gs.cart.transform.position, transform.position) < 4.5f) { pulling = gs.cart; pulling.puller = this; gs.Toast("Pulling the handcart"); }
+            if (driving != null) return;
+            if (pulling != null) { pulling.puller = null; gs.Toast("Let go of the " + pulling.Title); pulling = null; return; }
+            var tr = gs.trailer;
+            if (tr != null && FlatDist(tr.transform.position, transform.position) < 4.5f)
+            {
+                if (tr.towedBy != null) { tr.Hitch(null); foreach (var a in tr.Colliders) foreach (var b in gs.wagon.Colliders) Physics.IgnoreCollision(a, b, false); gs.Toast("Trailer unhitched. F again to hitch or pull it"); return; }
+                if (gs.wagon != null && FlatDist(gs.wagon.transform.TransformPoint(-gs.wagon.hx, 0, 0), tr.transform.position) < 6f) { tr.Hitch(gs.wagon); gs.Toast("Trailer hitched to the wagon"); return; }
+                pulling = tr; pulling.puller = this; gs.Toast("Pulling the log trailer by hand. Heavy!"); return;
+            }
+            if (gs.cart != null && FlatDist(gs.cart.transform.position, transform.position) < 4.5f) { pulling = gs.cart; pulling.puller = this; gs.Toast("Pulling the handcart"); }
+        }
+
+        // Hat and outfit from the shop. Called on start, after buying, and after loading.
+        public void RefreshOutfit()
+        {
+            if (gs == null || foxHead == null) return;
+            if (gs.Has("cap") && hat == null)
+            {
+                hat = new GameObject("Cap").transform; hat.SetParent(foxHead, false); hat.localPosition = new Vector3(0, 0.36f, 0);
+                var cloth = Shapes.Mat("#5E8C6A");
+                Shapes.Box(hat, new Vector3(0.66f, 0.18f, 0.6f), cloth, Vector3.zero);
+                Shapes.Box(hat, new Vector3(0.2f, 0.06f, 0.2f), Shapes.Mat("#C9A13B"), new Vector3(0.18f, 0.1f, -0.1f));
+                hatBrim = new GameObject("Brim").transform; hatBrim.SetParent(hat, false); hatBrim.localPosition = new Vector3(0, -0.07f, 0.3f);
+                Shapes.Box(hatBrim, new Vector3(0.6f, 0.05f, 0.34f), cloth, new Vector3(0, 0, 0.15f));
+            }
+            if (gs.Has("flannel"))
+            {
+                var m = Shapes.Mat("#3E6B8C");
+                if (shirtR != null) shirtR.sharedMaterial = m;
+                if (bandana == null)
+                {
+                    bandana = new GameObject("Bandana").transform; bandana.SetParent(fox, false); bandana.localPosition = new Vector3(0, 1.42f, -0.05f);
+                    Shapes.Box(bandana, new Vector3(0.72f, 0.14f, 0.62f), Shapes.Mat("#C0392B"), Vector3.zero);
+                    Shapes.Box(bandana, new Vector3(0.18f, 0.32f, 0.04f), Shapes.Mat("#C0392B"), new Vector3(0.12f, -0.1f, -0.33f));
+                }
+            }
         }
 
         void Strap()
@@ -470,7 +512,8 @@ namespace Timberfall
             placing = true; placeKind = k; placeTier = tier; placePrice = price; placeYaw = 0;
             Drop();
             if (ghost == null) ghost = Shapes.Box(null, new Vector3(2.4f, 1.4f, 2.2f), Shapes.Mat("#6FD16F"), Vector3.zero);
-            ghost.transform.localScale = k == Machine.Kind.Windbreak ? new Vector3(4f / 2.4f, 2.2f / 1.4f, 0.3f / 2.2f) : Vector3.one;
+            ghost.transform.localScale = k == Machine.Kind.Windbreak ? new Vector3(4f / 2.4f, 2.2f / 1.4f, 0.3f / 2.2f)
+                : k == Machine.Kind.Conveyor ? new Vector3(1.4f / 2.4f, 1.5f / 1.4f, 4f / 2.2f) : Vector3.one;
             ghost.SetActive(true);
             gs.Toast("Click on your plot to place it. R turns it");
         }
@@ -495,13 +538,18 @@ namespace Timberfall
                 ghostOK = brk
                     ? Mathf.Abs(p.z - Terra.RZ(p.x)) > 3f && !Terra.OnLane(p.x, p.z) && FlatDist(p, transform.position) > 1.5f && FlatDist(p, new Vector3(Terra.YX, 0, Terra.YZ)) > 22f
                     : Mathf.Abs(p.x - Terra.PX) < Terra.PW - 1.6f && Mathf.Abs(p.z - Terra.PZ) < Terra.PD - 1.6f && FlatDist(p, transform.position) > 1.8f;
-                if (gs.densifier != null && FlatDist(gs.densifier.transform.position, p) < 3.4f) ghostOK = false;
-                if (gs.mill != null && FlatDist(gs.mill.transform.position, p) < 3.4f) ghostOK = false;
-                if (gs.workbench != null && FlatDist(gs.workbench.transform.position, p) < 3.4f) ghostOK = false;
-                if (!brk && TreeRoot.Near(p, 2.2f)) ghostOK = false;
+                bool conv = placeKind == Machine.Kind.Conveyor;
+                if (conv) ghostOK = Mathf.Abs(p.x - Terra.PX) < Terra.PW - 0.8f && Mathf.Abs(p.z - Terra.PZ) < Terra.PD - 0.8f && FlatDist(p, transform.position) > 1.2f;
+                if (!conv && !brk)
+                {
+                    if (gs.densifier != null && FlatDist(gs.densifier.transform.position, p) < 3.4f) ghostOK = false;
+                    if (gs.mill != null && FlatDist(gs.mill.transform.position, p) < 3.4f) ghostOK = false;
+                    if (gs.workbench != null && FlatDist(gs.workbench.transform.position, p) < 3.4f) ghostOK = false;
+                    if (TreeRoot.Near(p, 2.2f)) ghostOK = false;
+                }
                 if (brk && gs.Rank < 1 && p.x < Terra.GATE + 1f) ghostOK = false;
                 ghost.SetActive(true);
-                ghost.transform.position = p + Vector3.up * (brk ? 1.1f : 0.7f);
+                ghost.transform.position = p + Vector3.up * (brk ? 1.1f : conv ? 0.75f : 0.7f);
                 ghost.transform.rotation = Quaternion.Euler(0, yaw + placeYaw, 0);
                 ghost.GetComponent<MeshRenderer>().sharedMaterial = Shapes.Mat(ghostOK ? "#6FD16F" : "#E05A4A");
             }
@@ -510,9 +558,10 @@ namespace Timberfall
             {
                 if (!ghostOK) { gs.Toast(placeKind == Machine.Kind.Windbreak ? "Not on the road or in the sell yard" : "Place it inside your plot fence"); return; }
                 if (placeKind == Machine.Kind.Windbreak) Windbreak.Create(ghostPos, yaw + placeYaw);
+                else if (placeKind == Machine.Kind.Conveyor) Conveyor.PlaceSection(ghostPos, yaw + placeYaw);
                 else Machine.Create(placeKind, placeTier, ghostPos, yaw + placeYaw);
                 placing = false; ghost.SetActive(false);
-                gs.Toast(placeKind == Machine.Kind.Windbreak ? "Windbreak up. Loads near it are sheltered" : placeKind == Machine.Kind.Workbench ? "Placed! Drop planks on the bench" : "Placed! Drop wood into the hopper");
+                gs.Toast(placeKind == Machine.Kind.Conveyor ? "Conveyor placed. It rolls wood the way you faced it" : placeKind == Machine.Kind.Windbreak ? "Windbreak up. Loads near it are sheltered" : placeKind == Machine.Kind.Workbench ? "Placed! Drop planks on the bench" : "Placed! Drop wood into the hopper");
                 Sfx.Play("clunk");
             }
             if (GameInput.MouseDown(1)) CancelPlacing();
@@ -569,7 +618,9 @@ namespace Timberfall
                 return;
             }
             var nv = NearVehicle();
-            if (nv != null) tip = nv.isWagon ? "Press E to drive the ox wagon" : "Press F to pull the handcart";
+            if (nv != null) tip = nv.isWagon ? "Press E to drive the ox wagon"
+                : nv.isTrailer ? (nv.towedBy != null ? "Press F to unhitch the trailer" : "Press F to hitch it (back it up to the wagon) or pull it")
+                : "Press F to pull the handcart";
         }
 
         // ---------- camera and body animation ----------
@@ -607,7 +658,7 @@ namespace Timberfall
             float armR, fpRot = 0;
             if (swing >= 0)
             {
-                float k = swing / 0.38f;
+                float k = swing / SwingLen;
                 armR = k < 0.45f ? -160f * k / 0.45f : -160f + 100f * (k - 0.45f) / 0.55f;
                 fpRot = k < 0.45f ? -70f * k / 0.45f : -70f + 110f * (k - 0.45f) / 0.55f;
             }
@@ -617,6 +668,9 @@ namespace Timberfall
             fpArm.localEulerAngles = new Vector3(fpRot, 0, 0);
             fpArm.localPosition = new Vector3(0.42f, -0.42f + Mathf.Sin(bob * 2f) * 0.012f, 0.75f);
             tail.localEulerAngles = new Vector3(0, Mathf.Sin(Time.time * 3f) * 17f, 0);
+            float run = (cc != null && cc.enabled) ? new Vector2(cc.velocity.x, cc.velocity.z).magnitude : 0f;
+            if (hatBrim != null) hatBrim.localEulerAngles = new Vector3(Mathf.Sin(Time.time * 14f) * Mathf.Min(25f, run * 2.6f) - Mathf.Min(15f, run * 1.5f), 0, 0);
+            if (bandana != null) bandana.localEulerAngles = new Vector3(0, 0, Mathf.Sin(Time.time * 11f) * Mathf.Min(12f, run * 1.4f));
         }
     }
 }

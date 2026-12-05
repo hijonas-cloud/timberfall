@@ -17,7 +17,7 @@ namespace Timberfall
         [Serializable] public class PieceData { public bool plank, good; public int recipe; public int kind; public float plankValue, plankBonus, scale = 1f; public Vector3 pos; public Quaternion rot; public List<SegData> segs = new List<SegData>(); }
         [Serializable] public class MachineData { public int kind, tier, recipe, loadKind; public float loadBonus; public List<float> loaded = new List<float>(); public Vector3 pos; public float yaw; }
         [Serializable] public class TreeData { public int kind; public float grow; public Vector3 pos; }
-        [Serializable] public class VehicleData { public bool wagon; public Vector3 pos; public Quaternion rot; }
+        [Serializable] public class VehicleData { public bool wagon, trailer, hitched; public Vector3 pos; public Quaternion rot; }
 
         [Serializable]
         public class Data
@@ -33,6 +33,7 @@ namespace Timberfall
             public List<Vector3> stumps = new List<Vector3>();
             public List<TreeData> planted = new List<TreeData>();
             public List<MachineData> windbreaks = new List<MachineData>();
+            public List<MachineData> conveyors = new List<MachineData>();
             public List<int> seeds = new List<int>();
             public List<Commission> commissions = new List<Commission>();
             public List<string> flags = new List<string>();
@@ -55,8 +56,10 @@ namespace Timberfall
                 if (m != null) d.machines.Add(new MachineData { kind = (int)m.kind, tier = m.tier, recipe = m.recipe, loadKind = (int)m.loadKind, loadBonus = m.loadBonus, loaded = new List<float>(m.loaded), pos = m.transform.position, yaw = m.transform.eulerAngles.y });
             foreach (var w in gs.windbreaks)
                 if (w != null) d.windbreaks.Add(new MachineData { kind = (int)Machine.Kind.Windbreak, pos = w.transform.position, yaw = w.transform.eulerAngles.y });
-            foreach (var v in new[] { gs.cart, gs.wagon })
-                if (v != null) d.vehicles.Add(new VehicleData { wagon = v.isWagon, pos = v.transform.position, rot = v.transform.rotation });
+            foreach (var v in new[] { gs.cart, gs.wagon, gs.trailer })
+                if (v != null) d.vehicles.Add(new VehicleData { wagon = v.isWagon, trailer = v.isTrailer, hitched = v.towedBy != null, pos = v.transform.position, rot = v.transform.rotation });
+            foreach (var c in gs.conveyors)
+                if (c != null) d.conveyors.Add(new MachineData { kind = (int)Machine.Kind.Conveyor, pos = c.transform.position, yaw = c.transform.eulerAngles.y });
             foreach (var p in gs.pieces)
             {
                 if (p == null || p.busy) continue;
@@ -132,8 +135,16 @@ namespace Timberfall
                     if (gs.wagon == null) gs.wagon = Vehicle.Create(true, v.pos, 0);
                     gs.wagon.Place(v.pos, v.rot);
                 }
+                else if (v.trailer)
+                {
+                    if (gs.trailer == null) gs.trailer = Vehicle.Create(false, v.pos, 0, true);
+                    gs.trailer.Place(v.pos, v.rot);
+                    if (v.hitched && gs.wagon != null) gs.trailer.Hitch(gs.wagon);
+                }
                 else if (gs.cart != null) gs.cart.Place(v.pos, v.rot);
             }
+            if (d.conveyors != null) foreach (var c in d.conveyors) Conveyor.PlaceSection(c.pos, c.yaw);
+            if (Player.I != null) Player.I.RefreshOutfit();
 
             foreach (var pd in d.pieces) MakePiece(pd);
 
