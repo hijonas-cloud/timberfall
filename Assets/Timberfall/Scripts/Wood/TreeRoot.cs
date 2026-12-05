@@ -9,6 +9,7 @@ namespace Timberfall
         public WoodKind kind;
         public WoodSegment trunk;
         public bool felled;
+        public bool planted;   // grown from a seed the player planted (saved separately)
         public float grow = 1f;
         float shake;
 
@@ -85,14 +86,51 @@ namespace Timberfall
         {
             if (felled) return;
             felled = true;
-            Invoke("Regrow", 25f);
+            var gs = GameState.I;
+            if (gs != null)
+            {
+                gs.AddSeed(kind, 1);
+                gs.Toast("Picked up a " + Woods.Name(kind).ToLowerInvariant() + " seed · Q plants it");
+            }
+            // wild trees come back slowly on their own; replanting by hand is faster and earns rep
+            Invoke("Regrow", 90f);
+        }
+
+        public static bool Near(Vector3 p, float r)
+        {
+            foreach (var t in Object.FindObjectsByType<TreeRoot>(FindObjectsSortMode.None))
+            {
+                var a = t.transform.position; a.y = 0; var b = p; b.y = 0;
+                if (Vector3.Distance(a, b) < r) return true;
+            }
+            return false;
+        }
+
+        // A felled stump within r metres, or null.
+        public static TreeRoot StumpNear(Vector3 p, float r)
+        {
+            foreach (var t in Object.FindObjectsByType<TreeRoot>(FindObjectsSortMode.None))
+            {
+                if (!t.felled) continue;
+                var a = t.transform.position; a.y = 0; var b = p; b.y = 0;
+                if (Vector3.Distance(a, b) < r) return t;
+            }
+            return null;
+        }
+
+        public static TreeRoot Plant(Transform parent, Vector3 at, WoodKind kind, float grow, bool planted)
+        {
+            var t = Make(parent, at.x, at.z, kind);
+            t.grow = grow; t.planted = planted;
+            t.transform.localScale = Vector3.one * grow;
+            return t;
         }
 
         public void ReplaceWithSapling(float g)
         {
             var p = transform.position;
             var t = Make(transform.parent, p.x, p.z, kind);
-            t.grow = g;
+            t.grow = g; t.planted = planted;
             t.transform.localScale = Vector3.one * g;
             Destroy(gameObject);
         }
@@ -101,7 +139,7 @@ namespace Timberfall
         {
             var p = transform.position;
             var t = Make(transform.parent, p.x, p.z, kind);
-            t.grow = 0.15f;
+            t.grow = 0.15f; t.planted = planted;
             t.transform.localScale = Vector3.one * t.grow;
             Destroy(gameObject);
         }
@@ -110,7 +148,7 @@ namespace Timberfall
         {
             if (grow < 1f)
             {
-                grow = Mathf.Min(1f, grow + Time.deltaTime * 0.08f);
+                grow = Mathf.Min(1f, grow + Time.deltaTime * 0.025f);
                 transform.localScale = Vector3.one * grow;
             }
             if (shake > 0 && trunk != null)

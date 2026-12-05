@@ -8,7 +8,7 @@ using UnityEngine.InputSystem;
 
 namespace Timberfall
 {
-    public enum Btn { W, A, S, D, Up, Down, Left, Right, Shift, Space, C, Ctrl, E, F, G, T, R, P, H, Esc }
+    public enum Btn { W, A, S, D, Up, Down, Left, Right, Shift, Space, C, Ctrl, E, F, G, T, R, P, H, Q, Z, Esc }
 
     // One place that reads keyboard and mouse, so the game works with either the old
     // Input Manager or the new Input System package (Unity 6 templates use the new one).
@@ -23,7 +23,7 @@ namespace Timberfall
                 case Btn.Up: return Key.UpArrow; case Btn.Down: return Key.DownArrow; case Btn.Left: return Key.LeftArrow; case Btn.Right: return Key.RightArrow;
                 case Btn.Shift: return Key.LeftShift; case Btn.Space: return Key.Space; case Btn.C: return Key.C; case Btn.Ctrl: return Key.LeftCtrl;
                 case Btn.E: return Key.E; case Btn.F: return Key.F; case Btn.G: return Key.G; case Btn.T: return Key.T; case Btn.R: return Key.R;
-                case Btn.P: return Key.P; case Btn.H: return Key.H; default: return Key.Escape;
+                case Btn.P: return Key.P; case Btn.H: return Key.H; case Btn.Q: return Key.Q; case Btn.Z: return Key.Z; default: return Key.Escape;
             }
         }
         public static bool Held(Btn b) { var k = Keyboard.current; return k != null && k[ToKey(b)].isPressed; }
@@ -47,7 +47,7 @@ namespace Timberfall
                 case Btn.Up: return KeyCode.UpArrow; case Btn.Down: return KeyCode.DownArrow; case Btn.Left: return KeyCode.LeftArrow; case Btn.Right: return KeyCode.RightArrow;
                 case Btn.Shift: return KeyCode.LeftShift; case Btn.Space: return KeyCode.Space; case Btn.C: return KeyCode.C; case Btn.Ctrl: return KeyCode.LeftControl;
                 case Btn.E: return KeyCode.E; case Btn.F: return KeyCode.F; case Btn.G: return KeyCode.G; case Btn.T: return KeyCode.T; case Btn.R: return KeyCode.R;
-                case Btn.P: return KeyCode.P; case Btn.H: return KeyCode.H; default: return KeyCode.Escape;
+                case Btn.P: return KeyCode.P; case Btn.H: return KeyCode.H; case Btn.Q: return KeyCode.Q; case Btn.Z: return KeyCode.Z; default: return KeyCode.Escape;
             }
         }
         public static bool Held(Btn b) { return Input.GetKey(ToKey(b)); }

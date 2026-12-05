@@ -190,6 +190,7 @@ namespace Timberfall
             f.localPosition = new Vector3(-1f, 0, -2.9f);
             f.localEulerAngles = new Vector3(0, 180f, 0);
             gs.shopPoint = s.TransformPoint(-1f, 0, -4.7f);
+            CommissionBoard.Build(s, new Vector3(-4.6f, 0, -3.2f), -20f);
         }
 
         static void Yard(Transform root, GameState gs)

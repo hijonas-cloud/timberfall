@@ -11,7 +11,9 @@ namespace Timberfall
 
         public int coins = 200, rep, orderIndex, orderCount, axeTier;
         public bool strapTool;
-        public Machine densifier, mill;
+        public Machine densifier, mill, workbench;
+        public int[] seeds = new int[3];   // apple, pine, birch
+        public readonly List<Commission> commissions = new List<Commission>();
         public Vehicle wagon, cart;
         public Vector3 beltDir = Vector3.forward;
         public readonly List<WoodPiece> pieces = new List<WoodPiece>();
@@ -36,6 +38,7 @@ namespace Timberfall
             new Order { who = "AUNTIE PLUME'S ORDER", title = "Applewood rocking chair", desc = "pieces of wood sold", need = 6, rep = 100, coins = 150, test = p => true },
             new Order { who = "AUNTIE PLUME'S ORDER", title = "A sturdy dense table", desc = "dense pieces sold (use a Densifier)", need = 4, rep = 120, coins = 300, test = p => p.Bonus > 0 },
             new Order { who = "MARROW'S RUSH ORDER", title = "Windbirch planks for the ridge", desc = "windbirch planks sold", need = 3, rep = 150, coins = 800, test = p => p.plank && p.Kind == WoodKind.Birch },
+            new Order { who = "AUNTIE PLUME'S ORDER", title = "The rocking chair, at last", desc = "rocking chair sold (workbench, 5 planks)", need = 1, rep = 150, coins = 600, test = p => p.good && p.recipe == Crafting.RockingChair },
         };
 
         public static readonly int[] RankRep = { 0, 100, 300 };
@@ -46,7 +49,17 @@ namespace Timberfall
         public static readonly string[] AxeNames = { "Flint hatchet", "Iron axe", "Steel axe" };
         public float AxePower { get { return axeTier == 0 ? 1f : axeTier == 1 ? 2f : 3f; } }
 
-        void Awake() { I = this; }
+        void Awake() { I = this; FillCommissions(); }
+
+        public void FillCommissions()
+        {
+            while (commissions.Count < 3) commissions.Add(Commission.Random(Rank));
+        }
+
+        public void AddSeed(WoodKind k, int n)
+        {
+            seeds[(int)k] += n;
+        }
 
         void Update()
         {
@@ -86,7 +99,21 @@ namespace Timberfall
                     lastDone = o;
                 }
             }
-            Toast("+" + pay + " coins");
+            string extra = "";
+            if (p.good)
+            {
+                for (int i = 0; i < commissions.Count; i++)
+                {
+                    var c = commissions[i];
+                    if (!c.Matches(p)) continue;
+                    coins += c.coins; rep += c.rep; pay += c.coins;
+                    extra = "  ·  commission filled! +" + c.rep + " rep";
+                    commissions.RemoveAt(i);
+                    commissions.Insert(i, Commission.Random(Rank));
+                    break;
+                }
+            }
+            Toast("+" + pay + " coins" + extra);
             Sfx.Play("bell");
             return pay;
         }
@@ -113,6 +140,7 @@ namespace Timberfall
                         new Item { id = "strap", name = "Strap tool", price = 40, desc = "Press G by a cart or wagon to strap the load so it can't spill." },
                         new Item { id = "iron", name = "Iron axe head", price = 80, desc = "Chops twice as fast as the borrowed flint hatchet." },
                         new Item { id = "mill", name = "Rattlebox Mill", price = 300, desc = "For your plot. Logs dropped in the hopper come out as planks worth 2.5 times as much." },
+                        new Item { id = "bench", name = "Joiner's workbench", price = 200, desc = "For your plot. Drop planks on it to craft crates, stools, chairs and tables for the commission board. E changes what it makes." },
                     };
                     for (int i = 0; i < Machine.Tiers.Length; i++)
                     {
@@ -133,6 +161,7 @@ namespace Timberfall
             if (it.id == "iron" && axeTier >= 1) return "Owned";
             if (it.id == "steel" && axeTier >= 2) return "Owned";
             if (it.id == "mill" && mill != null) return "Owned";
+            if (it.id == "bench" && workbench != null) return "Owned";
             if (it.id == "wagon" && wagon != null) return "Owned";
             if (it.tier >= 0 && densifier != null && densifier.tier >= it.tier) return "Owned";
             if (Rank < it.rank) return it.rank < RankName.Length ? "Needs " + RankName[it.rank] : "Later areas";
@@ -158,6 +187,7 @@ namespace Timberfall
                     Toast("Your ox wagon is waiting on the road");
                     break;
                 case "mill": placeKind = Machine.Kind.Mill; placeTier = 0; break;
+                case "bench": placeKind = Machine.Kind.Workbench; placeTier = 0; break;
                 default:
                     if (densifier != null)
                     {

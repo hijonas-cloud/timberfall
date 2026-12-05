@@ -9,13 +9,14 @@ namespace Timberfall
     // Nothing you own is lost between sessions (logs too, not just planks).
     public static class SaveSystem
     {
-        public const int Version = 1;
+        public const int Version = 2;
         public static string FilePath { get { return Path.Combine(Application.persistentDataPath, "timberfall-save.json"); } }
         public static bool HasSave { get { return File.Exists(FilePath); } }
 
         [Serializable] public class SegData { public int parent; public float L, W, bonus; public int kind; public bool branch; public Vector3 lp; public Quaternion lr; }
-        [Serializable] public class PieceData { public bool plank; public int kind; public float plankValue, plankBonus, scale = 1f; public Vector3 pos; public Quaternion rot; public List<SegData> segs = new List<SegData>(); }
-        [Serializable] public class MachineData { public int kind, tier; public Vector3 pos; public float yaw; }
+        [Serializable] public class PieceData { public bool plank, good; public int recipe; public int kind; public float plankValue, plankBonus, scale = 1f; public Vector3 pos; public Quaternion rot; public List<SegData> segs = new List<SegData>(); }
+        [Serializable] public class MachineData { public int kind, tier, recipe, loadKind; public float loadBonus; public List<float> loaded = new List<float>(); public Vector3 pos; public float yaw; }
+        [Serializable] public class TreeData { public int kind; public float grow; public Vector3 pos; }
         [Serializable] public class VehicleData { public bool wagon; public Vector3 pos; public Quaternion rot; }
 
         [Serializable]
@@ -30,6 +31,9 @@ namespace Timberfall
             public List<VehicleData> vehicles = new List<VehicleData>();
             public List<PieceData> pieces = new List<PieceData>();
             public List<Vector3> stumps = new List<Vector3>();
+            public List<TreeData> planted = new List<TreeData>();
+            public List<int> seeds = new List<int>();
+            public List<Commission> commissions = new List<Commission>();
             public List<string> flags = new List<string>();
             public string savedAt;
         }
@@ -42,17 +46,19 @@ namespace Timberfall
                 coins = gs.coins, rep = gs.rep, orderIndex = gs.orderIndex, orderCount = gs.orderCount, axeTier = gs.axeTier,
                 strapTool = gs.strapTool, clock = gs.clockMinutes, savedAt = DateTime.Now.ToString("yyyy-MM-dd HH:mm"),
                 flags = new List<string>(gs.flags),
+                seeds = new List<int>(gs.seeds),
+                commissions = new List<Commission>(gs.commissions),
             };
             if (Player.I != null) { d.playerPos = Player.I.transform.position; d.playerYaw = Player.I.Yaw; }
-            foreach (var m in new[] { gs.densifier, gs.mill })
-                if (m != null) d.machines.Add(new MachineData { kind = (int)m.kind, tier = m.tier, pos = m.transform.position, yaw = m.transform.eulerAngles.y });
+            foreach (var m in new[] { gs.densifier, gs.mill, gs.workbench })
+                if (m != null) d.machines.Add(new MachineData { kind = (int)m.kind, tier = m.tier, recipe = m.recipe, loadKind = (int)m.loadKind, loadBonus = m.loadBonus, loaded = new List<float>(m.loaded), pos = m.transform.position, yaw = m.transform.eulerAngles.y });
             foreach (var v in new[] { gs.cart, gs.wagon })
                 if (v != null) d.vehicles.Add(new VehicleData { wagon = v.isWagon, pos = v.transform.position, rot = v.transform.rotation });
             foreach (var p in gs.pieces)
             {
                 if (p == null || p.busy) continue;
-                var pd = new PieceData { plank = p.plank, kind = (int)p.plankKind, plankValue = p.plankValue, plankBonus = p.plankBonus, pos = p.transform.position, rot = p.transform.rotation, scale = p.transform.lossyScale.x };
-                if (!p.plank)
+                var pd = new PieceData { plank = p.plank, good = p.good, recipe = p.recipe, kind = (int)p.plankKind, plankValue = p.plankValue, plankBonus = p.plankBonus, pos = p.transform.position, rot = p.transform.rotation, scale = p.transform.lossyScale.x };
+                if (!p.plank && !p.good)
                 {
                     var segs = new List<WoodSegment>(p.GetComponentsInChildren<WoodSegment>());
                     foreach (var s in segs)
@@ -64,7 +70,10 @@ namespace Timberfall
                 d.pieces.Add(pd);
             }
             foreach (var t in UnityEngine.Object.FindObjectsByType<TreeRoot>(FindObjectsSortMode.None))
-                if (t.felled || !t.Grown) d.stumps.Add(t.transform.position);
+            {
+                if (t.planted) { if (!t.felled) d.planted.Add(new TreeData { kind = (int)t.kind, grow = t.grow, pos = t.transform.position }); else d.planted.Add(new TreeData { kind = (int)t.kind, grow = 0.15f, pos = t.transform.position }); }
+                else if (t.felled || !t.Grown) d.stumps.Add(t.transform.position);
+            }
             return d;
         }
 
@@ -102,7 +111,16 @@ namespace Timberfall
             foreach (var p in new List<WoodPiece>(gs.pieces)) if (p != null) UnityEngine.Object.Destroy(p.gameObject);
             gs.pieces.Clear();
 
-            foreach (var m in d.machines) Machine.Create((Machine.Kind)m.kind, m.tier, m.pos, m.yaw);
+            if (d.seeds != null) for (int i = 0; i < Mathf.Min(3, d.seeds.Count); i++) gs.seeds[i] = d.seeds[i];
+            gs.commissions.Clear();
+            if (d.commissions != null) foreach (var c in d.commissions) if (c != null && c.recipe >= 0 && c.recipe < Crafting.Recipes.Length) gs.commissions.Add(c);
+            gs.FillCommissions();
+
+            foreach (var m in d.machines)
+            {
+                var mc = Machine.Create((Machine.Kind)m.kind, m.tier, m.pos, m.yaw);
+                if (mc.kind == Machine.Kind.Workbench) mc.LoadBench(m.recipe, m.loadKind, m.loadBonus, m.loaded);
+            }
             foreach (var v in d.vehicles)
             {
                 if (v.wagon)
@@ -120,11 +138,20 @@ namespace Timberfall
                 foreach (var t in trees)
                     if (t != null && Vector3.Distance(t.transform.position, s) < 0.5f) { t.ReplaceWithSapling(0.3f); break; }
 
+            if (d.planted != null)
+                foreach (var pt in d.planted) TreeRoot.Plant(null, pt.pos, (WoodKind)pt.kind, Mathf.Clamp(pt.grow, 0.12f, 1f), true);
+
             if (Player.I != null && d.playerPos != Vector3.zero) Player.I.SetPose(d.playerPos + Vector3.up * 0.2f, d.playerYaw);
         }
 
         static void MakePiece(PieceData pd)
         {
+            if (pd.good)
+            {
+                var gd = Crafting.MakeGood(pd.pos, pd.rot, Mathf.Clamp(pd.recipe, 0, Crafting.Recipes.Length - 1), (WoodKind)pd.kind, pd.plankValue, pd.plankBonus);
+                gd.transform.localScale = Vector3.one * pd.scale;
+                return;
+            }
             if (pd.plank)
             {
                 var pk = WoodPiece.MakePlanks(pd.pos, pd.rot, (WoodKind)pd.kind, pd.plankValue, pd.plankBonus);

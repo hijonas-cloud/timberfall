@@ -27,6 +27,8 @@ The project uses Unity's Built-in renderer, so it opens with no extra packages. 
 | Strap the load | G (needs the strap tool) |
 | Tip the load onto the sell conveyor | T |
 | Turn a machine while placing | R |
+| Change the workbench recipe | E beside the bench |
+| Plant a seed, pick seed type | Q, Z |
 | Help / pause | H or Esc |
 | Demo shortcut: +1,000 coins | P |
 
@@ -37,11 +39,11 @@ Everything is built from code at runtime (`WorldBuilder`), so there are no prefa
 | Folder | What's in it |
 | --- | --- |
 | `Scripts/Core` | `GameState` (coins, rep, orders, shop), `GameInput` (old and new Input System), `Shapes` (blocky meshes, materials, signs), `FX`, `Sfx` |
-| `Scripts/World` | `Terra` (valley shape, road, plot and yard pads), `WorldBuilder`, `Bootstrap` |
-| `Scripts/Wood` | `TreeRoot`, `WoodSegment` (aimed cuts, splitting), `WoodPiece` (loose physics wood, value) |
+| `Scripts/World` | `Terra` (valley shape, road, plot and yard pads), `WorldBuilder`, `CommissionBoard`, `Bootstrap` |
+| `Scripts/Wood` | `TreeRoot`, `WoodSegment` (aimed cuts, splitting), `WoodPiece` (loose physics wood, value), `Crafting` (recipes, goods, commissions) |
 | `Scripts/Player` | `Player`: camera zoom, jump, crouch, chop, grab, carts, placement |
 | `Scripts/Vehicles` | `Vehicle`: handcart and ox wagon, straps, tipping |
-| `Scripts/Machines` | `Conveyor`, `TallyMill` (sell machine), `Machine` (Densifier tiers, Rattlebox Mill) |
+| `Scripts/Machines` | `Conveyor`, `TallyMill` (sell machine), `Machine` (Densifier tiers, Rattlebox Mill, workbench) |
 | `Scripts/UI` | `Hud`: HUD, shop, help |
 | `Editor` | `TimberfallSetup`: creates the demo scene and the Timberfall menu |
 

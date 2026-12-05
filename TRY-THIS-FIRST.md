@@ -12,4 +12,12 @@ A 10-minute tour of the demo.
 8. Finish Auntie Plume's first order (6 pieces sold) to reach Rank 1. The ridge gate lifts, and windbirch grows past it.
 9. Buy the ox wagon, press **E** beside it to drive, and haul a big load. Try a sharp turn without straps.
 
+
+New in v0.3.0:
+
+10. Buy the **Rattlebox Mill** and the **Joiner's workbench**, place both on your plot. Mill a few logs into planks.
+11. Drop planks on the workbench. Press **E** beside it to switch recipes. Five planks make a rocking chair for Auntie Plume's fourth order.
+12. Read the commission board beside Fennick's shop. Craft a match and sell it on the conveyor for the bonus.
+13. Fell a tree, then press **Q** on its stump to replant it (+3 rep). Plant seeds inside your plot to grow your own grove. **Z** switches seed type.
+
 Things that are rough on purpose: carts wobble, loads spill, big logs swing on your grab. That's the lovable jank from the plan.

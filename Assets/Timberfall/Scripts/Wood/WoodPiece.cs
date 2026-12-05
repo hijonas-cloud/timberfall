@@ -8,6 +8,8 @@ namespace Timberfall
     {
         public Rigidbody rb;
         public bool plank;
+        public bool good;          // a crafted item from the workbench
+        public int recipe;
         public WoodKind plankKind;
         public float plankValue, plankBonus;
         public bool busy;          // inside a machine or being sold
@@ -29,7 +31,8 @@ namespace Timberfall
         {
             if (rb == null) return;
             float v = 0;
-            if (plank) v = 0.4f;
+            if (good) v = 0.3f + Crafting.Recipes[recipe].planks * 0.12f;
+            else if (plank) v = 0.4f;
             else foreach (var s in GetComponentsInChildren<WoodSegment>()) v += s.L * s.W * s.W;
             rb.mass = Mathf.Clamp(v * 60f, 2f, 250f);
         }
@@ -58,7 +61,7 @@ namespace Timberfall
         {
             get
             {
-                if (plank) return plankKind;
+                if (plank || good) return plankKind;
                 var s = GetComponent<WoodSegment>();
                 if (s == null) s = GetComponentInChildren<WoodSegment>();
                 return s != null ? s.kind : WoodKind.Pine;
@@ -69,7 +72,7 @@ namespace Timberfall
         {
             get
             {
-                if (plank) return plankBonus;
+                if (plank || good) return plankBonus;
                 var s = GetComponent<WoodSegment>();
                 if (s == null) s = GetComponentInChildren<WoodSegment>();
                 return s != null ? s.bonus : 0f;
@@ -78,7 +81,7 @@ namespace Timberfall
 
         public int Value()
         {
-            if (plank) return Mathf.Max(1, Mathf.RoundToInt(plankValue * (1f + plankBonus)));
+            if (plank || good) return Mathf.Max(1, Mathf.RoundToInt(plankValue * (1f + plankBonus)));
             float v = 0;
             foreach (var s in GetComponentsInChildren<WoodSegment>())
                 v += s.L * (s.W * 0.5f) * (s.W * 0.5f) * Woods.Mult(s.kind) * (1f + s.bonus);
@@ -90,7 +93,9 @@ namespace Timberfall
         public string Label()
         {
             string s = Woods.Name(Kind) + (plank ? " planks" : " wood");
+            if (good) s = Woods.Name(Kind).ToLowerInvariant() + " " + Crafting.Recipes[recipe].name.ToLowerInvariant();
             if (Bonus > 0) s = "Dense " + s.ToLowerInvariant() + " (" + Machine.TierFor(Bonus).mk + ")";
+            else if (good) s = char.ToUpperInvariant(s[0]) + s.Substring(1);
             return s;
         }
 

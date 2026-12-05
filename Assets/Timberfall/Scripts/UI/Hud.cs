@@ -146,6 +146,9 @@ namespace Timberfall
                 "<b>Handcart</b> F to pull · <b>Ox wagon</b> E to drive · <b>Strap</b> G · <b>Tip load</b> T by the conveyor",
                 "<b>Shop</b> E at Fennick's counter · <b>Place machine</b> click on your plot, R turns it",
                 "<b>Machines</b> drop wood into the hopper. Densifiers add value, the mill makes planks",
+                "<b>Workbench</b> drop planks on it to craft goods · E beside it changes the recipe",
+                "<b>Commissions</b> sell a matching crafted good for bonus coins and rep (board by Fennick's)",
+                "<b>Seeds</b> felling drops a seed · Q plants where you aim · Z picks the seed type",
                 "<b>Demo shortcut</b> P adds 1,000 coins",
             };
             foreach (var l in lines) GUILayout.Label("• " + l, body);
@@ -246,6 +249,13 @@ namespace Timberfall
             }
             GUILayout.EndArea();
 
+            // commission board summary
+            GUI.Box(new Rect(W - 296, 182, 280, 100), GUIContent.none, card);
+            GUILayout.BeginArea(new Rect(W - 282, 188, 252, 90));
+            GUILayout.Label("<b>COMMISSIONS</b>  (crafted goods)", small);
+            foreach (var c in gs.commissions) GUILayout.Label("• " + c.Text + "  <b>+" + c.coins + "</b>", small);
+            GUILayout.EndArea();
+
             // crosshair
             float cx = W / 2, cy = H / 2;
             GUI.DrawTexture(new Rect(cx - 7, cy - 1.5f, 14, 3), texWhite);
@@ -275,13 +285,14 @@ namespace Timberfall
                 { "Strap", gs.strapTool ? "Owned" : "Not owned" },
                 { "Densifier", gs.densifier != null ? Machine.Tiers[gs.densifier.tier].mk : "None" },
                 { "Mill", gs.mill != null ? "Rattlebox" : "None" },
+                { "Seeds", p == null ? "" : Woods.Name((WoodKind)p.SeedSel) + " × " + gs.seeds[p.SeedSel] },
                 { "View", p == null ? "" : (p.FirstPerson ? "1st person" : "3rd person") + (p.Crouching ? " · crouch" : "") },
             };
             int n = slots.GetLength(0);
             float sw = 112, gap = 8, total = n * sw + (n - 1) * gap, sx = W / 2 - total / 2;
             for (int i = 0; i < n; i++)
                 GUI.Box(new Rect(sx + i * (sw + gap), H - 96, sw, 50), slots[i, 0] + "\n" + slots[i, 1], slot);
-            var keys = new GUIContent("Wheel zoom · Space jump · C crouch · E use · F pull cart · G strap · T tip load · H help");
+            var keys = new GUIContent("Wheel zoom · Space jump · C crouch · E use · F pull cart · G strap · T tip load · Q plant · Z seed · H help");
             var ks = tipS.CalcSize(keys);
             GUI.Box(new Rect(W / 2 - ks.x / 2, H - 38, ks.x, ks.y), keys, tipS);
         }

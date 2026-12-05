@@ -123,6 +123,8 @@ namespace Timberfall
             if (GameInput.Down(Btn.G)) Strap();
             if (GameInput.Down(Btn.T)) Tip();
             if (GameInput.Down(Btn.R) && placing) placeYaw += 90f;
+            if (GameInput.Down(Btn.Q) && driving == null && !placing) PlantSeed();
+            if (GameInput.Down(Btn.Z)) CycleSeed();
             if (GameInput.Down(Btn.P)) { gs.coins += 1000; gs.Toast("Demo shortcut: +1,000 coins"); Sfx.Play("coin"); }
 
             if (driving != null)
@@ -320,6 +322,7 @@ namespace Timberfall
         {
             if (driving != null) { ExitWagon(); return; }
             if (FlatDist(transform.position, gs.shopPoint) < 3.2f) { Hud.I.OpenShop(); return; }
+            if (NearBench()) { gs.workbench.NextRecipe(); return; }
             if (gs.wagon != null && FlatDist(gs.wagon.transform.position, transform.position) < 4.5f)
             {
                 if (pulling != null) { pulling.puller = null; pulling = null; }
@@ -364,6 +367,67 @@ namespace Timberfall
             v.Tip(gs.dockPoint, gs.beltDir);
         }
 
+        bool NearBench()
+        {
+            return gs.workbench != null && FlatDist(gs.workbench.transform.position, transform.position) < 3.2f;
+        }
+
+        // ---------- seeds ----------
+        public int SeedSel { get; private set; }
+
+        void CycleSeed()
+        {
+            for (int i = 1; i <= 3; i++)
+            {
+                int k = (SeedSel + i) % 3;
+                if (gs.seeds[k] > 0 || i == 3) { SeedSel = k; break; }
+            }
+            gs.Toast("Seed: " + Woods.Name((WoodKind)SeedSel) + " (" + gs.seeds[SeedSel] + ")");
+        }
+
+        bool PlantSpot(out Vector3 at, out string why)
+        {
+            at = Vector3.zero; why = "";
+            var ray = cam.ViewportPointToRay(new Vector3(0.5f, 0.5f, 0));
+            RaycastHit h;
+            if (Terra.Ground == null || !Terra.Ground.Raycast(ray, out h, 30f) || FlatDist(h.point, transform.position) > 6f) { why = "Aim at the ground nearby"; return false; }
+            at = h.point;
+            var stump = TreeRoot.StumpNear(at, 1.6f);
+            if (stump != null) { at = stump.transform.position; return true; }
+            if (Mathf.Abs(at.z - Terra.RZ(at.x)) < 3.2f) { why = "Not on the road"; return false; }
+            if (Mathf.Abs(at.x - Terra.YX) < 12f && Mathf.Abs(at.z - Terra.YZ) < 12f) { why = "Not in the sell yard"; return false; }
+            if (FlatDist(at, gs.shopPoint) < 6f) { why = "Too close to the shop"; return false; }
+            if (TreeRoot.Near(at, 3f)) { why = "Too close to another tree"; return false; }
+            foreach (var m in new[] { gs.densifier, gs.mill, gs.workbench })
+                if (m != null && FlatDist(m.transform.position, at) < 3f) { why = "Too close to a machine"; return false; }
+            return true;
+        }
+
+        static bool InPlot(Vector3 p) { return Mathf.Abs(p.x - Terra.PX) < Terra.PW - 0.5f && Mathf.Abs(p.z - Terra.PZ) < Terra.PD - 0.5f; }
+
+        void PlantSeed()
+        {
+            var k = (WoodKind)SeedSel;
+            if (gs.seeds[SeedSel] <= 0)
+            {
+                int any = -1; for (int i = 0; i < 3; i++) if (gs.seeds[i] > 0) { any = i; break; }
+                if (any < 0) { gs.Toast("No seeds. Fell a tree to collect one"); return; }
+                SeedSel = any; k = (WoodKind)any;
+            }
+            Vector3 at; string why;
+            if (!PlantSpot(out at, out why)) { gs.Toast(why); return; }
+            gs.seeds[SeedSel]--;
+            var stump = TreeRoot.StumpNear(at, 0.3f);
+            bool plot = InPlot(at);
+            Transform parent = stump != null ? stump.transform.parent : null;
+            if (stump != null) Destroy(stump.gameObject);
+            TreeRoot.Plant(parent, at, k, 0.12f, plot || stump == null);
+            FX.Puff(at + Vector3.up * 0.3f, "#8DBE6A");
+            Sfx.Play("coin");
+            if (plot) gs.Toast("Planted in your grove. It's yours to harvest");
+            else { gs.rep += stump != null ? 3 : 2; gs.Toast("Replanted the wild " + Woods.Name(k).ToLowerInvariant() + "! +" + (stump != null ? 3 : 2) + " rep"); }
+        }
+
         // ---------- machine placement ----------
         public void StartPlacing(Machine.Kind k, int tier, int price)
         {
@@ -393,6 +457,8 @@ namespace Timberfall
                 ghostOK = Mathf.Abs(p.x - Terra.PX) < Terra.PW - 1.6f && Mathf.Abs(p.z - Terra.PZ) < Terra.PD - 1.6f && FlatDist(p, transform.position) > 1.8f;
                 if (gs.densifier != null && FlatDist(gs.densifier.transform.position, p) < 3.4f) ghostOK = false;
                 if (gs.mill != null && FlatDist(gs.mill.transform.position, p) < 3.4f) ghostOK = false;
+                if (gs.workbench != null && FlatDist(gs.workbench.transform.position, p) < 3.4f) ghostOK = false;
+                if (TreeRoot.Near(p, 2.2f)) ghostOK = false;
                 ghost.SetActive(true);
                 ghost.transform.position = p + Vector3.up * 0.7f;
                 ghost.transform.rotation = Quaternion.Euler(0, yaw + placeYaw, 0);
@@ -414,11 +480,13 @@ namespace Timberfall
         void Prompts()
         {
             tip = ""; info = "";
-            if (placing) { tip = "Click to place · R turns it · right click cancels"; info = (placeKind == Machine.Kind.Mill ? "Rattlebox Mill" : Machine.Tiers[placeTier].name) + " · must sit inside your plot fence"; return; }
+            if (placing) { tip = "Click to place · R turns it · right click cancels"; info = Machine.NameFor(placeKind, placeTier) + " · must sit inside your plot fence"; return; }
             if (held != null)
             {
                 bool nearMachine = (gs.densifier != null && FlatDist(gs.densifier.transform.position, held.transform.position) < 3f) || (gs.mill != null && FlatDist(gs.mill.transform.position, held.transform.position) < 3f);
-                tip = nearMachine ? "Lift it over the hopper to feed the machine" : "Let go to drop · drop onto a cart, the conveyor or a hopper";
+                bool nearBench = gs.workbench != null && FlatDist(gs.workbench.transform.position, held.transform.position) < 3f;
+                tip = nearBench ? (held.plank ? "Drop the planks onto the bench" : "The bench only takes planks")
+                    : nearMachine ? "Lift it over the hopper to feed the machine" : "Let go to drop · drop onto a cart, the conveyor or a hopper";
                 info = held.Label() + " · worth about " + held.Value() + " coins";
                 return;
             }
@@ -448,6 +516,7 @@ namespace Timberfall
                 if (p != null) { tip = "Click and hold to grab"; info = p.Label() + " · worth about " + p.Value(); return; }
             }
             if (FlatDist(transform.position, gs.shopPoint) < 3.2f) { tip = "Press E to shop"; info = "Fennick & Bram: tools and machines"; return; }
+            if (NearBench()) { tip = "Drop planks on the bench · E changes the recipe"; info = gs.workbench.BenchStatus; return; }
             if (pulling != null)
             {
                 var c = pulling.Cargo();
