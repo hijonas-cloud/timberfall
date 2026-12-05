@@ -19,6 +19,7 @@ namespace Timberfall
             new Info("map", "Valley map", "Press M for a hand-drawn map: you, your vehicles, every tree, and the places you've found so far.", "v0.12"),
             new Info("juice", "Timber! effects", "Trees creak when they're nearly through, lean, then crash down with dust, falling leaves and a little screen shake. Each axe hit kicks a bit.", "v0.13"),
             new Info("oddities", "Rare trees and the Woodbook", "Five kinds of rare tree hide around the valley, worth far more than plain wood. Walk near one to log it in your Woodbook (J). Switching this takes effect the next time you start the game.", "v0.14"),
+            new Info("dog", "Biscuit the dog", "A ginger dog asleep by your plot gate. Say hello and Biscuit follows you, rides in your truck, and sniffs out rare trees you haven't found.", "v0.15"),
         };
 
         static readonly Dictionary<string, bool> cache = new Dictionary<string, bool>();

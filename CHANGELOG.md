@@ -1,5 +1,14 @@
 # Changelog
 
+## v0.15.0 — Biscuit (2026-12-05)
+
+- Biscuit, a ginger dog, is asleep on a blanket outside your plot gate. Look at Biscuit and press E to say hello.
+- Biscuit follows you everywhere, sits when you stop, naps when you're busy, and catches up after zip-lines and long drives.
+- Biscuit rides in the back of Clementine, the flatbed and the tractor, ears flapping.
+- Biscuit barks at falling trees, and sometimes runs off to a rare tree you haven't found yet and barks until you follow.
+- Press E while looking at Biscuit for a pat.
+- Switch: Esc > Extras > Biscuit the dog.
+
 ## v0.14.0 — rare trees and the Woodbook (2026-12-05)
 
 - Five kinds of rare "oddity" tree are hidden around the valley: the ghost birch (ridge), goldleaf apple, twistwood pine and hollow apple (meadow), and the lantern willow (bog). Each has its own look and sells for 2 to 6 times its plain wood. The hollow apple has a squirrel's stash inside: 120 coins and 3 seeds when it falls.

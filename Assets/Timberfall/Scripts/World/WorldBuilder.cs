@@ -57,6 +57,9 @@ namespace Timberfall
             Oddities.Seed(new Vector2(tx, tz), 4f);
 
             Player.Create(Terra.At(-6f, -13f) + Vector3.up * 0.3f, 15f);
+
+            // Biscuit, asleep on a blanket just outside the plot gate
+            Dog.Create(Terra.At(Terra.PX + 3.5f, Terra.PZ + Terra.PD + 2.5f));
         }
 
         static void Lighting(Transform root)

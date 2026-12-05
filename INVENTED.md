@@ -20,7 +20,8 @@ You asked me to add ideas of my own and to make sure you can go back on any of t
 | v0.12.0 | Extras tab with on/off switches | (it's the switches) | `a716876` |
 | v0.12.0 | Valley map on M, places you find | Valley map | `a716876` |
 | v0.13.0 | Timber! effects: creak, lean, crash, dust, leaves, shake | Timber! effects | `ba9d3c0` |
-| v0.14.0 | Five rare "oddity" trees and the Woodbook (J) | Rare trees and the Woodbook | v0.14.0 |
+| v0.14.0 | Five rare "oddity" trees and the Woodbook (J) | Rare trees and the Woodbook | `6ddfbef` |
+| v0.15.0 | Biscuit the dog | Biscuit the dog | v0.15.0 |
 
 ## Details
 
@@ -85,3 +86,15 @@ I wanted a reason to explore every corner and a little surprise now and then, so
 - Oddity wood keeps its look and value when cut, densified, saved and loaded.
 - Switch: Extras > Rare trees and the Woodbook (takes effect the next time you start the game).
 - Files: `Scripts/Wood/Oddities.cs` and `Scripts/Wood/OddityMarker.cs` (new), `Scripts/UI/WoodbookView.cs` (new), `Scripts/Wood/TreeRoot.cs`, `Scripts/Wood/WoodSegment.cs`, `Scripts/Wood/WoodPiece.cs` (value), `Scripts/Core/SaveSystem.cs` (oddity wood and Woodbook stats are saved), `Scripts/Core/GameState.cs`, `Scripts/World/WorldBuilder.cs`, `Scripts/UI/Hud.cs`, `Scripts/UI/MapView.cs`, `Scripts/UI/IconArt.cs` (tree and oddity pictures).
+
+### v0.15.0: Biscuit the dog
+
+A cozy game needs a dog. Biscuit is a scruffy ginger dog with floppy ears and a blue collar, asleep on a striped blanket just outside your plot gate.
+
+- Look at Biscuit and press **E** to say hello. From then on Biscuit follows you: trots a step behind, sits when you stop, and flops down for a nap if you stand still for a while. E again for a pat.
+- Biscuit hops into the back of Clementine, the flatbed or the tractor when you drive, ears flapping in the wind, and hops out when you do.
+- If you zip down from the lookout or drive off on the wagon, Biscuit catches up.
+- Biscuit barks when a tree crashes down nearby.
+- Every so often, if there's a rare tree you haven't found within about 50 m, Biscuit catches the scent, runs over to it and barks until you come and see.
+- Switch: Extras > Biscuit the dog (hides Biscuit and the blanket).
+- Files: `Scripts/World/Dog.cs` (new), `Scripts/World/WorldBuilder.cs`, `Scripts/Player/Player.cs` (E to say hello or pet), `Scripts/Wood/Faller.cs` (bark), `Scripts/Core/Sfx.cs` (woof).

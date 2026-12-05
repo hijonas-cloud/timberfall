@@ -35,6 +35,7 @@ namespace Timberfall
             Store("creak", Creak());
             Store("crack", Crack());
             Store("crash", Crash());
+            Store("woof", Woof());
             birds = Source(true); birds.clip = Birds(); birds.volume = 0; birds.Play();
             wind = Source(true); wind.clip = WindLoop(); wind.volume = 0; wind.Play();
         }
@@ -215,6 +216,32 @@ namespace Timberfall
                 peak = Mathf.Max(peak, Mathf.Abs(v));
             }
             for (int i = 0; i < n; i++) data[i] *= 0.7f / peak;
+            return data;
+        }
+
+        // Biscuit: two quick, rough barks that drop in pitch.
+        static float[] Woof()
+        {
+            int n = Mathf.RoundToInt(0.42f * Rate);
+            var data = new float[n];
+            var rng = new System.Random(21);
+            float ph = 0f, y = 0f, peak = 0f;
+            for (int i = 0; i < n; i++)
+            {
+                float t = (float)i / Rate;
+                int b = t < 0.15f ? 0 : (t > 0.21f && t < 0.36f ? 1 : -1);
+                if (b < 0) continue;
+                float lt = b == 0 ? t : t - 0.21f, len = 0.15f;
+                float f = (b == 0 ? 560f : 500f) * (1f - 0.45f * lt / len);
+                ph += 2 * Mathf.PI * f / Rate;
+                float s = Mathf.Sin(ph) + 0.55f * Mathf.Sin(2 * ph) + 0.3f * Mathf.Sin(3 * ph + 0.4f);
+                y += ((float)rng.NextDouble() * 2f - 1f - y) * 0.35f;
+                float env = Mathf.Clamp01(lt / 0.012f) * Mathf.Pow(1f - lt / len, 1.6f);
+                float v = ((float)System.Math.Tanh(2.2f * s) + y * 0.6f) * env;
+                data[i] = v;
+                peak = Mathf.Max(peak, Mathf.Abs(v));
+            }
+            for (int i = 0; i < n; i++) data[i] *= 0.5f / peak;
             return data;
         }
 

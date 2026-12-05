@@ -56,6 +56,7 @@ namespace Timberfall
             float near = Mathf.Clamp01(1f - (d - 5f) / 40f);
             Sfx.Play("crash", 0.35f + 0.65f * near);
             Player.Shake(0.55f * near);
+            if (Dog.I != null && Dog.I.Friend && near > 0.3f) Dog.I.Bark();
             Destroy(this);
         }
     }

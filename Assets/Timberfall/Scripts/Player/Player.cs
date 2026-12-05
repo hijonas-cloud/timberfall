@@ -539,6 +539,7 @@ namespace Timberfall
             if (FlatDist(transform.position, gs.shopPoint) < 3.2f) { Hud.I.OpenShop(); return; }
             if (NearBench()) { gs.Do(Cmd.Recipe(gs.workbench)); return; }
             if (ZipLine.I != null && FlatDist(transform.position, ZipLine.I.boardPoint) < 3f) { StartZip(); return; }
+            if (Dog.I != null && Dog.I.LookedAt(camT)) { Dog.I.Interact(); return; }
             var dv = NearDrivable();
             if (dv != null) EnterVehicle(dv);
         }
@@ -818,6 +819,7 @@ namespace Timberfall
             if (FlatDist(transform.position, gs.shopPoint) < 3.2f) { tip = "Press E to shop"; info = "Fennick & Bram: tools and machines"; return; }
             if (NearBench()) { tip = "Drop planks on the bench · E changes the recipe"; info = gs.workbench.BenchStatus; return; }
             if (ZipLine.I != null && FlatDist(transform.position, ZipLine.I.boardPoint) < 3f) { tip = "Press E to ride the zip-line down"; info = "Whistlecliff lookout"; return; }
+            if (Dog.I != null && Dog.I.LookedAt(camT)) { tip = Dog.I.Friend ? "Press E to pet Biscuit" : "Press E to say hello"; info = Dog.I.Friend ? "Biscuit, your dog" : "A sleepy ginger dog on a blanket"; return; }
             if (tool == TSeeds) { tip = "Click to plant a seed · press 5 again for another kind"; info = ToolName(TSeeds); return; }
             if (tool == TStrap && NearVehicle() == null) { tip = "Stand by a cart or wagon and click to strap the load"; return; }
             if (pulling != null)
