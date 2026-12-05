@@ -7,7 +7,7 @@ namespace Timberfall
     // No menus: drop wood into the hopper on top, watch it work, and it pops out of the front chute.
     public class Machine : MonoBehaviour
     {
-        public enum Kind { Densifier, Mill, Workbench }
+        public enum Kind { Densifier, Mill, Workbench, Windbreak }   // Windbreak is only used for placement
 
         public struct Tier
         {
@@ -57,6 +57,7 @@ namespace Timberfall
         {
             if (k == Kind.Mill) return "Rattlebox Mill";
             if (k == Kind.Workbench) return "Joiner's workbench";
+            if (k == Kind.Windbreak) return "Windbreak panel";
             return Tiers[tier].name + " (" + Tiers[tier].mk + ")";
         }
         public Crafting.Recipe Recipe { get { return Crafting.Recipes[recipe]; } }

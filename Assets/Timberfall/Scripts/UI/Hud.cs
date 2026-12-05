@@ -230,6 +230,24 @@ namespace Timberfall
             int hh = mins / 60, mm = mins % 60;
             string clock = "Autumn · Day 1 · " + ((hh + 11) % 12 + 1) + ":" + mm.ToString("00") + (hh < 12 ? " AM" : " PM");
             GUI.Box(new Rect(W - 286, 16, 270, 34), clock, tipS);
+            string banner = "";
+            if (RoadEvents.I != null && RoadEvents.I.rushT > 0)
+            {
+                int left = Mathf.CeilToInt(RoadEvents.I.rushT);
+                banner = "Market rush: " + Woods.Name(RoadEvents.I.rushKind).ToLowerInvariant() + " +" + Mathf.RoundToInt(RoadEvents.RushBonus * 100) + "% · " + left / 60 + ":" + (left % 60).ToString("00");
+            }
+            var pl = Player.I;
+            if (Wind.I != null && pl != null && Terra.OnRidge(pl.transform.position))
+            {
+                string w = Wind.I.Gusting ? "GUST from the " + Wind.I.DirName + "!" : Wind.I.warn > 0 ? "Wind rising from the " + Wind.I.DirName + "…" : "Wind: light";
+                if (Wind.Sheltered(pl.transform.position)) w += " (sheltered)";
+                banner = banner == "" ? w : w + "\n" + banner;
+            }
+            if (banner != "")
+            {
+                var bc = new GUIContent(banner); var bs = tipS.CalcSize(bc);
+                GUI.Box(new Rect(W / 2 - bs.x / 2, 16, bs.x, bs.y), bc, tipS);
+            }
             var o = gs.Current;
             GUI.Box(new Rect(W - 296, 58, 280, 116), GUIContent.none, card);
             GUILayout.BeginArea(new Rect(W - 282, 64, 252, 104));

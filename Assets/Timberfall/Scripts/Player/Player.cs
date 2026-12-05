@@ -24,6 +24,10 @@ namespace Timberfall
         Machine.Kind placeKind; int placeTier, placePrice; float placeYaw;
         GameObject ghost; Vector3 ghostPos; bool ghostOK;
 
+        // zip-line ride
+        ZipLine zip; float zipT;
+        public bool Zipping { get { return zip != null; } }
+
         public string tip = "", info = "";
         public float Yaw { get { return yaw; } }
         public void SetPose(Vector3 p, float y) { Teleport(p); yaw = y; }
@@ -126,6 +130,8 @@ namespace Timberfall
             if (GameInput.Down(Btn.Q) && driving == null && !placing) PlantSeed();
             if (GameInput.Down(Btn.Z)) CycleSeed();
             if (GameInput.Down(Btn.P)) { gs.coins += 1000; gs.Toast("Demo shortcut: +1,000 coins"); Sfx.Play("coin"); }
+
+            if (zip != null) { RideZip(dt); Prompts(); return; }
 
             if (driving != null)
             {
@@ -320,9 +326,11 @@ namespace Timberfall
 
         void Use()
         {
+            if (zip != null) return;
             if (driving != null) { ExitWagon(); return; }
             if (FlatDist(transform.position, gs.shopPoint) < 3.2f) { Hud.I.OpenShop(); return; }
             if (NearBench()) { gs.workbench.NextRecipe(); return; }
+            if (ZipLine.I != null && FlatDist(transform.position, ZipLine.I.boardPoint) < 3f) { StartZip(); return; }
             if (gs.wagon != null && FlatDist(gs.wagon.transform.position, transform.position) < 4.5f)
             {
                 if (pulling != null) { pulling.puller = null; pulling = null; }
@@ -367,6 +375,34 @@ namespace Timberfall
             v.Tip(gs.dockPoint, gs.beltDir);
         }
 
+        void StartZip()
+        {
+            if (pulling != null) { pulling.puller = null; pulling = null; }
+            zip = ZipLine.I; zipT = 0;
+            cc.enabled = false;
+            crouch = false;
+            gs.Toast("Wheee! Hold on");
+            Sfx.Play("jump");
+        }
+
+        void RideZip(float dt)
+        {
+            float speed = Mathf.Lerp(5f, 16f, Mathf.Clamp01(zipT * 4f));
+            zipT += dt * speed / Mathf.Max(1f, zip.Length);
+            var p = Vector3.Lerp(zip.top, zip.bottom, Mathf.Min(1f, zipT)) - Vector3.up * 1.9f;
+            transform.position = p;
+            bob += dt * 2f;
+            if (zipT >= 1f)
+            {
+                var land = zip.landPoint;
+                zip = null;
+                Teleport(land + Vector3.up * 0.3f);
+                vy = 0;
+                gs.Toast("Landed on the ridge road");
+                Sfx.Play("clunk");
+            }
+        }
+
         bool NearBench()
         {
             return gs.workbench != null && FlatDist(gs.workbench.transform.position, transform.position) < 3.2f;
@@ -394,7 +430,7 @@ namespace Timberfall
             at = h.point;
             var stump = TreeRoot.StumpNear(at, 1.6f);
             if (stump != null) { at = stump.transform.position; return true; }
-            if (Mathf.Abs(at.z - Terra.RZ(at.x)) < 3.2f) { why = "Not on the road"; return false; }
+            if (Mathf.Abs(at.z - Terra.RZ(at.x)) < 3.2f || Terra.OnLane(at.x, at.z)) { why = "Not on the road"; return false; }
             if (Mathf.Abs(at.x - Terra.YX) < 12f && Mathf.Abs(at.z - Terra.YZ) < 12f) { why = "Not in the sell yard"; return false; }
             if (FlatDist(at, gs.shopPoint) < 6f) { why = "Too close to the shop"; return false; }
             if (TreeRoot.Near(at, 3f)) { why = "Too close to another tree"; return false; }
@@ -434,6 +470,7 @@ namespace Timberfall
             placing = true; placeKind = k; placeTier = tier; placePrice = price; placeYaw = 0;
             Drop();
             if (ghost == null) ghost = Shapes.Box(null, new Vector3(2.4f, 1.4f, 2.2f), Shapes.Mat("#6FD16F"), Vector3.zero);
+            ghost.transform.localScale = k == Machine.Kind.Windbreak ? new Vector3(4f / 2.4f, 2.2f / 1.4f, 0.3f / 2.2f) : Vector3.one;
             ghost.SetActive(true);
             gs.Toast("Click on your plot to place it. R turns it");
         }
@@ -454,23 +491,28 @@ namespace Timberfall
             if (Terra.Ground != null && Terra.Ground.Raycast(ray, out h, 40f) && Vector3.Distance(h.point, head) < 14f)
             {
                 var p = h.point; ghostPos = p;
-                ghostOK = Mathf.Abs(p.x - Terra.PX) < Terra.PW - 1.6f && Mathf.Abs(p.z - Terra.PZ) < Terra.PD - 1.6f && FlatDist(p, transform.position) > 1.8f;
+                bool brk = placeKind == Machine.Kind.Windbreak;
+                ghostOK = brk
+                    ? Mathf.Abs(p.z - Terra.RZ(p.x)) > 3f && !Terra.OnLane(p.x, p.z) && FlatDist(p, transform.position) > 1.5f && FlatDist(p, new Vector3(Terra.YX, 0, Terra.YZ)) > 22f
+                    : Mathf.Abs(p.x - Terra.PX) < Terra.PW - 1.6f && Mathf.Abs(p.z - Terra.PZ) < Terra.PD - 1.6f && FlatDist(p, transform.position) > 1.8f;
                 if (gs.densifier != null && FlatDist(gs.densifier.transform.position, p) < 3.4f) ghostOK = false;
                 if (gs.mill != null && FlatDist(gs.mill.transform.position, p) < 3.4f) ghostOK = false;
                 if (gs.workbench != null && FlatDist(gs.workbench.transform.position, p) < 3.4f) ghostOK = false;
-                if (TreeRoot.Near(p, 2.2f)) ghostOK = false;
+                if (!brk && TreeRoot.Near(p, 2.2f)) ghostOK = false;
+                if (brk && gs.Rank < 1 && p.x < Terra.GATE + 1f) ghostOK = false;
                 ghost.SetActive(true);
-                ghost.transform.position = p + Vector3.up * 0.7f;
+                ghost.transform.position = p + Vector3.up * (brk ? 1.1f : 0.7f);
                 ghost.transform.rotation = Quaternion.Euler(0, yaw + placeYaw, 0);
                 ghost.GetComponent<MeshRenderer>().sharedMaterial = Shapes.Mat(ghostOK ? "#6FD16F" : "#E05A4A");
             }
             else ghost.SetActive(false);
             if (GameInput.MouseDown(0))
             {
-                if (!ghostOK) { gs.Toast("Place it inside your plot fence"); return; }
-                Machine.Create(placeKind, placeTier, ghostPos, yaw + placeYaw);
+                if (!ghostOK) { gs.Toast(placeKind == Machine.Kind.Windbreak ? "Not on the road or in the sell yard" : "Place it inside your plot fence"); return; }
+                if (placeKind == Machine.Kind.Windbreak) Windbreak.Create(ghostPos, yaw + placeYaw);
+                else Machine.Create(placeKind, placeTier, ghostPos, yaw + placeYaw);
                 placing = false; ghost.SetActive(false);
-                gs.Toast("Placed! Drop wood into the hopper");
+                gs.Toast(placeKind == Machine.Kind.Windbreak ? "Windbreak up. Loads near it are sheltered" : placeKind == Machine.Kind.Workbench ? "Placed! Drop planks on the bench" : "Placed! Drop wood into the hopper");
                 Sfx.Play("clunk");
             }
             if (GameInput.MouseDown(1)) CancelPlacing();
@@ -480,7 +522,8 @@ namespace Timberfall
         void Prompts()
         {
             tip = ""; info = "";
-            if (placing) { tip = "Click to place · R turns it · right click cancels"; info = Machine.NameFor(placeKind, placeTier) + " · must sit inside your plot fence"; return; }
+            if (placing) { tip = "Click to place · R turns it · right click cancels"; info = Machine.NameFor(placeKind, placeTier) + (placeKind == Machine.Kind.Windbreak ? " · anywhere off the road" : " · must sit inside your plot fence"); return; }
+            if (zip != null) { tip = "Riding the zip-line"; info = ""; return; }
             if (held != null)
             {
                 bool nearMachine = (gs.densifier != null && FlatDist(gs.densifier.transform.position, held.transform.position) < 3f) || (gs.mill != null && FlatDist(gs.mill.transform.position, held.transform.position) < 3f);
@@ -517,6 +560,7 @@ namespace Timberfall
             }
             if (FlatDist(transform.position, gs.shopPoint) < 3.2f) { tip = "Press E to shop"; info = "Fennick & Bram: tools and machines"; return; }
             if (NearBench()) { tip = "Drop planks on the bench · E changes the recipe"; info = gs.workbench.BenchStatus; return; }
+            if (ZipLine.I != null && FlatDist(transform.position, ZipLine.I.boardPoint) < 3f) { tip = "Press E to ride the zip-line down"; info = "Whistlecliff lookout"; return; }
             if (pulling != null)
             {
                 var c = pulling.Cargo();
@@ -569,6 +613,7 @@ namespace Timberfall
             }
             else armR = held != null ? -80f : walk * 0.7f;
             arms[1].localEulerAngles = new Vector3(armR, 0, 0);
+            if (zip != null) { arms[0].localEulerAngles = new Vector3(-175f, 0, 0); arms[1].localEulerAngles = new Vector3(-175f, 0, 0); }
             fpArm.localEulerAngles = new Vector3(fpRot, 0, 0);
             fpArm.localPosition = new Vector3(0.42f, -0.42f + Mathf.Sin(bob * 2f) * 0.012f, 0.75f);
             tail.localEulerAngles = new Vector3(0, Mathf.Sin(Time.time * 3f) * 17f, 0);

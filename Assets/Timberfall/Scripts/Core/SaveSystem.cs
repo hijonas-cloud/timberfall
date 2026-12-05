@@ -32,6 +32,7 @@ namespace Timberfall
             public List<PieceData> pieces = new List<PieceData>();
             public List<Vector3> stumps = new List<Vector3>();
             public List<TreeData> planted = new List<TreeData>();
+            public List<MachineData> windbreaks = new List<MachineData>();
             public List<int> seeds = new List<int>();
             public List<Commission> commissions = new List<Commission>();
             public List<string> flags = new List<string>();
@@ -52,6 +53,8 @@ namespace Timberfall
             if (Player.I != null) { d.playerPos = Player.I.transform.position; d.playerYaw = Player.I.Yaw; }
             foreach (var m in new[] { gs.densifier, gs.mill, gs.workbench })
                 if (m != null) d.machines.Add(new MachineData { kind = (int)m.kind, tier = m.tier, recipe = m.recipe, loadKind = (int)m.loadKind, loadBonus = m.loadBonus, loaded = new List<float>(m.loaded), pos = m.transform.position, yaw = m.transform.eulerAngles.y });
+            foreach (var w in gs.windbreaks)
+                if (w != null) d.windbreaks.Add(new MachineData { kind = (int)Machine.Kind.Windbreak, pos = w.transform.position, yaw = w.transform.eulerAngles.y });
             foreach (var v in new[] { gs.cart, gs.wagon })
                 if (v != null) d.vehicles.Add(new VehicleData { wagon = v.isWagon, pos = v.transform.position, rot = v.transform.rotation });
             foreach (var p in gs.pieces)
@@ -116,6 +119,7 @@ namespace Timberfall
             if (d.commissions != null) foreach (var c in d.commissions) if (c != null && c.recipe >= 0 && c.recipe < Crafting.Recipes.Length) gs.commissions.Add(c);
             gs.FillCommissions();
 
+            if (d.windbreaks != null) foreach (var w in d.windbreaks) Windbreak.Create(w.pos, w.yaw);
             foreach (var m in d.machines)
             {
                 var mc = Machine.Create((Machine.Kind)m.kind, m.tier, m.pos, m.yaw);

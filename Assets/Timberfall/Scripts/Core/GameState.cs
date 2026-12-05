@@ -14,6 +14,7 @@ namespace Timberfall
         public Machine densifier, mill, workbench;
         public int[] seeds = new int[3];   // apple, pine, birch
         public readonly List<Commission> commissions = new List<Commission>();
+        public readonly List<Windbreak> windbreaks = new List<Windbreak>();
         public Vehicle wagon, cart;
         public Vector3 beltDir = Vector3.forward;
         public readonly List<WoodPiece> pieces = new List<WoodPiece>();
@@ -38,6 +39,7 @@ namespace Timberfall
             new Order { who = "AUNTIE PLUME'S ORDER", title = "Applewood rocking chair", desc = "pieces of wood sold", need = 6, rep = 100, coins = 150, test = p => true },
             new Order { who = "AUNTIE PLUME'S ORDER", title = "A sturdy dense table", desc = "dense pieces sold (use a Densifier)", need = 4, rep = 120, coins = 300, test = p => p.Bonus > 0 },
             new Order { who = "MARROW'S RUSH ORDER", title = "Windbirch planks for the ridge", desc = "windbirch planks sold", need = 3, rep = 150, coins = 800, test = p => p.plank && p.Kind == WoodKind.Birch },
+            new Order { who = "MARROW'S RIDGE ORDER", title = "Dense windbirch for the lookout", desc = "dense windbirch pieces sold", need = 4, rep = 200, coins = 1500, test = p => p.Bonus > 0 && p.Kind == WoodKind.Birch },
             new Order { who = "AUNTIE PLUME'S ORDER", title = "The rocking chair, at last", desc = "rocking chair sold (workbench, 5 planks)", need = 1, rep = 150, coins = 600, test = p => p.good && p.recipe == Crafting.RockingChair },
         };
 
@@ -87,6 +89,8 @@ namespace Timberfall
         public int Sell(WoodPiece p)
         {
             int pay = p.Value();
+            bool rush = RoadEvents.I != null && RoadEvents.I.Rush(p);
+            if (rush) pay = Mathf.RoundToInt(pay * (1f + RoadEvents.RushBonus));
             coins += pay;
             var o = Current;
             if (o != null && o.test(p))
@@ -113,7 +117,7 @@ namespace Timberfall
                     break;
                 }
             }
-            Toast("+" + pay + " coins" + extra);
+            Toast("+" + pay + " coins" + (rush ? " (market rush!)" : "") + extra);
             Sfx.Play("bell");
             return pay;
         }
@@ -149,6 +153,7 @@ namespace Timberfall
                             desc = "For your plot. Squeezes wood denser: +" + Mathf.RoundToInt(t.bonus * 100) + "% sell value." + (i > 0 ? " Trades in your old press for 60%." : "") });
                     }
                     items.Add(new Item { id = "steel", name = "Steel axe head", price = 1200, rank = 1, desc = "Three times faster than flint." });
+                    items.Add(new Item { id = "windbreak", name = "Windbreak panel", price = 120, rank = 1, desc = "Stand it anywhere. Logs, carts and wagons within 7 m ignore ridge gusts. Buy as many as you like." });
                     items.Add(new Item { id = "wagon", name = "Ox wagon", price = 1800, rank = 1, desc = "Carries about 9 logs. Press E to drive it. Sways on every turn." });
                 }
                 return items;
@@ -188,6 +193,7 @@ namespace Timberfall
                     break;
                 case "mill": placeKind = Machine.Kind.Mill; placeTier = 0; break;
                 case "bench": placeKind = Machine.Kind.Workbench; placeTier = 0; break;
+                case "windbreak": placeKind = Machine.Kind.Windbreak; placeTier = 0; break;
                 default:
                     if (densifier != null)
                     {

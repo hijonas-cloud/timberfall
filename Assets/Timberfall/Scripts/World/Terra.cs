@@ -14,14 +14,33 @@ namespace Timberfall
 
         public static Collider Ground;
 
-        public static float RZ(float x) { return 10f + 6f * Mathf.Sin(x * 0.045f); }
+        public const float LX = -14f;            // the plot lane runs north-south at this x
+        public const float RidgeTop = -105f;     // the ridge plateau starts west of here
+
+        // Main road centre line. West of the gate it winds as it climbs the ridge.
+        public static float RZ(float x)
+        {
+            float z = 10f + 6f * Mathf.Sin(x * 0.045f);
+            float d = GATE - 2f - x;
+            if (d > 0) z += 8f * Mathf.Sin(d * 0.09f) * Sm(d, 0f, 12f);
+            return z;
+        }
         public static float YZ { get { return RZ(YX); } }
-        public static float RoadSlope(float x) { return 0.27f * Mathf.Cos(x * 0.045f); }
+        public static float RoadSlope(float x) { return RZ(x + 0.5f) - RZ(x - 0.5f); }
+
+        // Extra height of Whistlecliff Ridge: the land climbs about 6 m west of the gate.
+        public static float Ridge(float x) { return 6f * Sm(GATE - 3f - x, 0f, 34f); }
+        public static bool OnRidge(Vector3 p) { return p.x < GATE; }
+        public static bool OnLane(float x, float z) { return Mathf.Abs(x - LX) < 2f && z < RZ(LX) - 2f && z > PZ + PD - 1f; }
 
         static float Base(float x, float z)
         {
-            return 0.9f * Mathf.Sin(x * 0.07f) * Mathf.Cos(z * 0.06f) + 0.5f * Mathf.Sin(x * 0.17f + z * 0.11f)
-                 + Mathf.Max(0f, Mathf.Sqrt(x * x + z * z) - 65f) * 0.35f;
+            float outer = Mathf.Max(0f, Mathf.Sqrt(x * x + z * z) - 65f) * 0.35f;
+            // west of the gate the valley wall gives way to the open ridge plateau, walled only at its far edges
+            float wf = Sm(GATE - x, 0f, 20f);
+            float ridgeOuter = Mathf.Max(0f, Mathf.Abs(z - 10f) - 55f) * 0.35f + Mathf.Max(0f, -114f - x) * 2f;
+            outer = Mathf.Lerp(outer, ridgeOuter, wf);
+            return 0.9f * Mathf.Sin(x * 0.07f) * Mathf.Cos(z * 0.06f) + 0.5f * Mathf.Sin(x * 0.17f + z * 0.11f) + outer;
         }
         static float RoadY(float x) { return 0.35f + 0.5f * Mathf.Sin(x * 0.03f); }
         static float Sm(float d, float a, float w) { float t = Mathf.Clamp01((d - a) / w); return t * t * (3f - 2f * t); }
@@ -36,7 +55,20 @@ namespace Timberfall
             if (dy < 26f) { float s = Sm(dy, 20f, 6f); y = RoadY(YX) * (1 - s) + y * s; }
             float dp = Mathf.Max(Mathf.Abs(x - PX) - PW, Mathf.Abs(z - PZ) - PD);
             if (dp < 5f) { float s = Sm(dp, 0f, 5f); y = PlotY * (1 - s) + y * s; }
-            return y;
+            // the plot lane: a flat dirt track from the road down to the plot gate
+            float lz0 = RZ(LX), lz1 = PZ + PD;
+            if (z < lz0 && z > lz1 - 2f)
+            {
+                float dl = Mathf.Abs(x - LX);
+                if (dl < 6f)
+                {
+                    float k = Mathf.Clamp01(Mathf.InverseLerp(lz0, lz1, z));
+                    float ly = Mathf.Lerp(RoadY(LX), PlotY, k);
+                    float s = Sm(dl, 2f, 4f);
+                    y = ly * (1 - s) + y * s;
+                }
+            }
+            return y + Ridge(x);
         }
 
         public static Vector3 At(float x, float z) { return new Vector3(x, H(x, z), z); }
@@ -51,6 +83,8 @@ namespace Timberfall
             float dy = Mathf.Sqrt((x - YX) * (x - YX) + (z - YZ) * (z - YZ));
             if (dy < 20f) c = Color.Lerp(c, dirt, 0.45f);
             if (Mathf.Abs(x - PX) < PW && Mathf.Abs(z - PZ) < PD) c = Color.Lerp(c, plot, 0.35f);
+            if (z < RZ(LX) - 2f && z > PZ + PD - 1f) { float dl = Mathf.Abs(x - LX); if (dl < 2.6f) c = Color.Lerp(c, road, dl < 1.8f ? 0.85f : 0.4f); }
+            if (x < GATE) c = Color.Lerp(c, Shapes.Hex("#A9B8A0"), 0.45f * Mathf.Clamp01(Ridge(x) / 6f) * (dr < 2.6f ? 0.3f : 1f));
             if (y > 8f) c = Color.Lerp(c, Shapes.Hex("#B7BFA0"), 0.6f);
             float n = Random.Range(0.93f, 1.03f);
             c.r *= n; c.g *= n; c.b *= n; c.a = 1;

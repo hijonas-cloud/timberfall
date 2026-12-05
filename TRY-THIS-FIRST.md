@@ -20,4 +20,12 @@ New in v0.3.0:
 12. Read the commission board beside Fennick's shop. Craft a match and sell it on the conveyor for the bonus.
 13. Fell a tree, then press **Q** on its stump to replant it (+3 rep). Plant seeds inside your plot to grow your own grove. **Z** switches seed type.
 
+New in v0.4.0:
+
+14. Take the new dirt lane north from your plot gate to the main road.
+15. At Rank 1, drive up the winding ridge road to the lookout. Wait for a gust warning and watch loose logs roll. Then strap the load and try again.
+16. Buy a windbreak panel (120) and stand it beside where you load up.
+17. Ride the zip-line from the lookout tower back down to the road (E).
+18. Watch for road events: a fallen tree across the road, or a "Market rush" banner at the top of the screen.
+
 Things that are rough on purpose: carts wobble, loads spill, big logs swing on your grab. That's the lovable jank from the plan.

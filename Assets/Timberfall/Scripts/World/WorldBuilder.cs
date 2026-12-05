@@ -16,6 +16,8 @@ namespace Timberfall
             sys.AddComponent<FX>();
             sys.AddComponent<Sfx>();
             sys.AddComponent<Hud>();
+            sys.AddComponent<Wind>();
+            sys.AddComponent<RoadEvents>();
 
             Lighting(root);
             Terra.Build(root);
@@ -25,9 +27,10 @@ namespace Timberfall
             Shop(root, gs);
             Yard(root, gs);
             Trees(root);
+            RidgeTop(root);
 
             Shapes.Post(root, "TIMBER EXCHANGE >>", Terra.At(-2, Terra.RZ(-2) - 3.8f), 0, 2.8f);
-            Shapes.Post(root, "<< YOUR PLOT", Terra.At(-14, Terra.RZ(-14) - 3.8f), 0, 2.4f);
+            Shapes.Post(root, "YOUR PLOT v", Terra.At(Terra.LX - 3.4f, Terra.RZ(Terra.LX) - 3.8f), 0, 2.4f);
 
             // the handcart, with a starter load of three pine logs
             var cart = Vehicle.Create(false, Terra.At(-2.5f, -9f) + Vector3.up * 0.2f, -30f);
@@ -240,6 +243,7 @@ namespace Timberfall
             {
                 float x = Random.Range(-75f, 75f), z = Random.Range(-75f, 75f);
                 if (Mathf.Abs(z - Terra.RZ(x)) < 9f || Mathf.Abs(x - Terra.GATE) < 4f) continue;
+                if (Mathf.Abs(x - Terra.LX) < 5f && z < Terra.RZ(Terra.LX) && z > Terra.PZ) continue;
                 bool bad = false;
                 foreach (var a in avoid) if (new Vector2(x - a.x, z - a.y).magnitude < a.z) { bad = true; break; }
                 if (!bad) foreach (var p in placed) if ((p - new Vector2(x, z)).magnitude < 4.5f) { bad = true; break; }
@@ -256,10 +260,38 @@ namespace Timberfall
                 if (Mathf.Abs(z - Terra.RZ(x)) < 8f) continue;
                 TreeRoot.Make(parent, x, z, WoodKind.Birch);
             }
+            // windbirch up on the ridge plateau
+            for (int i = 0; i < 14; i++)
+            {
+                float x = Random.Range(-116f, -100f), z = Random.Range(-30f, 40f);
+                if (Mathf.Abs(z - Terra.RZ(x)) < 7f || Mathf.Abs(x + 108f) < 5f && Mathf.Abs(z - Terra.RZ(-108f) - 6f) < 6f) continue;
+                TreeRoot.Make(parent, x, z, WoodKind.Birch);
+            }
             TreeRoot.Make(parent, -1f, -4f, WoodKind.Apple);
             TreeRoot.Make(parent, 4f, -3f, WoodKind.Apple);
             TreeRoot.Make(parent, 5f, -11f, WoodKind.Pine);
             TreeRoot.Make(parent, -13f, -7f, WoodKind.Pine);
+        }
+
+        // Whistlecliff lookout on the ridge plateau: a hut, a windsock and the zip-line back down.
+        static void RidgeTop(Transform root)
+        {
+            var r = new GameObject("Whistlecliff lookout").transform; r.SetParent(root, false);
+            float lx = -108f, lz = Terra.RZ(lx) + 7f;
+            r.position = Terra.At(lx, lz);
+            Shapes.Box(r, new Vector3(3.6f, 2.6f, 3f), Shapes.Mat("#8E9A9E"), new Vector3(0, 1.3f, 0), Vector3.zero, true);
+            Roof(r, 3.6f, 3f, 2.6f, Shapes.Mat("#4F6D7A"));
+            Shapes.Box(r, new Vector3(1f, 1.9f, 0.1f), Shapes.Mat("#5A3A24"), new Vector3(0.8f, 0.95f, -1.52f));
+            Shapes.Sign(r, "WHISTLECLIFF\nLOOKOUT", new Vector3(-0.6f, 2.1f, -1.58f), 0, 2.2f, 0.7f);
+            // windsock
+            Shapes.Box(r, new Vector3(0.12f, 4.2f, 0.12f), Shapes.Mat("#5A3A24"), new Vector3(2.6f, 2.1f, 0.6f));
+            var sock = new GameObject("Windsock").transform; sock.SetParent(r, false); sock.localPosition = new Vector3(2.6f, 4.1f, 0.6f);
+            for (int i = 0; i < 4; i++)
+                Shapes.Box(sock, new Vector3(0.36f - i * 0.05f, 0.36f - i * 0.05f, 0.35f), Shapes.Mat(i % 2 == 0 ? "#E0663A" : "#FFF8EC"), new Vector3(0, -0.1f, 0.2f + i * 0.36f));
+            sock.gameObject.AddComponent<Windsock>();
+            Shapes.Post(r, "RIDGE ROAD\nback to the meadow >>", Terra.At(lx + 4f, Terra.RZ(lx + 4f) - 3.8f), 0, 3.2f);
+            // the zip-line runs from beside the lookout down towards the gate
+            ZipLine.Build(root, new Vector2(lx + 3f, lz + 4f), new Vector2(Terra.GATE - 9f, Terra.RZ(Terra.GATE - 9f) + 6f));
         }
     }
 

@@ -1,5 +1,17 @@
 # Changelog
 
+## v0.4.0 — Whistlecliff Ridge, wind, road events (2026-12-05)
+
+- Whistlecliff Ridge is a real place now: past the gate the road winds about 6 m up onto an open plateau full of windbirch, with the Whistlecliff lookout (hut and windsock) at the top.
+- Gusts on the ridge every 30 to 55 seconds. A warning comes first ("Wind's picking up from the north"), then a few seconds of wind that rolls loose logs, shoves carts and rocks unstrapped loads. Windbirch trees sway. The windsock shows the wind direction.
+- Windbreak panels (120 at Fennick's, Rank 1, buy as many as you like): stand them anywhere off the road. Anything within 7 m ignores gusts.
+- Zip-line from the lookout down to the ridge road. Press E at the tower.
+- Second road: a dirt lane from the main road straight down to your plot gate.
+- Road events every 3 to 5 minutes: a tree comes down across the road (free wood to chop and sell), or Marrow calls a market rush (+30% for one wood type for 3 minutes, shown at the top of the screen).
+- New story order between the birch planks and the rocking chair: Marrow wants dense windbirch for the lookout.
+- HUD banner for wind and market rushes. Windbreaks are saved.
+- Fix found while checking the terrain: the old valley wall made the far ridge a 15 m cliff beside the road. The ridge is now a plateau.
+
 ## v0.3.0 — workbench, commissions, seeds (2026-12-05)
 
 - Joiner's workbench (200 at Fennick's): place it on your plot and drop planks on top. It crafts a crate (2 planks), signpost (2), stool (3), rocking chair (5) or table (6), each worth 1.6 to 2.2 times the planks. Press E beside it to change the recipe. One wood type per piece; dense planks make dense goods.
