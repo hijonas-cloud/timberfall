@@ -302,6 +302,7 @@ namespace Timberfall
             int mins = Mathf.FloorToInt(gs.clockMinutes) % (24 * 60);
             int hh = mins / 60, mm = mins % 60;
             string clock = "Autumn · Day 1 · " + ((hh + 11) % 12 + 1) + ":" + mm.ToString("00") + (hh < 12 ? " AM" : " PM");
+            if (DayNight.I != null) clock = DayNight.I.Clock;
             GUI.Box(new Rect(W - 286, 16, 270, 34), clock, tipS);
             string banner = "";
             if (RoadEvents.I != null && RoadEvents.I.rushT > 0)

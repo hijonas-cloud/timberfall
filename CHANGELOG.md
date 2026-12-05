@@ -1,5 +1,15 @@
 # Changelog
 
+## v0.7.0 — Mirelight Bog, day and night (2026-12-05)
+
+- Mirelight Bog: a low, lumpy marsh south of the valley behind its own gate, reached by a raised causeway road from the main road (signpost "MIRELIGHT BOG"). It has ponds, glowing lantern posts and a thick stand of glowcap willow.
+- The bog gate opens for Lantern-bearers (Rank 2) who own a **Hooded lantern** (350 at Fennick's).
+- Glowcap willow: a new wood worth 4.5 times applewood (windbirch is 2.5). Short leaning trunks with glowing teal curtains, and the cut face glows too. It needs a steel axe; anything softer barely scratches it.
+- Mud: carts and wagons in the bog crawl and sink to a slow drag, and you walk slower. **Plank road mats** (80 each, Rank 2) fix it: lay them on the mud and anything near them moves normally.
+- Day and night: the sun now crosses the sky. A full day is 12 minutes of play, with an orange dusk and a deep blue night. The clock shows the day number. The hooded lantern lights up around you after dark.
+- New story order: the Lantern Festival wants glowcap willow. It's the last order before Auntie Plume's rocking chair.
+- Market rushes can now pick glowcap willow once you're Rank 2. Plank mats and the lantern are saved.
+
 ## v0.6.0 — sound and menus (2026-12-05)
 
 - Ambient sound: birdsong in the meadow and a wind loop that gets louder on the ridge and swells with each gust. Both fade as you move between areas. Everything is still generated in code, with no audio files.

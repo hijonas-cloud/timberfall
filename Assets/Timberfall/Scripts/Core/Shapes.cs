@@ -45,6 +45,23 @@ namespace Timberfall
             return m;
         }
 
+        // A material that glows (emission), for glowcap willow and lanterns. Works in Built-in and URP.
+        public static Material Glow(string hex, float strength = 1.4f)
+        {
+            string key = "glow|" + hex + "|" + strength;
+            Material m;
+            if (cache.TryGetValue(key, out m) && m != null) return m;
+            m = new Material(Base());
+            m.name = "TF glow " + hex;
+            var c = Hex(hex);
+            Tint(m, c);
+            m.EnableKeyword("_EMISSION");
+            m.globalIlluminationFlags = MaterialGlobalIlluminationFlags.RealtimeEmissive;
+            if (m.HasProperty("_EmissionColor")) m.SetColor("_EmissionColor", c * strength);
+            cache[key] = m;
+            return m;
+        }
+
         public static void Tint(Material m, Color c)
         {
             if (m.HasProperty("_BaseColor")) m.SetColor("_BaseColor", c);

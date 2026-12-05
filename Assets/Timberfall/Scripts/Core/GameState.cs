@@ -12,11 +12,12 @@ namespace Timberfall
         public int coins = 200, rep, orderIndex, orderCount, axeTier;
         public bool strapTool;
         public Machine densifier, mill, workbench;
-        public int[] seeds = new int[3];   // apple, pine, birch
+        public int[] seeds = new int[Woods.Count];   // apple, pine, birch, willow
         public readonly List<Commission> commissions = new List<Commission>();
         public readonly List<Windbreak> windbreaks = new List<Windbreak>();
         public Vehicle wagon, cart, trailer;
         public readonly List<GameObject> conveyors = new List<GameObject>();
+        public readonly List<PlankMat> mats = new List<PlankMat>();
         public bool Has(string f) { return flags.Contains(f); }
         public int SeedCap { get { return Has("pouch") ? 20 : 3; } }
         public Vector3 beltDir = Vector3.forward;
@@ -43,6 +44,7 @@ namespace Timberfall
             new Order { who = "AUNTIE PLUME'S ORDER", title = "A sturdy dense table", desc = "dense pieces sold (use a Densifier)", need = 4, rep = 120, coins = 300, test = p => p.Bonus > 0 },
             new Order { who = "MARROW'S RUSH ORDER", title = "Windbirch planks for the ridge", desc = "windbirch planks sold", need = 3, rep = 150, coins = 800, test = p => p.plank && p.Kind == WoodKind.Birch },
             new Order { who = "MARROW'S RIDGE ORDER", title = "Dense windbirch for the lookout", desc = "dense windbirch pieces sold", need = 4, rep = 200, coins = 1500, test = p => p.Bonus > 0 && p.Kind == WoodKind.Birch },
+            new Order { who = "THE LANTERN FESTIVAL", title = "Glowcap willow for the lanterns", desc = "glowcap willow pieces sold", need = 3, rep = 250, coins = 3000, test = p => p.Kind == WoodKind.Willow },
             new Order { who = "AUNTIE PLUME'S ORDER", title = "The rocking chair, at last", desc = "rocking chair sold (workbench, 5 planks)", need = 1, rep = 150, coins = 600, test = p => p.good && p.recipe == Crafting.RockingChair },
         };
 
@@ -64,7 +66,7 @@ namespace Timberfall
         // Returns how many seeds actually fit.
         public int AddSeed(WoodKind k, int n)
         {
-            int total = seeds[0] + seeds[1] + seeds[2];
+            int total = 0; foreach (var n0 in seeds) total += n0;
             int fit = Mathf.Clamp(SeedCap - total, 0, n);
             seeds[(int)k] += fit;
             return fit;
@@ -170,6 +172,8 @@ namespace Timberfall
                     items.Add(new Item { id = "charm", name = "Seedcatcher charm", price = 600, rank = 1, desc = "+1 seed from every tree you fell." });
                     items.Add(new Item { id = "hickory", name = "Hickory handle", price = 800, rank = 1, desc = "Swings 25% faster than ash." });
                     items.Add(new Item { id = "wagon", name = "Ox wagon", price = 1800, rank = 1, desc = "Carries about 9 logs. Press E to drive it. Sways on every turn." });
+                    items.Add(new Item { id = "lantern", name = "Hooded lantern", price = 350, rank = 2, desc = "Lights up around you after dark. With it, Lantern-bearers may pass the Mirelight Bog gate." });
+                    items.Add(new Item { id = "mat", name = "Plank road mat", price = 80, rank = 2, desc = "Lay it on the bog mud. Carts and wagons near it don't sink. Buy as many as you like." });
                     items.Add(new Item { id = "trailer", name = "Log trailer", price = 1400, rank = 1, desc = "Hitches behind the ox wagon for a second load. Snakes on downhill turns. F beside it hitches or unhitches." });
                 }
                 return items;
@@ -185,6 +189,7 @@ namespace Timberfall
             if (it.id == "bench" && workbench != null) return "Owned";
             if (it.id == "wagon" && wagon != null) return "Owned";
             if (it.id == "trailer" && trailer != null) return "Owned";
+            if (it.id == "lantern" && Has("lantern")) return "Owned";
             if (it.id == "pouch" || it.id == "cap" || it.id == "bucksaw" || it.id == "pike" || it.id == "flannel" || it.id == "charm" || it.id == "hickory")
                 if (Has(it.id)) return "Owned";
             if (it.id == "trailer" && wagon == null && Rank >= it.rank) return "Needs the ox wagon";
@@ -215,6 +220,8 @@ namespace Timberfall
                 case "bench": placeKind = Machine.Kind.Workbench; placeTier = 0; break;
                 case "windbreak": placeKind = Machine.Kind.Windbreak; placeTier = 0; break;
                 case "conveyor": placeKind = Machine.Kind.Conveyor; placeTier = 0; break;
+                case "mat": placeKind = Machine.Kind.Mat; placeTier = 0; break;
+                case "lantern": flags.Add("lantern"); Toast(Rank >= 2 ? "Hooded lantern lit. The Mirelight gate is open to you" : "Hooded lantern bought"); break;
                 case "pouch": case "cap": case "bucksaw": case "pike": case "flannel": case "charm": case "hickory":
                     flags.Add(it.id);
                     Toast(it.name + (it.id == "cap" || it.id == "flannel" ? ": looking sharp" : " bought"));

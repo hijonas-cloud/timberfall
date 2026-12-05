@@ -167,6 +167,7 @@ namespace Timberfall
             float mz = (GameInput.Held(Btn.W) || GameInput.Held(Btn.Up) ? 1 : 0) - (GameInput.Held(Btn.S) || GameInput.Held(Btn.Down) ? 1 : 0);
             float mx = (GameInput.Held(Btn.D) || GameInput.Held(Btn.Right) ? 1 : 0) - (GameInput.Held(Btn.A) || GameInput.Held(Btn.Left) ? 1 : 0);
             float speed = (GameInput.Held(Btn.Shift) ? 9.5f : 5.5f) * (crouch ? 0.5f : 1f) * (pulling != null ? 0.85f : 1f);
+            if (Terra.InBog(transform.position) && !PlankMat.Near(transform.position, 2.6f)) speed *= 0.75f;   // sticky mud
             var move = (f * mz + r * mx);
             if (move.sqrMagnitude > 1) move.Normalize();
             move *= speed;
@@ -191,6 +192,11 @@ namespace Timberfall
             {
                 Teleport(new Vector3(Terra.GATE + 1f, transform.position.y, transform.position.z));
                 if (gs.toastT <= 0) gs.Toast("The ridge opens at Rank 1");
+            }
+            if (!GateArm.BogOpen && transform.position.z < Terra.BOGZ + 1f)
+            {
+                Teleport(new Vector3(transform.position.x, transform.position.y, Terra.BOGZ + 1f));
+                if (gs.toastT <= 0) gs.Toast(gs.Rank < 2 ? "Mirelight Bog opens to Lantern-bearers (Rank 2)" : "You'll need a hooded lantern from Fennick's");
             }
             if (transform.position.y < -20f) Teleport(Terra.At(-6, -12) + Vector3.up);
         }
@@ -280,6 +286,7 @@ namespace Timberfall
             if (seg == null) return;
             var tree = seg.GetComponentInParent<TreeRoot>();
             float power = gs.AxePower;
+            if (seg.kind == WoodKind.Willow && gs.axeTier < 2) { power *= 0.15f; if (gs.toastT <= 0) gs.Toast("Glowcap willow barely notices. It needs a steel axe"); }
             if (tree == null && gs.Has("bucksaw")) power *= 2f;   // the bucksaw makes short work of logs on the ground
             seg.Hit(h.point, power, transform.position);
             FX.Chips(h.point, Woods.Ring(seg.kind, seg.bonus), 8, 5f);
@@ -465,10 +472,11 @@ namespace Timberfall
 
         void CycleSeed()
         {
-            for (int i = 1; i <= 3; i++)
+            int n = gs.seeds.Length;
+            for (int i = 1; i <= n; i++)
             {
-                int k = (SeedSel + i) % 3;
-                if (gs.seeds[k] > 0 || i == 3) { SeedSel = k; break; }
+                int k = (SeedSel + i) % n;
+                if (gs.seeds[k] > 0 || i == n) { SeedSel = k; break; }
             }
             gs.Toast("Seed: " + Woods.Name((WoodKind)SeedSel) + " (" + gs.seeds[SeedSel] + ")");
         }
@@ -498,7 +506,7 @@ namespace Timberfall
             var k = (WoodKind)SeedSel;
             if (gs.seeds[SeedSel] <= 0)
             {
-                int any = -1; for (int i = 0; i < 3; i++) if (gs.seeds[i] > 0) { any = i; break; }
+                int any = -1; for (int i = 0; i < gs.seeds.Length; i++) if (gs.seeds[i] > 0) { any = i; break; }
                 if (any < 0) { gs.Toast("No seeds. Fell a tree to collect one"); return; }
                 SeedSel = any; k = (WoodKind)any;
             }
@@ -522,7 +530,7 @@ namespace Timberfall
             placing = true; placeKind = k; placeTier = tier; placePrice = price; placeYaw = 0;
             Drop();
             if (ghost == null) ghost = Shapes.Box(null, new Vector3(2.4f, 1.4f, 2.2f), Shapes.Mat("#6FD16F"), Vector3.zero);
-            ghost.transform.localScale = k == Machine.Kind.Windbreak ? new Vector3(4f / 2.4f, 2.2f / 1.4f, 0.3f / 2.2f)
+            ghost.transform.localScale = k == Machine.Kind.Mat ? new Vector3(3.4f / 2.4f, 0.2f / 1.4f, 4f / 2.2f) : k == Machine.Kind.Windbreak ? new Vector3(4f / 2.4f, 2.2f / 1.4f, 0.3f / 2.2f)
                 : k == Machine.Kind.Conveyor ? new Vector3(1.4f / 2.4f, 1.5f / 1.4f, 4f / 2.2f) : Vector3.one;
             ghost.SetActive(true);
             gs.Toast("Click on your plot to place it. R turns it");
@@ -549,8 +557,10 @@ namespace Timberfall
                     ? Mathf.Abs(p.z - Terra.RZ(p.x)) > 3f && !Terra.OnLane(p.x, p.z) && FlatDist(p, transform.position) > 1.5f && FlatDist(p, new Vector3(Terra.YX, 0, Terra.YZ)) > 22f
                     : Mathf.Abs(p.x - Terra.PX) < Terra.PW - 1.6f && Mathf.Abs(p.z - Terra.PZ) < Terra.PD - 1.6f && FlatDist(p, transform.position) > 1.8f;
                 bool conv = placeKind == Machine.Kind.Conveyor;
+                bool mat = placeKind == Machine.Kind.Mat;
+                if (mat) ghostOK = p.z < Terra.BOGZ + 4f && FlatDist(p, transform.position) > 1.5f && FlatDist(p, transform.position) < 14f;
                 if (conv) ghostOK = Mathf.Abs(p.x - Terra.PX) < Terra.PW - 0.8f && Mathf.Abs(p.z - Terra.PZ) < Terra.PD - 0.8f && FlatDist(p, transform.position) > 1.2f;
-                if (!conv && !brk)
+                if (!conv && !brk && !mat)
                 {
                     if (gs.densifier != null && FlatDist(gs.densifier.transform.position, p) < 3.4f) ghostOK = false;
                     if (gs.mill != null && FlatDist(gs.mill.transform.position, p) < 3.4f) ghostOK = false;
@@ -559,16 +569,17 @@ namespace Timberfall
                 }
                 if (brk && gs.Rank < 1 && p.x < Terra.GATE + 1f) ghostOK = false;
                 ghost.SetActive(true);
-                ghost.transform.position = p + Vector3.up * (brk ? 1.1f : conv ? 0.75f : 0.7f);
+                ghost.transform.position = p + Vector3.up * (brk ? 1.1f : conv ? 0.75f : mat ? 0.1f : 0.7f);
                 ghost.transform.rotation = Quaternion.Euler(0, yaw + placeYaw, 0);
                 ghost.GetComponent<MeshRenderer>().sharedMaterial = Shapes.Mat(ghostOK ? "#6FD16F" : "#E05A4A");
             }
             else ghost.SetActive(false);
             if (GameInput.MouseDown(0))
             {
-                if (!ghostOK) { gs.Toast(placeKind == Machine.Kind.Windbreak ? "Not on the road or in the sell yard" : "Place it inside your plot fence"); return; }
+                if (!ghostOK) { gs.Toast(placeKind == Machine.Kind.Mat ? "Lay plank mats on the bog mud" : placeKind == Machine.Kind.Windbreak ? "Not on the road or in the sell yard" : "Place it inside your plot fence"); return; }
                 if (placeKind == Machine.Kind.Windbreak) Windbreak.Create(ghostPos, yaw + placeYaw);
                 else if (placeKind == Machine.Kind.Conveyor) Conveyor.PlaceSection(ghostPos, yaw + placeYaw);
+                else if (placeKind == Machine.Kind.Mat) PlankMat.Create(ghostPos, yaw + placeYaw);
                 else Machine.Create(placeKind, placeTier, ghostPos, yaw + placeYaw);
                 placing = false; ghost.SetActive(false);
                 gs.Toast(placeKind == Machine.Kind.Conveyor ? "Conveyor placed. It rolls wood the way you faced it" : placeKind == Machine.Kind.Windbreak ? "Windbreak up. Loads near it are sheltered" : placeKind == Machine.Kind.Workbench ? "Placed! Drop planks on the bench" : "Placed! Drop wood into the hopper");
@@ -581,7 +592,7 @@ namespace Timberfall
         void Prompts()
         {
             tip = ""; info = "";
-            if (placing) { tip = "Click to place · R turns it · right click cancels"; info = Machine.NameFor(placeKind, placeTier) + (placeKind == Machine.Kind.Windbreak ? " · anywhere off the road" : " · must sit inside your plot fence"); return; }
+            if (placing) { tip = "Click to place · R turns it · right click cancels"; info = Machine.NameFor(placeKind, placeTier) + (placeKind == Machine.Kind.Mat ? " · on the bog mud" : placeKind == Machine.Kind.Windbreak ? " · anywhere off the road" : " · must sit inside your plot fence"); return; }
             if (zip != null) { tip = "Riding the zip-line"; info = ""; return; }
             if (held != null)
             {

@@ -16,6 +16,12 @@ namespace Timberfall
 
         public const float LX = -14f;            // the plot lane runs north-south at this x
         public const float RidgeTop = -105f;     // the ridge plateau starts west of here
+        public const float BOGZ = -62f;          // Mirelight Bog gate line (z); the bog lies south of it
+        public const float BX = 28f;             // the bog road runs south at this x
+        public const float BOGY = -1.2f;         // bog floor height
+        public static bool InBog(Vector3 p) { return p.z < BOGZ; }
+        public static bool OnBogRoad(float x, float z) { return Mathf.Abs(x - BX) < 2.4f && z < RZ(BX) - 3f; }
+        static float BogBase(float x, float z) { return BOGY + 0.45f * Mathf.Sin(x * 0.13f) * Mathf.Cos(z * 0.11f) + 0.3f * Mathf.Sin(x * 0.31f + z * 0.23f); }
 
         // Main road centre line. West of the gate it winds as it climbs the ridge.
         public static float RZ(float x)
@@ -40,7 +46,15 @@ namespace Timberfall
             float wf = Sm(GATE - x, 0f, 20f);
             float ridgeOuter = Mathf.Max(0f, Mathf.Abs(z - 10f) - 55f) * 0.35f + Mathf.Max(0f, -114f - x) * 2f;
             outer = Mathf.Lerp(outer, ridgeOuter, wf);
-            return 0.9f * Mathf.Sin(x * 0.07f) * Mathf.Cos(z * 0.06f) + 0.5f * Mathf.Sin(x * 0.17f + z * 0.11f) + outer;
+            float y = 0.9f * Mathf.Sin(x * 0.07f) * Mathf.Cos(z * 0.06f) + 0.5f * Mathf.Sin(x * 0.17f + z * 0.11f) + outer;
+            // south of the bog gate the land sinks into low, lumpy marsh, walled only at the far edges
+            float bf = Sm(BOGZ - z, 0f, 16f);
+            if (bf > 0f)
+            {
+                float bogOuter = Mathf.Max(0f, Mathf.Abs(x - BX) - 52f) * 0.35f + Mathf.Max(0f, -114f - z) * 2f;
+                y = Mathf.Lerp(y, BogBase(x, z) + bogOuter, bf);
+            }
+            return y;
         }
         static float RoadY(float x) { return 0.35f + 0.5f * Mathf.Sin(x * 0.03f); }
         static float Sm(float d, float a, float w) { float t = Mathf.Clamp01((d - a) / w); return t * t * (3f - 2f * t); }
@@ -68,6 +82,18 @@ namespace Timberfall
                     y = ly * (1 - s) + y * s;
                 }
             }
+            // the bog road: a raised causeway south from the main road, dipping to the marsh past the gate
+            float bz0 = RZ(BX);
+            if (z < bz0)
+            {
+                float dl = Mathf.Abs(x - BX);
+                if (dl < 6.4f)
+                {
+                    float ly = Mathf.Lerp(RoadY(BX), BOGY + 0.1f, Sm(-48f - z, 0f, 20f));
+                    float s = Sm(dl, 2.2f, 4f);
+                    y = ly * (1 - s) + y * s;
+                }
+            }
             return y + Ridge(x);
         }
 
@@ -84,6 +110,12 @@ namespace Timberfall
             if (dy < 20f) c = Color.Lerp(c, dirt, 0.45f);
             if (Mathf.Abs(x - PX) < PW && Mathf.Abs(z - PZ) < PD) c = Color.Lerp(c, plot, 0.35f);
             if (z < RZ(LX) - 2f && z > PZ + PD - 1f) { float dl = Mathf.Abs(x - LX); if (dl < 2.6f) c = Color.Lerp(c, road, dl < 1.8f ? 0.85f : 0.4f); }
+            if (z < BOGZ + 6f)
+            {
+                float k = Mathf.Clamp01((BOGZ + 6f - z) / 14f);
+                c = Color.Lerp(c, Shapes.Hex(y < BOGY - 0.25f ? "#3E5A48" : "#5E6B45"), 0.75f * k);
+            }
+            if (z < RZ(BX) - 2.5f && Mathf.Abs(x - BX) < 2.6f) c = Color.Lerp(c, Shapes.Hex(z < BOGZ ? "#5A4330" : "#9C6E40"), Mathf.Abs(x - BX) < 1.9f ? 0.9f : 0.45f);
             if (x < GATE) c = Color.Lerp(c, Shapes.Hex("#A9B8A0"), 0.45f * Mathf.Clamp01(Ridge(x) / 6f) * (dr < 2.6f ? 0.3f : 1f));
             if (y > 8f) c = Color.Lerp(c, Shapes.Hex("#B7BFA0"), 0.6f);
             float n = Random.Range(0.93f, 1.03f);

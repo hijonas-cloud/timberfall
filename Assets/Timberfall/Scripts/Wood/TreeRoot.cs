@@ -37,6 +37,27 @@ namespace Timberfall
                     LeafSlabs(b.transform, L + 0.25f, Random.Range(1.5f, 1.9f), 2, kind, leafV);
                 }
             }
+            else if (kind == WoodKind.Willow)
+            {
+                // glowcap willow: a short, thick, leaning trunk with long glowing curtains hanging from its crown
+                t.trunk = WoodSegment.Create(g.transform, Vector3.zero, Quaternion.Euler(Random.Range(-6f, 6f), 0, Random.Range(-6f, 6f)), 4.2f, 0.9f, kind, false, 0);
+                float r0 = Random.Range(0f, 360f);
+                for (int i = 0; i < 4; i++)
+                {
+                    var rot = Quaternion.Euler(0, r0 + i * 90f + Random.Range(-15f, 15f), 0) * Quaternion.Euler(0, 0, -Random.Range(55f, 70f));
+                    float L = Random.Range(1.8f, 2.4f);
+                    var b = WoodSegment.Create(t.trunk.transform, new Vector3(0, Random.Range(3.2f, 3.9f), 0), rot, L, 0.36f, kind, true, 0);
+                    var lg = new GameObject("Curtain"); lg.AddComponent<Leaf>();
+                    lg.transform.SetParent(b.transform, false);
+                    lg.transform.localPosition = new Vector3(0, L, 0);
+                    // curtains hang straight down in world space whatever the branch angle
+                    lg.transform.rotation = Quaternion.identity;
+                    for (int k = 0; k < 3; k++)
+                        Shapes.Box(lg.transform, new Vector3(Random.Range(0.9f, 1.4f), Random.Range(2.2f, 3.2f), 0.18f), Woods.Leaf(kind, k + i),
+                            new Vector3(Random.Range(-0.5f, 0.5f), -1.3f, Random.Range(-0.5f, 0.5f)), new Vector3(0, Random.Range(0f, 180f), 0), false);
+                }
+                LeafSlabs(t.trunk.transform, 4.5f, 2.6f, 2, kind, leafV);
+            }
             else if (kind == WoodKind.Birch)
             {
                 t.trunk = WoodSegment.Create(g.transform, Vector3.zero, Quaternion.identity, 6.4f, 0.6f, kind, false, 0);

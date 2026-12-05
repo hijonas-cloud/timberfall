@@ -34,6 +34,7 @@ namespace Timberfall
             public List<TreeData> planted = new List<TreeData>();
             public List<MachineData> windbreaks = new List<MachineData>();
             public List<MachineData> conveyors = new List<MachineData>();
+            public List<MachineData> mats = new List<MachineData>();
             public List<int> seeds = new List<int>();
             public List<Commission> commissions = new List<Commission>();
             public List<string> flags = new List<string>();
@@ -58,6 +59,8 @@ namespace Timberfall
                 if (w != null) d.windbreaks.Add(new MachineData { kind = (int)Machine.Kind.Windbreak, pos = w.transform.position, yaw = w.transform.eulerAngles.y });
             foreach (var v in new[] { gs.cart, gs.wagon, gs.trailer })
                 if (v != null) d.vehicles.Add(new VehicleData { wagon = v.isWagon, trailer = v.isTrailer, hitched = v.towedBy != null, pos = v.transform.position, rot = v.transform.rotation });
+            foreach (var m in gs.mats)
+                if (m != null) d.mats.Add(new MachineData { kind = (int)Machine.Kind.Mat, pos = m.transform.position, yaw = m.transform.eulerAngles.y });
             foreach (var c in gs.conveyors)
                 if (c != null) d.conveyors.Add(new MachineData { kind = (int)Machine.Kind.Conveyor, pos = c.transform.position, yaw = c.transform.eulerAngles.y });
             foreach (var p in gs.pieces)
@@ -117,7 +120,7 @@ namespace Timberfall
             foreach (var p in new List<WoodPiece>(gs.pieces)) if (p != null) UnityEngine.Object.Destroy(p.gameObject);
             gs.pieces.Clear();
 
-            if (d.seeds != null) for (int i = 0; i < Mathf.Min(3, d.seeds.Count); i++) gs.seeds[i] = d.seeds[i];
+            if (d.seeds != null) for (int i = 0; i < Mathf.Min(gs.seeds.Length, d.seeds.Count); i++) gs.seeds[i] = d.seeds[i];
             gs.commissions.Clear();
             if (d.commissions != null) foreach (var c in d.commissions) if (c != null && c.recipe >= 0 && c.recipe < Crafting.Recipes.Length) gs.commissions.Add(c);
             gs.FillCommissions();
@@ -144,6 +147,7 @@ namespace Timberfall
                 else if (gs.cart != null) gs.cart.Place(v.pos, v.rot);
             }
             if (d.conveyors != null) foreach (var c in d.conveyors) Conveyor.PlaceSection(c.pos, c.yaw);
+            if (d.mats != null) foreach (var m in d.mats) PlankMat.Create(m.pos, m.yaw);
             if (Player.I != null) Player.I.RefreshOutfit();
 
             foreach (var pd in d.pieces) MakePiece(pd);

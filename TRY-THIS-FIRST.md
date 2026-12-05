@@ -39,4 +39,10 @@ New in v0.6.0:
 22. Turn the volume up. Walk from the meadow up to the ridge and listen to the birds fade and the wind rise. Wait for a gust.
 23. Press Esc and try Main menu: the game saves, then Continue brings you right back.
 
+New in v0.7.0:
+
+24. Stay out past 8 PM on the game clock and watch dusk turn to night. The glowcap willow behind the bog gate glows in the dark.
+25. Reach Rank 2 (press P for coins and finish orders), then buy the hooded lantern and the steel axe head. Take the causeway south from beside the Timber Exchange road. The gate lifts.
+26. Drive the wagon into the mud and feel it bog down. Then lay a few plank road mats and drive over them.
+
 Things that are rough on purpose: carts wobble, loads spill, big logs swing on your grab. That's the lovable jank from the plan.

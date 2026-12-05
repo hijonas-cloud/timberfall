@@ -18,6 +18,7 @@ namespace Timberfall
             sys.AddComponent<Hud>();
             sys.AddComponent<Wind>();
             sys.AddComponent<RoadEvents>();
+            sys.AddComponent<DayNight>();
 
             Lighting(root);
             Terra.Build(root);
@@ -28,6 +29,7 @@ namespace Timberfall
             Yard(root, gs);
             Trees(root);
             RidgeTop(root);
+            Bog(root);
 
             Shapes.Post(root, "TIMBER EXCHANGE >>", Terra.At(-2, Terra.RZ(-2) - 3.8f), 0, 2.8f);
             Shapes.Post(root, "YOUR PLOT v", Terra.At(Terra.LX - 3.4f, Terra.RZ(Terra.LX) - 3.8f), 0, 2.4f);
@@ -244,11 +246,13 @@ namespace Timberfall
                 float x = Random.Range(-75f, 75f), z = Random.Range(-75f, 75f);
                 if (Mathf.Abs(z - Terra.RZ(x)) < 9f || Mathf.Abs(x - Terra.GATE) < 4f) continue;
                 if (Mathf.Abs(x - Terra.LX) < 5f && z < Terra.RZ(Terra.LX) && z > Terra.PZ) continue;
+                if (Mathf.Abs(x - Terra.BX) < 6f && z < Terra.RZ(Terra.BX)) continue;
+                if (Mathf.Abs(z - Terra.BOGZ) < 4f) continue;
                 bool bad = false;
                 foreach (var a in avoid) if (new Vector2(x - a.x, z - a.y).magnitude < a.z) { bad = true; break; }
                 if (!bad) foreach (var p in placed) if ((p - new Vector2(x, z)).magnitude < 4.5f) { bad = true; break; }
                 if (bad) continue;
-                var kind = x < Terra.GATE - 3f ? WoodKind.Birch : Random.value < 0.6f ? WoodKind.Apple : WoodKind.Pine;
+                var kind = z < Terra.BOGZ - 3f ? WoodKind.Willow : x < Terra.GATE - 3f ? WoodKind.Birch : Random.value < 0.6f ? WoodKind.Apple : WoodKind.Pine;
                 TreeRoot.Make(parent, x, z, kind);
                 placed.Add(new Vector2(x, z));
                 count++;
@@ -292,6 +296,51 @@ namespace Timberfall
             Shapes.Post(r, "RIDGE ROAD\nback to the meadow >>", Terra.At(lx + 4f, Terra.RZ(lx + 4f) - 3.8f), 0, 3.2f);
             // the zip-line runs from beside the lookout down towards the gate
             ZipLine.Build(root, new Vector2(lx + 3f, lz + 4f), new Vector2(Terra.GATE - 9f, Terra.RZ(Terra.GATE - 9f) + 6f));
+        }
+
+        // Mirelight Bog: low marsh south of the valley behind its own gate, with ponds, mist posts and glowcap willow.
+        static void Bog(Transform root)
+        {
+            var b = new GameObject("Mirelight Bog").transform; b.SetParent(root, false);
+            var bark = Shapes.Mat("#5A4330");
+            float gz = Terra.BOGZ;
+            for (float x = -60f; x <= 90f; x += 3f)
+            {
+                if (Mathf.Abs(x - Terra.BX) < 3.5f) continue;
+                Shapes.Box(b, new Vector3(0.25f, 1.4f, 0.25f), bark, Terra.At(x, gz) + Vector3.up * 0.7f);
+                Shapes.Box(b, new Vector3(3f, 0.12f, 0.1f), bark, Terra.At(x + 1.5f, gz) + Vector3.up * 1.1f);
+            }
+            var arm = new GameObject("Bog barrier").transform; arm.SetParent(b, false);
+            arm.position = Terra.At(Terra.BX - 3.2f, gz) + Vector3.up * 1.1f;
+            arm.eulerAngles = new Vector3(0, 90f, 0);
+            for (int k = 0; k < 6; k++)
+                Shapes.Box(arm, new Vector3(0.18f, 0.18f, 1f), Shapes.Mat(k % 2 == 0 ? "#2E6E66" : "#FFF8EC"), new Vector3(0, 0, 0.5f + k));
+            arm.gameObject.AddComponent<GateArm>().bog = true;
+            Shapes.Post(b, "MIRELIGHT BOG\nLantern-bearers only (Rank 2)", Terra.At(Terra.BX - 4.5f, gz + 3f), 180f, 3.6f);
+            Shapes.Post(root, "MIRELIGHT BOG v", Terra.At(Terra.BX + 3.6f, Terra.RZ(Terra.BX) - 4.2f), 0, 2.6f);
+            // ponds in the low spots, and glowing lantern posts along the causeway
+            var water = Shapes.Glow("#2B6F6A", 0.25f);
+            int ponds = 0;
+            for (int n = 0; n < 400 && ponds < 12; n++)
+            {
+                float x = Random.Range(-45f, 75f), z = Random.Range(-108f, -72f);
+                if (Mathf.Abs(x - Terra.BX) < 7f || Terra.H(x, z) > Terra.BOGY - 0.3f) continue;
+                Shapes.Box(b, new Vector3(Random.Range(5f, 9f), 0.04f, Random.Range(4f, 8f)), water, new Vector3(x, Terra.BOGY - 0.35f, z), new Vector3(0, Random.Range(0f, 90f), 0), false);
+                ponds++;
+            }
+            for (float z = gz - 6f; z > -112f; z -= 12f)
+            {
+                var p = Terra.At(Terra.BX + 3f, z);
+                Shapes.Box(b, new Vector3(0.16f, 2f, 0.16f), bark, p + Vector3.up * 1f);
+                Shapes.Box(b, new Vector3(0.3f, 0.3f, 0.3f), Shapes.Glow("#7FE3D0", 1.6f), p + Vector3.up * 2.1f);
+            }
+            // a thick stand of glowcap willow deeper in
+            for (int i = 0; i < 26; i++)
+            {
+                float x = Random.Range(-45f, 80f), z = Random.Range(-110f, -70f);
+                if (Mathf.Abs(x - Terra.BX) < 7f) continue;
+                TreeRoot.Make(b, x, z, WoodKind.Willow);
+            }
         }
     }
 
