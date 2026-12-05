@@ -12,9 +12,18 @@ namespace Timberfall
 
         void Awake() { I = this; }
 
+        const int MaxBits = 260;   // a busy moment never piles up more than this; the oldest go first
+
         static void Add(Vector3 at, Vector3 size, Material m, Vector3 v, float life, int kind, float floor)
         {
-            if (I == null) return;
+            if (I == null || m == null) return;
+            if (float.IsNaN(at.x) || float.IsNaN(at.y) || float.IsNaN(at.z)) return;
+            while (I.bits.Count >= MaxBits)
+            {
+                var old = I.bits[0];
+                if (old.t != null) Destroy(old.t.gameObject);
+                I.bits.RemoveAt(0);
+            }
             var g = Shapes.Box(I.transform, size, m, at);
             g.transform.rotation = Random.rotation;
             I.bits.Add(new Bit { t = g.transform, v = v, life = life, max = life, kind = kind, floor = floor, s0 = size });
@@ -57,6 +66,7 @@ namespace Timberfall
             for (int i = bits.Count - 1; i >= 0; i--)
             {
                 var b = bits[i];
+                if (b.t == null) { bits.RemoveAt(i); continue; }
                 b.life -= dt;
                 if (b.kind == 3)
                 {

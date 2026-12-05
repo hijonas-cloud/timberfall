@@ -23,6 +23,8 @@ namespace Timberfall
             rb.interpolation = RigidbodyInterpolation.Interpolate;
             rb.collisionDetectionMode = CollisionDetectionMode.ContinuousSpeculative;
             Compat.SetDamping(rb, 0.05f, 0.2f);
+            // pieces that end up overlapping (a stack, a log dropped into another) ease apart instead of flying
+            rb.maxDepenetrationVelocity = 4f;
             Recalc();
             if (NetId.Of(this) == 0) NetId.Assign(gameObject);
             if (GameState.I != null && !GameState.I.pieces.Contains(this)) GameState.I.pieces.Add(this);
@@ -38,8 +40,22 @@ namespace Timberfall
             rb.mass = Mathf.Clamp(v * 60f, 2f, 250f);
         }
 
+        // A falling tree keeps its crown until it lands (see Faller), then sheds it shortly after.
+        public void HoldLeaves(float secs) { if (leafTimer > 0) leafTimer = secs; }
+
+        static bool Bad(Vector3 v) { return float.IsNaN(v.x) || float.IsNaN(v.y) || float.IsNaN(v.z) || float.IsInfinity(v.x) || float.IsInfinity(v.y) || float.IsInfinity(v.z); }
+
         void Update()
         {
+            // safety net: a piece knocked to an impossible place by a physics glitch is put back on the plot
+            // before the bad numbers can spread to everything it touches
+            if (!busy && strappedTo == null && rb != null && (Bad(transform.position) || Bad(Compat.GetVel(rb)) || Bad(rb.angularVelocity)))
+            {
+                transform.position = Terra.At(Terra.PX, Terra.PZ) + Vector3.up * 3f;
+                transform.rotation = Quaternion.identity;
+                if (!rb.isKinematic) { Compat.SetVel(rb, Vector3.zero); rb.angularVelocity = Vector3.zero; }
+                return;
+            }
             if (leafTimer > 0)
             {
                 leafTimer -= Time.deltaTime;

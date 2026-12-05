@@ -1,5 +1,15 @@
 # Changelog
 
+## v0.16.1 — crash fix: trees hitting the ground (2026-12-05)
+
+- **Fixed: the game could crash when a felled tree hit the ground.** The landing show (dust, leaves, crash sound) was being built while Unity was still in the middle of reporting the collision. Now the tree only notes that it landed, and the show plays a moment later, outside the physics step.
+- Every decorative block in the game (leaves, dust, chips, signs, trims) is now a plain mesh with no collider. Before, each one was made with a collider that was thrown away straight after, thousands of times while the valley was built and every time a chip flew. Loading is quicker and there's much less for physics to trip over.
+- The same "only take note during physics" rule now applies to machine hoppers and the tally mill's mouth, which switch a log off when it drops in.
+- A stump no longer snaps straight or wobbles under the log that's still sitting on it.
+- Glowcap willows keep their natural lean when you chop them (they used to snap upright on the first hit).
+- A falling tree keeps its crown until it lands, then sheds it.
+- Safety nets: the split-second "Timber!" slow-motion can never get stuck, flying chips and leaves are capped at 260 at once, and a log that a physics glitch throws somewhere impossible is put back on your plot.
+
 ## v0.16.0 — delivery jobs (2026-12-05)
 
 - Neighbours now ask for wood delivered to their door: Auntie Plume at her new cottage on the north meadow, Bram at his new woodshed behind the shop, Tamsin at Whistlecliff Lookout (Rank 1) and Old Wick at his lamp shed in Mirelight Bog (Rank 2).

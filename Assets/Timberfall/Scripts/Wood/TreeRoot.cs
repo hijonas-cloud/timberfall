@@ -85,6 +85,7 @@ namespace Timberfall
                         new Vector3(Random.Range(-3f, 3f), i * 34f, Random.Range(-3f, 3f)), false);
                 }
             }
+            t.rest = t.trunk.transform.localRotation;
             return t;
         }
 
@@ -102,25 +103,27 @@ namespace Timberfall
             }
         }
 
-        public void Shake() { shake = 0.3f; }
+        public void Shake() { if (!felled) shake = 0.3f; }
 
         // Nearly cut through: the trunk groans and leans a few degrees away from the chopper.
         Quaternion lean = Quaternion.identity;
+        Quaternion rest = Quaternion.identity;   // the trunk's own tilt (glowcap willows lean); shakes and creaks build on it
         public void Creak(Vector3 away)
         {
             var local = transform.InverseTransformDirection(away); local.y = 0;
             if (local.sqrMagnitude < 0.01f) local = Vector3.right;
             lean = Quaternion.AngleAxis(3f, Vector3.Cross(Vector3.up, local.normalized));
             shake = 0.45f;
-            if (trunk != null) trunk.transform.localRotation = lean;
+            if (trunk != null) trunk.transform.localRotation = lean * rest;
         }
 
         public void Felled()
         {
             if (felled) return;
             felled = true;
-            lean = Quaternion.identity;
-            if (trunk != null) trunk.transform.localRotation = Quaternion.identity;
+            // the stump stays exactly where it is: the cut-off top is resting on it at this moment, and
+            // snapping the stump straight (or wobbling it) pushed into the falling log
+            shake = 0f;
             var gs = GameState.I;
             if (gs != null && odd != 0) Oddities.Felled(gs, this);
             if (gs != null)
@@ -189,11 +192,11 @@ namespace Timberfall
                 grow = Mathf.Min(1f, grow + Time.deltaTime * 0.025f);
                 transform.localScale = Vector3.one * grow;
             }
-            if (shake > 0 && trunk != null)
+            if (shake > 0 && trunk != null && !felled)
             {
                 shake -= Time.deltaTime;
-                trunk.transform.localRotation = lean * Quaternion.Euler(0, 0, Mathf.Sin(shake * 60f) * shake * 3.5f);
-                if (shake <= 0) trunk.transform.localRotation = lean;
+                trunk.transform.localRotation = lean * rest * Quaternion.Euler(0, 0, Mathf.Sin(shake * 60f) * shake * 3.5f);
+                if (shake <= 0) trunk.transform.localRotation = lean * rest;
             }
         }
     }

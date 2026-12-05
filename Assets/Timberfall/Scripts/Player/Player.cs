@@ -232,7 +232,8 @@ namespace Timberfall
         // ---------- game feel: screen shake and a tiny hit-stop (the "Timber! effects" switch) ----------
         float shakeAmt, hitStopT;
         public static void Shake(float amount) { if (I != null && Features.On("juice")) I.shakeAmt = Mathf.Min(1f, Mathf.Max(I.shakeAmt, amount)); }
-        public static void HitStop(float secs) { if (I == null || !Features.On("juice")) return; I.hitStopT = secs; Time.timeScale = 0.05f; }
+        public static void HitStop(float secs) { if (I == null || !Features.On("juice")) return; I.hitStopT = Mathf.Clamp(secs, 0f, 0.12f); Time.timeScale = 0.05f; }
+        public static bool Stopping { get { return I != null && I.hitStopT > 0; } }
         void OnDisable() { Time.timeScale = 1f; }
 
         void Update()

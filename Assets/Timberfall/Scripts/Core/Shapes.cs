@@ -21,13 +21,32 @@ namespace Timberfall
 
         static Material Base()
         {
-            if (baseMat == null)
-            {
-                var g = GameObject.CreatePrimitive(PrimitiveType.Cube);
-                baseMat = g.GetComponent<MeshRenderer>().sharedMaterial;
-                Object.DestroyImmediate(g);
-            }
+            if (baseMat == null) Prims();
             return baseMat;
+        }
+
+        // Unity's built-in cube and cylinder meshes and default material, fetched once. Blocks are then
+        // plain mesh objects: making a primitive and throwing its collider away every time was slow, and
+        // doing it while Unity was still reporting a collision (a tree hitting the ground) could crash it.
+        static Mesh cubeMesh, cylMesh;
+        static void Prims()
+        {
+            var g = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            cubeMesh = g.GetComponent<MeshFilter>().sharedMesh;
+            baseMat = g.GetComponent<MeshRenderer>().sharedMaterial;
+            Object.DestroyImmediate(g);
+            g = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+            cylMesh = g.GetComponent<MeshFilter>().sharedMesh;
+            Object.DestroyImmediate(g);
+        }
+
+        static GameObject MeshObject(string name, bool cylinder, Material mat)
+        {
+            if (cubeMesh == null || cylMesh == null || baseMat == null) Prims();
+            var g = new GameObject(name);
+            g.AddComponent<MeshFilter>().sharedMesh = cylinder ? cylMesh : cubeMesh;
+            g.AddComponent<MeshRenderer>().sharedMaterial = mat;
+            return g;
         }
 
         public static Material Mat(string hex, float metal = 0f, float smooth = 0.12f)
@@ -86,27 +105,22 @@ namespace Timberfall
 
         public static GameObject Box(Transform parent, Vector3 size, Material mat, Vector3 pos, Vector3 euler, bool collider)
         {
-            var g = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            g.name = "Block";
-            if (!collider) Object.DestroyImmediate(g.GetComponent<Collider>());
+            var g = MeshObject("Block", false, mat);
+            if (collider) { var bc = g.AddComponent<BoxCollider>(); bc.center = Vector3.zero; bc.size = Vector3.one; }
             g.transform.SetParent(parent, false);
             g.transform.localPosition = pos;
             g.transform.localEulerAngles = euler;
             g.transform.localScale = size;
-            g.GetComponent<MeshRenderer>().sharedMaterial = mat;
             return g;
         }
 
         public static GameObject Cyl(Transform parent, float radius, float height, Material mat, Vector3 pos, Vector3 euler)
         {
-            var g = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-            g.name = "Cylinder";
-            Object.DestroyImmediate(g.GetComponent<Collider>());
+            var g = MeshObject("Cylinder", true, mat);
             g.transform.SetParent(parent, false);
             g.transform.localPosition = pos;
             g.transform.localEulerAngles = euler;
             g.transform.localScale = new Vector3(radius * 2f, height * 0.5f, radius * 2f);
-            g.GetComponent<MeshRenderer>().sharedMaterial = mat;
             return g;
         }
 

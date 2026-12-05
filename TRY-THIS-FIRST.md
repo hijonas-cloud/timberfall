@@ -2,6 +2,8 @@
 
 A 10-minute tour of the demo.
 
+New in v0.16.1: the crash when a felled tree hit the ground is fixed. Chop a few trees and let them land.
+
 New in v0.16.0: delivery jobs. Watch for the "DELIVERY" note, load Clementine and drive into the glowing ring.
 
 New in v0.15.0: a dog called Biscuit is asleep by your plot gate. Look at Biscuit and press E.

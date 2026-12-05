@@ -8,7 +8,7 @@ namespace Timberfall
     public class GameState : MonoBehaviour
     {
         public static GameState I;
-        public const string Version = "0.16.0";
+        public const string Version = "0.16.1";
 
         public int coins = 200, rep, orderIndex, orderCount, axeTier;
         public bool strapTool;
@@ -128,6 +128,8 @@ namespace Timberfall
 
         void Update()
         {
+            // the only slow-motion in the game is the split-second hit-stop on "Timber!": never let it stick
+            if (Time.timeScale != 1f && !Player.Stopping) Time.timeScale = 1f;
             if (toastT > 0) toastT -= Time.deltaTime;
             if (shoutT > 0) shoutT -= Time.unscaledDeltaTime;
             if (Hud.Started)
