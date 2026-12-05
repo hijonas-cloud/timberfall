@@ -14,6 +14,7 @@ namespace Timberfall
             g.transform.position = pos;
             g.transform.eulerAngles = new Vector3(0, yaw, 0);
             var m = g.AddComponent<PlankMat>();
+            NetId.Assign(g);
             for (int i = 0; i < 7; i++)
                 Shapes.Box(g.transform, new Vector3(3.4f, 0.1f, 0.5f), Shapes.Mat(i % 2 == 0 ? "#A8754A" : "#B98656"), new Vector3(0, 0.06f, -1.65f + i * 0.55f), Vector3.zero, true);
             foreach (var x in new[] { -1.2f, 1.2f }) Shapes.Box(g.transform, new Vector3(0.14f, 0.08f, 4f), Shapes.Mat("#5A3A24"), new Vector3(x, 0.13f, 0));

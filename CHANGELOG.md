@@ -1,5 +1,12 @@
 # Changelog
 
+## v0.8.0 — co-op groundwork (2026-12-05)
+
+- Every wood piece, machine, vehicle, windbreak, plank mat and conveyor section now has a stable id (`NetId`) that is kept in the save. These are what networked objects will hang on.
+- A command layer: selling, buying, strapping and workbench recipe changes now go through `GameState.Do(Cmd)`. In single player nothing changes. Later, a network layer can send these commands to the host so co-op players share one set of coins and rep.
+- `docs/COOP-PLAN.md`: the step-by-step plan for online co-op with Netcode for GameObjects and Relay (Unity 6 Multiplayer Services). It covers which packages, the connect code, who owns what (held logs, driven wagons, machines, wind) and which scripts change.
+- No gameplay changes in this version. Everything should play the same as v0.7.0.
+
 ## v0.7.0 — Mirelight Bog, day and night (2026-12-05)
 
 - Mirelight Bog: a low, lumpy marsh south of the valley behind its own gate, reached by a raised causeway road from the main road (signpost "MIRELIGHT BOG"). It has ponds, glowing lantern posts and a thick stand of glowcap willow.

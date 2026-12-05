@@ -11,6 +11,7 @@ namespace Timberfall
             g.transform.position = pos;
             g.transform.eulerAngles = new Vector3(0, yaw, 0);
             var w = g.AddComponent<Windbreak>();
+            NetId.Assign(g);
             var plank = Shapes.Mat("#A8754A");
             var dark = Shapes.Mat("#5A3A24");
             for (int i = 0; i < 4; i++)

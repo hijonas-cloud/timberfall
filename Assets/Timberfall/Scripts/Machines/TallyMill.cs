@@ -77,7 +77,8 @@ namespace Timberfall
                 p.transform.localScale = s0 * Mathf.Max(0.05f, 1f - t * 1.2f);
                 yield return null;
             }
-            int pay = GameState.I.Sell(p);
+            GameState.I.Do(Cmd.Sell(p));
+            int pay = GameState.I.lastPay;
             Destroy(p.gameObject);
             bellT = 1f; busyT = 0.6f;
             FX.Chips(transform.TransformPoint(0, 1.5f, -2.3f), Shapes.Mat("#E8C79A"), 8, 4f);

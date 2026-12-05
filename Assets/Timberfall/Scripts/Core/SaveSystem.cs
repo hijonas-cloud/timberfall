@@ -14,10 +14,10 @@ namespace Timberfall
         public static bool HasSave { get { return File.Exists(FilePath); } }
 
         [Serializable] public class SegData { public int parent; public float L, W, bonus; public int kind; public bool branch; public Vector3 lp; public Quaternion lr; }
-        [Serializable] public class PieceData { public bool plank, good; public int recipe; public int kind; public float plankValue, plankBonus, scale = 1f; public Vector3 pos; public Quaternion rot; public List<SegData> segs = new List<SegData>(); }
-        [Serializable] public class MachineData { public int kind, tier, recipe, loadKind; public float loadBonus; public List<float> loaded = new List<float>(); public Vector3 pos; public float yaw; }
+        [Serializable] public class PieceData { public int netId; public bool plank, good; public int recipe; public int kind; public float plankValue, plankBonus, scale = 1f; public Vector3 pos; public Quaternion rot; public List<SegData> segs = new List<SegData>(); }
+        [Serializable] public class MachineData { public int netId; public int kind, tier, recipe, loadKind; public float loadBonus; public List<float> loaded = new List<float>(); public Vector3 pos; public float yaw; }
         [Serializable] public class TreeData { public int kind; public float grow; public Vector3 pos; }
-        [Serializable] public class VehicleData { public bool wagon, trailer, hitched; public Vector3 pos; public Quaternion rot; }
+        [Serializable] public class VehicleData { public int netId; public bool wagon, trailer, hitched; public Vector3 pos; public Quaternion rot; }
 
         [Serializable]
         public class Data
@@ -54,11 +54,11 @@ namespace Timberfall
             };
             if (Player.I != null) { d.playerPos = Player.I.transform.position; d.playerYaw = Player.I.Yaw; }
             foreach (var m in new[] { gs.densifier, gs.mill, gs.workbench })
-                if (m != null) d.machines.Add(new MachineData { kind = (int)m.kind, tier = m.tier, recipe = m.recipe, loadKind = (int)m.loadKind, loadBonus = m.loadBonus, loaded = new List<float>(m.loaded), pos = m.transform.position, yaw = m.transform.eulerAngles.y });
+                if (m != null) d.machines.Add(new MachineData { netId = NetId.Of(m), kind = (int)m.kind, tier = m.tier, recipe = m.recipe, loadKind = (int)m.loadKind, loadBonus = m.loadBonus, loaded = new List<float>(m.loaded), pos = m.transform.position, yaw = m.transform.eulerAngles.y });
             foreach (var w in gs.windbreaks)
                 if (w != null) d.windbreaks.Add(new MachineData { kind = (int)Machine.Kind.Windbreak, pos = w.transform.position, yaw = w.transform.eulerAngles.y });
             foreach (var v in new[] { gs.cart, gs.wagon, gs.trailer })
-                if (v != null) d.vehicles.Add(new VehicleData { wagon = v.isWagon, trailer = v.isTrailer, hitched = v.towedBy != null, pos = v.transform.position, rot = v.transform.rotation });
+                if (v != null) d.vehicles.Add(new VehicleData { netId = NetId.Of(v), wagon = v.isWagon, trailer = v.isTrailer, hitched = v.towedBy != null, pos = v.transform.position, rot = v.transform.rotation });
             foreach (var m in gs.mats)
                 if (m != null) d.mats.Add(new MachineData { kind = (int)Machine.Kind.Mat, pos = m.transform.position, yaw = m.transform.eulerAngles.y });
             foreach (var c in gs.conveyors)
@@ -66,7 +66,7 @@ namespace Timberfall
             foreach (var p in gs.pieces)
             {
                 if (p == null || p.busy) continue;
-                var pd = new PieceData { plank = p.plank, good = p.good, recipe = p.recipe, kind = (int)p.plankKind, plankValue = p.plankValue, plankBonus = p.plankBonus, pos = p.transform.position, rot = p.transform.rotation, scale = p.transform.lossyScale.x };
+                var pd = new PieceData { netId = NetId.Of(p), plank = p.plank, good = p.good, recipe = p.recipe, kind = (int)p.plankKind, plankValue = p.plankValue, plankBonus = p.plankBonus, pos = p.transform.position, rot = p.transform.rotation, scale = p.transform.lossyScale.x };
                 if (!p.plank && !p.good)
                 {
                     var segs = new List<WoodSegment>(p.GetComponentsInChildren<WoodSegment>());
@@ -129,6 +129,7 @@ namespace Timberfall
             foreach (var m in d.machines)
             {
                 var mc = Machine.Create((Machine.Kind)m.kind, m.tier, m.pos, m.yaw);
+                if (m.netId > 0) NetId.Assign(mc.gameObject, m.netId);
                 if (mc.kind == Machine.Kind.Workbench) mc.LoadBench(m.recipe, m.loadKind, m.loadBonus, m.loaded);
             }
             foreach (var v in d.vehicles)
@@ -150,7 +151,12 @@ namespace Timberfall
             if (d.mats != null) foreach (var m in d.mats) PlankMat.Create(m.pos, m.yaw);
             if (Player.I != null) Player.I.RefreshOutfit();
 
-            foreach (var pd in d.pieces) MakePiece(pd);
+            foreach (var pd in d.pieces)
+            {
+                int before = gs.pieces.Count;
+                MakePiece(pd);
+                if (pd.netId > 0 && gs.pieces.Count > before) NetId.Assign(gs.pieces[gs.pieces.Count - 1].gameObject, pd.netId);
+            }
 
             var trees = UnityEngine.Object.FindObjectsByType<TreeRoot>(FindObjectsSortMode.None);
             foreach (var s in d.stumps)

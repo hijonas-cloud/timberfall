@@ -355,7 +355,7 @@ namespace Timberfall
             if (zip != null) return;
             if (driving != null) { ExitWagon(); return; }
             if (FlatDist(transform.position, gs.shopPoint) < 3.2f) { Hud.I.OpenShop(); return; }
-            if (NearBench()) { gs.workbench.NextRecipe(); return; }
+            if (NearBench()) { gs.Do(Cmd.Recipe(gs.workbench)); return; }
             if (ZipLine.I != null && FlatDist(transform.position, ZipLine.I.boardPoint) < 3f) { StartZip(); return; }
             if (gs.wagon != null && FlatDist(gs.wagon.transform.position, transform.position) < 4.5f)
             {
@@ -423,7 +423,7 @@ namespace Timberfall
             var v = NearVehicle();
             if (v == null) return;
             if (!gs.strapTool) { gs.Toast("Buy a strap tool at Fennick's (40)"); return; }
-            v.ToggleStrap();
+            gs.Do(Cmd.Strap(v));
         }
 
         void Tip()

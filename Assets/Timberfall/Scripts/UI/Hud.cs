@@ -265,7 +265,8 @@ namespace Timberfall
                 if (GUILayout.Button(st == "" ? "Buy" : st, button, GUILayout.Width(150), GUILayout.Height(44)))
                 {
                     Machine.Kind k; int tier;
-                    if (gs.Buy(it, out k, out tier) && tier >= 0)
+                    bool bought = gs.Do(Cmd.Buy(it.id)); k = gs.lastPlaceKind; tier = gs.lastPlaceTier;
+                    if (bought && tier >= 0)
                     {
                         shop = false;
                         Player.I.StartPlacing(k, tier, it.price);

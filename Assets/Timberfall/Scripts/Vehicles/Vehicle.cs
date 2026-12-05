@@ -32,6 +32,7 @@ namespace Timberfall
             g.transform.position = pos;
             g.transform.eulerAngles = new Vector3(0, yaw, 0);
             var v = g.AddComponent<Vehicle>();
+            NetId.Assign(g);
             v.isWagon = wagon; v.isTrailer = trailer && !wagon;
             v.rb = g.AddComponent<Rigidbody>();
             v.rb.interpolation = RigidbodyInterpolation.Interpolate;

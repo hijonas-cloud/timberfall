@@ -46,6 +46,7 @@ Everything is built from code at runtime (`WorldBuilder`), so there are no prefa
 | `Scripts/Vehicles` | `Vehicle`: handcart and ox wagon, straps, tipping |
 | `Scripts/Machines` | `Conveyor`, `TallyMill` (sell machine), `Machine` (Densifier tiers, Rattlebox Mill, workbench) |
 | `Scripts/UI` | `Hud`: HUD, shop, help |
+| `Scripts/Net` | `NetId` (stable ids), `Commands` (the command layer co-op will use). See `docs/COOP-PLAN.md` |
 | `Editor` | `TimberfallSetup`: creates the demo scene and the Timberfall menu |
 
 See `CHANGELOG.md` for what changed in each version and `TRY-THIS-FIRST.md` for a quick tour.

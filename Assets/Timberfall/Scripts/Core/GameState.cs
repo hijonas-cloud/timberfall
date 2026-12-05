@@ -56,7 +56,56 @@ namespace Timberfall
         public static readonly string[] AxeNames = { "Flint hatchet", "Iron axe", "Steel axe" };
         public float AxePower { get { return axeTier == 0 ? 1f : axeTier == 1 ? 2f : 3f; } }
 
-        void Awake() { I = this; FillCommissions(); }
+        void Awake() { I = this; NetId.Reset(); FillCommissions(); }
+
+        // ---------- the command layer (see Net/Commands.cs) ----------
+        public Machine.Kind lastPlaceKind;
+        public int lastPlaceTier = -1;
+        public int lastPay;
+
+        public bool Do(Cmd c)
+        {
+            if (Commands.Log) Debug.Log("Timberfall cmd: " + c);
+            if (Commands.Route != null && Commands.Route(c)) return true;
+            return Run(c);
+        }
+
+        // Runs a command on this machine. In co-op only the host calls this.
+        public bool Run(Cmd c)
+        {
+            switch (c.type)
+            {
+                case CmdType.Sell:
+                {
+                    var p = NetId.Find<WoodPiece>(c.target);
+                    if (p == null) return false;
+                    lastPay = Sell(p);
+                    return true;
+                }
+                case CmdType.Buy:
+                {
+                    var it = Items.Find(x => x.id == c.item);
+                    if (it == null) return false;
+                    return Buy(it, out lastPlaceKind, out lastPlaceTier);
+                }
+                case CmdType.Strap:
+                {
+                    var v = NetId.Find<Vehicle>(c.target);
+                    if (v == null) return false;
+                    v.ToggleStrap();
+                    return true;
+                }
+                case CmdType.Recipe:
+                {
+                    var m = NetId.Find<Machine>(c.target);
+                    if (m == null) return false;
+                    m.NextRecipe();
+                    return true;
+                }
+                default:
+                    return false;   // Plant runs in Player for now; listed so the network layer knows the shape
+            }
+        }
 
         public void FillCommissions()
         {

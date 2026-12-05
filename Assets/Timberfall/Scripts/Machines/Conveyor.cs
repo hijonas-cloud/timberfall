@@ -13,6 +13,7 @@ namespace Timberfall
         public static GameObject PlaceSection(Vector3 pos, float yaw)
         {
             var g = new GameObject("Conveyor section");
+            NetId.Assign(g);
             g.transform.position = pos;
             g.transform.eulerAngles = new Vector3(0, yaw, 0);
             Build(g.transform, new Vector3(0, 0, -2f), 4f, 1.2f, 1.5f, 1.3f);

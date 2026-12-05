@@ -24,6 +24,7 @@ namespace Timberfall
             rb.collisionDetectionMode = CollisionDetectionMode.ContinuousSpeculative;
             Compat.SetDamping(rb, 0.05f, 0.2f);
             Recalc();
+            if (NetId.Of(this) == 0) NetId.Assign(gameObject);
             if (GameState.I != null && !GameState.I.pieces.Contains(this)) GameState.I.pieces.Add(this);
         }
 

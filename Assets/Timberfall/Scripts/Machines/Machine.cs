@@ -94,6 +94,7 @@ namespace Timberfall
             g.transform.position = pos;
             g.transform.eulerAngles = new Vector3(0, yaw, 0);
             var m = g.AddComponent<Machine>();
+            NetId.Assign(g);
             m.kind = k; m.tier = tier;
             var body = g.AddComponent<BoxCollider>();
             body.center = new Vector3(0, 0.6f, 0); body.size = new Vector3(2.4f, 1.2f, 2.2f);
