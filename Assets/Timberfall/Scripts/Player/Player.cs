@@ -66,12 +66,22 @@ namespace Timberfall
             }
         }
 
-        static readonly string[] ToolShop = { "", "a bucksaw (60)", "a pike pole (120)", "a strap tool (40)", "", "a hooded lantern (350, Rank 2)" };
+        string ToolShop(int i)
+        {
+            switch (i)
+            {
+                case TSaw: return "a bucksaw (" + gs.Price("bucksaw") + ")";
+                case TPike: return "a pike pole (" + gs.Price("pike") + ")";
+                case TStrap: return "a strap tool (" + gs.Price("strap") + ")";
+                case TLantern: return "a hooded lantern (" + gs.Price("lantern") + ", Rank 2)";
+                default: return "";
+            }
+        }
 
         public void SelectTool(int i)
         {
             if (i < 0 || i >= ToolCount) return;
-            if (!ToolOwned(i)) { gs.Toast("No " + ToolShop[i].Split('(')[0].Trim().Substring(2) + " yet. Fennick sells " + ToolShop[i]); Sfx.Play("clunk", 0.4f); return; }
+            if (!ToolOwned(i)) { var shop = ToolShop(i); gs.Toast("No " + shop.Split('(')[0].Trim().Substring(2) + " yet. Fennick sells " + shop); Sfx.Play("clunk", 0.4f); return; }
             if (i == TSeeds && tool == TSeeds) CycleSeed();
             if (i != tool) { tool = i; swing = -1f; Sfx.Play("tick", 0.7f); }
             toolPopT = 2f;
@@ -219,10 +229,12 @@ namespace Timberfall
                 default:
                 {
                     int tier = gs != null ? gs.axeTier : 0;
-                    string head = tier == 0 ? "#8C8F93" : tier == 1 ? "#6D7177" : "#AAB3BC";
+                    string head = tier == 0 ? "#8C8F93" : tier == 1 ? "#6D7177" : tier == 2 ? "#AAB3BC" : tier == 3 ? "#4E6675" : "#2B2230";
                     Shapes.Box(t, new Vector3(0.05f, 0.85f, 0.05f), Shapes.Mat(gs != null && gs.Has("hickory") ? "#7A4E2D" : "#A9754A"), new Vector3(0, 0.25f, 0));
                     Shapes.Box(t, new Vector3(0.06f, 0.18f, 0.26f), Shapes.Mat(head, 0.5f, 0.5f), new Vector3(0, 0.6f, 0.1f));
-                    if (tier > 0) Shapes.Box(t, new Vector3(0.064f, 0.2f, 0.04f), Shapes.Mat(tier == 2 ? "#F4F8FA" : "#D3D8DD", 0.6f, 0.7f), new Vector3(0, 0.6f, 0.23f));
+                    if (tier > 0 && tier < 4) Shapes.Box(t, new Vector3(0.064f, 0.2f, 0.04f), Shapes.Mat(tier == 2 ? "#F4F8FA" : tier == 3 ? "#D9F0FA" : "#D3D8DD", 0.6f, 0.7f), new Vector3(0, 0.6f, 0.23f));
+                    if (tier >= 4) Shapes.Box(t, new Vector3(0.064f, 0.22f, 0.045f), Shapes.Glow("#FF9A3C", 1.6f), new Vector3(0, 0.6f, 0.235f));
+                    if (tier >= 3) Shapes.Box(t, new Vector3(0.07f, 0.05f, 0.1f), Shapes.Mat(tier == 4 ? "#E0702A" : "#C9A24A", 0.5f, 0.5f), new Vector3(0, 0.5f, 0.02f));
                     break;
                 }
             }
@@ -271,7 +283,8 @@ namespace Timberfall
             if (driving == null && zip == null)
                 for (int i = 0; i < ToolCount; i++) if (GameInput.Down(ToolKeys[i])) SelectTool(i);
             if (toolPopT > 0) toolPopT -= dt;
-            if (GameInput.Down(Btn.P)) { gs.coins += 1000; gs.Toast("Demo shortcut: +1,000 coins"); Sfx.Play("coin"); }
+            // the old demo shortcut, now off unless you switch it on (Esc > Extras > Test shortcuts)
+            if (GameInput.Down(Btn.P) && Features.On("shortcuts")) { gs.coins += 1000; gs.Toast("Test shortcut: +1,000 coins"); Sfx.Play("coin"); }
 
             if (zip != null) { RideZip(dt); Prompts(); return; }
 
@@ -521,7 +534,7 @@ namespace Timberfall
 
         void EnterVehicle(Vehicle v)
         {
-            if (v.engine != null && !v.engine.working) { gs.Toast("Clementine won't start. Bram can fix her up (250 at Fennick's)"); Sfx.Play("clunk", 0.5f); return; }
+            if (v.engine != null && !v.engine.working) { gs.Toast("Clementine won't start. Bram can fix her up (" + gs.Price("clementine") + " at Fennick's)"); Sfx.Play("clunk", 0.5f); return; }
             if (pulling != null) { pulling.puller = null; pulling = null; }
             Drop();
             driving = v; v.driver = this;
@@ -607,7 +620,7 @@ namespace Timberfall
         {
             var v = NearVehicle();
             if (v == null) return;
-            if (!gs.strapTool) { gs.Toast("Buy a strap tool at Fennick's (40)"); return; }
+            if (!gs.strapTool) { gs.Toast("Buy a strap tool at Fennick's (" + gs.Price("strap") + ")"); return; }
             gs.Do(Cmd.Strap(v));
         }
 
@@ -706,7 +719,7 @@ namespace Timberfall
             FX.Puff(at + Vector3.up * 0.3f, "#8DBE6A");
             Sfx.Play("coin");
             if (plot) gs.Toast("Planted in your grove. It's yours to harvest");
-            else { gs.rep += stump != null ? 3 : 2; gs.Toast("Replanted the wild " + Woods.Name(k).ToLowerInvariant() + "! +" + (stump != null ? 3 : 2) + " rep"); }
+            else { int r = stump != null ? 2 : 1; gs.rep += r; gs.Toast("Replanted the wild " + Woods.Name(k).ToLowerInvariant() + "! +" + r + " rep"); }
         }
 
         // ---------- machine placement ----------
@@ -833,7 +846,7 @@ namespace Timberfall
                 return;
             }
             var nv = NearVehicle();
-            if (nv != null && nv.engine != null) { tip = nv.engine.working ? "Press E to drive " + (nv.ride == Vehicle.Ride.Pickup ? "Clementine" : "the " + nv.Title) : "Clementine won't start · Fennick & Bram can fix her (250)"; return; }
+            if (nv != null && nv.engine != null) { tip = nv.engine.working ? "Press E to drive " + (nv.ride == Vehicle.Ride.Pickup ? "Clementine" : "the " + nv.Title) : "Clementine won't start · Fennick & Bram can fix her (" + gs.Price("clementine") + ")"; return; }
             if (nv != null) tip = nv.isWagon ? "Press E to drive the ox wagon"
                 : nv.isTrailer ? (nv.towedBy != null ? "Press F to unhitch the trailer" : "Press F to hitch it (back it up to the wagon) or pull it")
                 : "Press F to pull the handcart";

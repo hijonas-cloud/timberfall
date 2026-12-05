@@ -41,6 +41,8 @@ namespace Timberfall
             {
                 case "iron": return "axe1";
                 case "steel": return "axe2";
+                case "ridge": return "axe3";
+                case "ember": return "axe4";
                 case "clementine": return "truck";
             }
             return IconArt.Has(itemId) || itemId.StartsWith("den") ? itemId : "crate";

@@ -1,5 +1,60 @@
 # Changelog
 
+## v0.17.0 — slow and earned (2026-12-05)
+
+Upgrades now take real work. Nothing can be rushed with coins alone: most things also need a rank, and ranks come from orders, deliveries, commissions, rare trees and (a little) from every sale.
+
+**Ranks** (the rank card now shows what the next rank opens):
+
+| Rank | Rep | Opens |
+| --- | --- | --- |
+| Apprentice | 0 | the meadow |
+| Journeyman | 150 (was 100) | Whistlecliff Ridge, the mill, the workbench, the densifier |
+| Lantern-bearer | 450 (was 300) | Mirelight Bog (with a lantern), the steel axe |
+| Woodwright (new) | 1,000 | the Ridgeforged axe, the Mk III densifier, the flatbed |
+| Cinder-walker (new) | 1,800 | the Mk IV densifier |
+| Master Woodcutter (new) | 3,000 | the Mk V densifier |
+
+Saves from before this version keep their rank: your rep is scaled up to match the new ladder.
+
+**Axes:** a new fourth axe, the **Ridgeforged axe** (12,000, Woodwright). Chopping takes more swings: a pine trunk is about 7 hits with the flint hatchet, 5 with iron, 3 with steel and 2 or 3 with the Ridgeforged axe (it was 4 with flint).
+
+**Prices:**
+
+| Item | Was | Now | Rank |
+| --- | --- | --- | --- |
+| Seed pouch | 25 | 75 | |
+| Strap tool | 40 | 120 | |
+| Work cap | 50 | 150 | |
+| Bucksaw | 60 | 220 | |
+| Iron axe head | 80 | 600 | |
+| Pike pole | 120 | 450 | |
+| Fix up Clementine | 250 | 1,400 | |
+| Rattlebox Mill | 300 | 2,000 | Journeyman (new) |
+| Workbench | 200 | 1,200 | Journeyman (new) |
+| Densifier Mk I | 450 | 2,500 | Journeyman (new) |
+| Densifier Mk II | 2,400 | 7,000 | Lantern-bearer (was Journeyman) |
+| Densifier Mk III | 8,000 | 18,000 | Woodwright (was Lantern-bearer) |
+| Densifier Mk IV | 32,000 | 45,000 | Cinder-walker (couldn't be reached before) |
+| Densifier Mk V | 90,000 | 100,000 | Master Woodcutter (couldn't be reached before) |
+| Steel axe head | 1,200 | 4,000 | Lantern-bearer (was Journeyman) |
+| Ridgeforged axe | new | 12,000 | Woodwright |
+| Windbreak panel | 120 | 300 | Journeyman |
+| Conveyor section | 45 | 160 | Journeyman |
+| Bandana and flannel | 400 | 800 | Journeyman |
+| Seedcatcher charm | 600 | 2,200 | Lantern-bearer (was Journeyman) |
+| Hickory handle | 800 | 3,000 | Lantern-bearer (was Journeyman) |
+| Ox wagon | 1,800 | 3,500 | Journeyman |
+| Hooded lantern | 350 | 1,500 | Lantern-bearer |
+| Plank road mat | 80 | 150 | Lantern-bearer |
+| Log trailer | 1,400 | 5,000 | Lantern-bearer (was Journeyman) |
+| Mud tractor | 2,600 | 9,000 | Lantern-bearer |
+| Bramble flatbed | 4,800 | 16,000 | Woodwright (was Lantern-bearer) |
+
+**Earning:** deliveries pay about 50% more (380 to 1,600), commissions about 50% more, and the story orders pay a little more coin but less rep (40 to 150 each). Every 200 coins of wood you sell adds 1 rep. Replanting a wild stump gives 2 rep (was 3) and a new wild tree 1 (was 2), and saplings take about three minutes to grow (was 35 seconds), so replanting can't be farmed.
+
+**The P shortcut** (+1,000 coins) is now off. Switch it on in Esc > Extras > Test shortcuts if you want it for testing.
+
 ## v0.16.3 — bug hunt (2026-12-05)
 
 - **Fixed: coins lost when you opened the shop while carrying a machine you hadn't placed yet.** Opening the shop now puts the unplaced machine back and refunds it first.

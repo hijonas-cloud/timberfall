@@ -2,6 +2,8 @@
 
 A 10-minute tour of the demo.
 
+New in v0.17.0: upgrades take time now. Look under your rank on the top left for what the next rank opens.
+
 New in v0.16.3: bug fixes. Try driving to either end of the main road: a rockslide closes it now.
 
 New in v0.16.2: put a log through the densifier. It comes out with the bark off, in its own wood colour.
@@ -62,13 +64,13 @@ New in v0.6.0:
 New in v0.7.0:
 
 24. Stay out past 8 PM on the game clock and watch dusk turn to night. The glowcap willow behind the bog gate glows in the dark.
-25. Reach Rank 2 (press P for coins and finish orders), then buy the hooded lantern and the steel axe head. Take the causeway south from beside the Timber Exchange road. The gate lifts.
+25. Reach Rank 2 (finish orders and deliveries; to skip ahead, switch on Esc > Extras > Test shortcuts and press P for coins), then buy the hooded lantern and the steel axe head. Take the causeway south from beside the Timber Exchange road. The gate lifts.
 26. Drive the wagon into the mud and feel it bog down. Then lay a few plank road mats and drive over them.
 
 New in v0.11.0:
 
 27. Walk out of your plot gate to the lane and find Clementine with her flat tyre. Press E beside her to hear the bad news.
-28. Press P for coins, buy "Fix up Clementine" (250) on the Hauling tab, then press E beside her. Listen to her crank, then drive with W and S, steer with A and D, and brake with Space. Click for the horn.
+28. Save up (or use the P test shortcut), buy "Fix up Clementine" (1,400) on the Hauling tab, then press E beside her. Listen to her crank, then drive with W and S, steer with A and D, and brake with Space. Click for the horn.
 29. Load a few logs onto her bed, strap them with G, and drive to the Timber Exchange. Back up to the conveyor and press T.
 30. Take a corner fast and tap Space for a handbrake slide. Drive at dusk to see the headlights.
 31. At Rank 2, buy the mud tractor, hitch the log trailer behind it (F beside the trailer), and drive it into the bog mud.

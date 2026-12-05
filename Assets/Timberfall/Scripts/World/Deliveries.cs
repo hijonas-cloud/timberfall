@@ -39,13 +39,13 @@ namespace Timberfall
             I = d;
             d.jobs = new[]
             {
-                new Job { who = "Auntie Plume", what = "logs of any wood for her stove", spot = "plume", need = 5, pay = 260, rep = 10, test = p => Log(p) },
-                new Job { who = "Bram", what = "pine logs for the woodshed", spot = "shed", need = 4, pay = 280, rep = 10, test = p => Log(p) && p.Kind == WoodKind.Pine },
-                new Job { who = "Auntie Plume", what = "applewood logs for smoking her jam", spot = "plume", need = 4, pay = 220, rep = 12, test = p => Log(p) && p.Kind == WoodKind.Apple },
-                new Job { who = "Bram", what = "planks to fix the shed roof", spot = "shed", need = 6, pay = 520, rep = 15, test = p => p.plank, can = s => s.mill != null },
-                new Job { who = "Tamsin", what = "windbirch logs to patch the hut", spot = "lookout", need = 5, pay = 480, rep = 20, rank = 1, test = p => Log(p) && p.Kind == WoodKind.Birch },
-                new Job { who = "Tamsin", what = "dense logs for a new railing", spot = "lookout", need = 4, pay = 520, rep = 25, rank = 1, test = p => Log(p) && p.Bonus > 0, can = s => s.densifier != null },
-                new Job { who = "Old Wick", what = "glowcap willow logs for new lamps", spot = "bog", need = 3, pay = 950, rep = 30, rank = 2, test = p => Log(p) && p.Kind == WoodKind.Willow },
+                new Job { who = "Auntie Plume", what = "logs of any wood for her stove", spot = "plume", need = 5, pay = 380, rep = 10, test = p => Log(p) },
+                new Job { who = "Bram", what = "pine logs for the woodshed", spot = "shed", need = 4, pay = 400, rep = 10, test = p => Log(p) && p.Kind == WoodKind.Pine },
+                new Job { who = "Auntie Plume", what = "applewood logs for smoking her jam", spot = "plume", need = 4, pay = 340, rep = 12, test = p => Log(p) && p.Kind == WoodKind.Apple },
+                new Job { who = "Bram", what = "planks to fix the shed roof", spot = "shed", need = 6, pay = 900, rep = 15, test = p => p.plank, can = s => s.mill != null },
+                new Job { who = "Tamsin", what = "windbirch logs to patch the hut", spot = "lookout", need = 5, pay = 750, rep = 20, rank = 1, test = p => Log(p) && p.Kind == WoodKind.Birch },
+                new Job { who = "Tamsin", what = "dense logs for a new railing", spot = "lookout", need = 4, pay = 1100, rep = 25, rank = 1, test = p => Log(p) && p.Bonus > 0, can = s => s.densifier != null },
+                new Job { who = "Old Wick", what = "glowcap willow logs for new lamps", spot = "bog", need = 3, pay = 1600, rep = 30, rank = 2, test = p => Log(p) && p.Kind == WoodKind.Willow },
             };
             d.AddSpot(root, "plume", "Plume's cottage", -34f, 42f, Cottage);
             d.AddSpot(root, "shed", "Bram's woodshed", 8f, -17f, Woodshed);

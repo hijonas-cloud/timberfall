@@ -8,7 +8,7 @@ namespace Timberfall
     public class GameState : MonoBehaviour
     {
         public static GameState I;
-        public const string Version = "0.16.3";
+        public const string Version = "0.17.0";
 
         public int coins = 200, rep, orderIndex, orderCount, axeTier;
         public bool strapTool;
@@ -45,21 +45,29 @@ namespace Timberfall
 
         public readonly Order[] orders =
         {
-            new Order { who = "AUNTIE PLUME'S ORDER", title = "Applewood rocking chair", desc = "pieces of wood sold", need = 6, rep = 100, coins = 150, test = p => true },
-            new Order { who = "AUNTIE PLUME'S ORDER", title = "A sturdy dense table", desc = "dense pieces sold (use a Densifier)", need = 4, rep = 120, coins = 300, test = p => p.Bonus > 0 },
-            new Order { who = "MARROW'S RUSH ORDER", title = "Windbirch planks for the ridge", desc = "windbirch planks sold", need = 3, rep = 150, coins = 800, test = p => p.plank && p.Kind == WoodKind.Birch },
-            new Order { who = "MARROW'S RIDGE ORDER", title = "Dense windbirch for the lookout", desc = "dense windbirch pieces sold", need = 4, rep = 200, coins = 1500, test = p => p.Bonus > 0 && p.Kind == WoodKind.Birch },
-            new Order { who = "THE LANTERN FESTIVAL", title = "Glowcap willow for the lanterns", desc = "glowcap willow pieces sold", need = 3, rep = 250, coins = 3000, test = p => p.Kind == WoodKind.Willow },
-            new Order { who = "AUNTIE PLUME'S ORDER", title = "The rocking chair, at last", desc = "rocking chair sold (workbench, 5 planks)", need = 1, rep = 150, coins = 600, test = p => p.good && p.recipe == Crafting.RockingChair },
+            new Order { who = "AUNTIE PLUME'S ORDER", title = "Applewood rocking chair", desc = "pieces of wood sold", need = 6, rep = 40, coins = 150, test = p => true },
+            new Order { who = "AUNTIE PLUME'S ORDER", title = "A sturdy dense table", desc = "dense pieces sold (use a Densifier)", need = 4, rep = 60, coins = 450, test = p => p.Bonus > 0 },
+            new Order { who = "MARROW'S RUSH ORDER", title = "Windbirch planks for the ridge", desc = "windbirch planks sold", need = 3, rep = 80, coins = 900, test = p => p.plank && p.Kind == WoodKind.Birch },
+            new Order { who = "MARROW'S RIDGE ORDER", title = "Dense windbirch for the lookout", desc = "dense windbirch pieces sold", need = 4, rep = 110, coins = 1600, test = p => p.Bonus > 0 && p.Kind == WoodKind.Birch },
+            new Order { who = "THE LANTERN FESTIVAL", title = "Glowcap willow for the lanterns", desc = "glowcap willow pieces sold", need = 3, rep = 150, coins = 3200, test = p => p.Kind == WoodKind.Willow },
+            new Order { who = "AUNTIE PLUME'S ORDER", title = "The rocking chair, at last", desc = "rocking chair sold (workbench, 5 planks)", need = 1, rep = 120, coins = 1400, test = p => p.good && p.recipe == Crafting.RockingChair },
         };
 
-        public static readonly int[] RankRep = { 0, 100, 300 };
-        public static readonly string[] RankName = { "Apprentice", "Journeyman", "Lantern-bearer" };
+        // Slow on purpose (v0.17): each rank takes real work, and each one opens something worth having.
+        public static readonly int[] RankRep = { 0, 150, 450, 1000, 1800, 3000 };
+        public static readonly string[] RankName = { "Apprentice", "Journeyman", "Lantern-bearer", "Woodwright", "Cinder-walker", "Master Woodcutter" };
+        public static readonly string[] RankPerk =
+        {
+            "", "opens Whistlecliff Ridge, the mill and the densifier", "opens Mirelight Bog (bring a lantern) and the steel axe",
+            "the Ridgeforged axe and the Mk III densifier", "the Mk IV densifier", "the Mk V densifier",
+        };
+        float salesRep;   // a little reputation for every sale: one point per 200 coins of wood
         public int Rank { get { int r = 0; for (int i = 0; i < RankRep.Length; i++) if (rep >= RankRep[i]) r = i; return r; } }
         public Order Current { get { return orderIndex < orders.Length ? orders[orderIndex] : null; } }
 
-        public static readonly string[] AxeNames = { "Flint hatchet", "Iron axe", "Steel axe" };
-        public float AxePower { get { return axeTier == 0 ? 1f : axeTier == 1 ? 2f : 3f; } }
+        public static readonly string[] AxeNames = { "Flint hatchet", "Iron axe", "Steel axe", "Ridgeforged axe" };
+        static readonly float[] AxePowers = { 1f, 1.6f, 2.4f, 3.4f };
+        public float AxePower { get { return AxePowers[Mathf.Clamp(axeTier, 0, AxePowers.Length - 1)]; } }
 
         void Awake() { I = this; NetId.Reset(); FillCommissions(); }
 
@@ -160,6 +168,9 @@ namespace Timberfall
             if (rush) pay = Mathf.RoundToInt(pay * (1f + RoadEvents.RushBonus));
             coins += pay;
             Oddities.Sold(this, p, pay);
+            salesRep += pay / 200f;
+            int gotRep = Mathf.FloorToInt(salesRep);
+            if (gotRep > 0) { rep += gotRep; salesRep -= gotRep; }
             var o = Current;
             if (o != null && o.test(p))
             {
@@ -185,7 +196,7 @@ namespace Timberfall
                     break;
                 }
             }
-            Toast("+" + pay + " coins" + (rush ? " (market rush!)" : "") + extra);
+            Toast("+" + pay + " coins" + (rush ? " (market rush!)" : "") + (gotRep > 0 && extra == "" ? " · +" + gotRep + " rep" : "") + extra);
             Sfx.Play("bell");
             return pay;
         }
@@ -209,15 +220,15 @@ namespace Timberfall
                 {
                     items = new List<Item>
                     {
-                        new Item { id = "pouch", name = "Seed pouch", price = 25, desc = "Holds 20 seeds instead of 3. Replanting earns reputation." },
-                        new Item { id = "strap", name = "Strap tool", price = 40, desc = "Press G by a cart or wagon to strap the load so it can't spill." },
-                        new Item { id = "cap", name = "Patched work cap", price = 50, desc = "Your first hat. Flops when you run. Purely for looks." },
-                        new Item { id = "bucksaw", name = "Bucksaw", price = 60, desc = "Cuts felled logs on the ground twice as fast, so you can size them for the cart." },
-                        new Item { id = "iron", name = "Iron axe head", price = 80, desc = "Chops twice as fast as the borrowed flint hatchet." },
-                        new Item { id = "pike", name = "Pike pole", price = 120, desc = "Press 3 to hold it, then click a log to hook it from twice as far away." },
-                        new Item { id = "clementine", name = "Fix up Clementine", price = 250, desc = "The old orange pickup parked by your plot. Bram patches her tyre and radiator. A real engine: carries about 4 logs and goes three times as fast as the cart." },
-                        new Item { id = "mill", name = "Rattlebox Mill", price = 300, desc = "For your plot. Logs dropped in the hopper come out as planks worth 2.5 times as much." },
-                        new Item { id = "bench", name = "Joiner's workbench", price = 200, desc = "For your plot. Drop planks on it to craft crates, stools, chairs and tables for the commission board. E changes what it makes." },
+                        new Item { id = "pouch", name = "Seed pouch", price = 75, desc = "Holds 20 seeds instead of 3. Replanting a wild stump earns reputation." },
+                        new Item { id = "strap", name = "Strap tool", price = 120, desc = "Press G by a cart or wagon to strap the load so it can't spill." },
+                        new Item { id = "cap", name = "Patched work cap", price = 150, desc = "Your first hat. Flops when you run. Purely for looks." },
+                        new Item { id = "bucksaw", name = "Bucksaw", price = 220, desc = "Cuts felled logs on the ground twice as fast as an axe, so you can size them for the cart." },
+                        new Item { id = "iron", name = "Iron axe head", price = 600, desc = "Bites 60% deeper than the borrowed flint hatchet." },
+                        new Item { id = "pike", name = "Pike pole", price = 450, desc = "Press 3 to hold it, then click a log to hook it from twice as far away." },
+                        new Item { id = "clementine", name = "Fix up Clementine", price = 1400, desc = "The old orange pickup parked by your plot. Bram patches her tyre and radiator. A real engine: carries about 4 logs and goes three times as fast as the cart." },
+                        new Item { id = "mill", name = "Rattlebox Mill", price = 2000, rank = 1, desc = "For your plot. Logs dropped in the hopper come out as planks worth 2.5 times as much." },
+                        new Item { id = "bench", name = "Joiner's workbench", price = 1200, rank = 1, desc = "For your plot. Drop planks on it to craft crates, stools, chairs and tables for the commission board. E changes what it makes." },
                     };
                     for (int i = 0; i < Machine.Tiers.Length; i++)
                     {
@@ -225,21 +236,29 @@ namespace Timberfall
                         items.Add(new Item { id = "den" + i, tier = i, name = t.name + " (" + t.mk + ")", price = t.price, rank = t.rank,
                             desc = "For your plot. Squeezes wood denser: +" + Mathf.RoundToInt(t.bonus * 100) + "% sell value." + (i > 0 ? " Trades in your old press for 60%." : "") });
                     }
-                    items.Add(new Item { id = "steel", name = "Steel axe head", price = 1200, rank = 1, desc = "Three times faster than flint." });
-                    items.Add(new Item { id = "windbreak", name = "Windbreak panel", price = 120, rank = 1, desc = "Stand it anywhere. Logs, carts and wagons within 7 m ignore ridge gusts. Buy as many as you like." });
-                    items.Add(new Item { id = "conveyor", name = "Conveyor section", price = 45, rank = 1, desc = "A 4 m roller conveyor for your plot, like the one at the sell yard. Line them up to feed your machines. Buy as many as you like." });
-                    items.Add(new Item { id = "flannel", name = "Bandana and flannel", price = 400, rank = 1, desc = "Ridge outfit with a flapping bandana. Purely for looks." });
-                    items.Add(new Item { id = "charm", name = "Seedcatcher charm", price = 600, rank = 1, desc = "+1 seed from every tree you fell." });
-                    items.Add(new Item { id = "hickory", name = "Hickory handle", price = 800, rank = 1, desc = "Swings 25% faster than ash." });
-                    items.Add(new Item { id = "wagon", name = "Ox wagon", price = 1800, rank = 1, desc = "Carries about 9 logs. Press E to drive it. Sways on every turn." });
-                    items.Add(new Item { id = "lantern", name = "Hooded lantern", price = 350, rank = 2, desc = "Lights up around you after dark. With it, Lantern-bearers may pass the Mirelight Bog gate." });
-                    items.Add(new Item { id = "mat", name = "Plank road mat", price = 80, rank = 2, desc = "Lay it on the bog mud. Carts and wagons near it don't sink. Buy as many as you like." });
-                    items.Add(new Item { id = "trailer", name = "Log trailer", price = 1400, rank = 1, desc = "Hitches behind the ox wagon, Clementine, the tractor or the flatbed for a second load. Snakes on downhill turns. F beside it hitches or unhitches." });
-                    items.Add(new Item { id = "tractor", name = "Mud tractor", price = 2600, rank = 2, desc = "Chugs through bog mud without sinking and tows the log trailer. A small rack on the back. Slow but unstoppable." });
-                    items.Add(new Item { id = "flatbed", name = "Bramble flatbed truck", price = 4800, rank = 2, desc = "A big teal truck with a stake bed for about 10 logs. Fast and bouncy: strap the load before the bumps." });
+                    items.Add(new Item { id = "steel", name = "Steel axe head", price = 4000, rank = 2, desc = "Bites 2.4 times as deep as flint, and it's the first head that can cut glowcap willow." });
+                    items.Add(new Item { id = "ridge", name = "Ridgeforged axe", price = 12000, rank = 3, desc = "Forged by Bram from ridge iron and quenched in snowmelt. Bites 3.4 times as deep as flint." });
+                    items.Add(new Item { id = "windbreak", name = "Windbreak panel", price = 300, rank = 1, desc = "Stand it anywhere. Logs, carts and wagons within 7 m ignore ridge gusts. Buy as many as you like." });
+                    items.Add(new Item { id = "conveyor", name = "Conveyor section", price = 160, rank = 1, desc = "A 4 m roller conveyor for your plot, like the one at the sell yard. Line them up to feed your machines. Buy as many as you like." });
+                    items.Add(new Item { id = "flannel", name = "Bandana and flannel", price = 800, rank = 1, desc = "Ridge outfit with a flapping bandana. Purely for looks." });
+                    items.Add(new Item { id = "charm", name = "Seedcatcher charm", price = 2200, rank = 2, desc = "+1 seed from every tree you fell." });
+                    items.Add(new Item { id = "hickory", name = "Hickory handle", price = 3000, rank = 2, desc = "Swings 25% faster than ash." });
+                    items.Add(new Item { id = "wagon", name = "Ox wagon", price = 3500, rank = 1, desc = "Carries about 9 logs. Press E to drive it. Sways on every turn." });
+                    items.Add(new Item { id = "lantern", name = "Hooded lantern", price = 1500, rank = 2, desc = "Lights up around you after dark. With it, Lantern-bearers may pass the Mirelight Bog gate." });
+                    items.Add(new Item { id = "mat", name = "Plank road mat", price = 150, rank = 2, desc = "Lay it on the bog mud. Carts and wagons near it don't sink. Buy as many as you like." });
+                    items.Add(new Item { id = "trailer", name = "Log trailer", price = 5000, rank = 2, desc = "Hitches behind the ox wagon, Clementine, the tractor or the flatbed for a second load. Snakes on downhill turns. F beside it hitches or unhitches." });
+                    items.Add(new Item { id = "tractor", name = "Mud tractor", price = 9000, rank = 2, desc = "Chugs through bog mud without sinking and tows the log trailer. A small rack on the back. Slow but unstoppable." });
+                    items.Add(new Item { id = "flatbed", name = "Bramble flatbed truck", price = 16000, rank = 3, desc = "A big teal truck with a stake bed for about 10 logs. Fast and bouncy: strap the load before the bumps." });
                 }
                 return items;
             }
+        }
+
+        // An item's price as written in the shop, for messages that mention it ("1,400").
+        public string Price(string id)
+        {
+            var it = Items.Find(x => x.id == id);
+            return it != null ? it.price.ToString("N0") : "?";
         }
 
         public string Status(Item it)
@@ -247,6 +266,7 @@ namespace Timberfall
             if (it.id == "strap" && strapTool) return "Owned";
             if (it.id == "iron" && axeTier >= 1) return "Owned";
             if (it.id == "steel" && axeTier >= 2) return "Owned";
+            if (it.id == "ridge" && axeTier >= 3) return "Owned";
             if (it.id == "mill" && mill != null) return "Owned";
             if (it.id == "bench" && workbench != null) return "Owned";
             if (it.id == "wagon" && wagon != null) return "Owned";
@@ -275,7 +295,8 @@ namespace Timberfall
             {
                 case "strap": strapTool = true; Toast("Strap tool: press G by a cart"); break;
                 case "iron": axeTier = Mathf.Max(axeTier, 1); Toast("Iron axe head fitted"); break;
-                case "steel": axeTier = 2; Toast("Steel axe head fitted"); break;
+                case "steel": axeTier = Mathf.Max(axeTier, 2); Toast("Steel axe head fitted"); break;
+                case "ridge": axeTier = Mathf.Max(axeTier, 3); Toast("The Ridgeforged axe is yours. Feel that bite"); break;
                 case "wagon":
                     var x = 22f;
                     wagon = Vehicle.Create(true, Terra.At(x, Terra.RZ(x)) + Vector3.up * 0.3f, -Mathf.Atan(Terra.RoadSlope(x)) * Mathf.Rad2Deg);

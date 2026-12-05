@@ -5,13 +5,14 @@ namespace Timberfall
 {
     // The things I added on my own (INVENTED.md lists each one, the version and the files).
     // Every one of them can be switched off in Pause > Extras. The choice is kept on this computer,
-    // not in the save, and everything starts switched on.
+    // not in the save. Everything starts switched on, except the test shortcuts.
     public static class Features
     {
         public class Info
         {
             public readonly string id, name, desc, ver;
-            public Info(string id, string name, string desc, string ver) { this.id = id; this.name = name; this.desc = desc; this.ver = ver; }
+            public readonly bool def;   // on or off until you change it
+            public Info(string id, string name, string desc, string ver, bool def = true) { this.id = id; this.name = name; this.desc = desc; this.ver = ver; this.def = def; }
         }
 
         public static readonly Info[] All =
@@ -21,14 +22,17 @@ namespace Timberfall
             new Info("oddities", "Rare trees and the Woodbook", "Five kinds of rare tree hide around the valley, worth far more than plain wood. Walk near one to log it in your Woodbook (J). Switching this takes effect the next time you start the game.", "v0.14"),
             new Info("dog", "Biscuit the dog", "A ginger dog asleep by your plot gate. Say hello and Biscuit follows you, rides in your truck, and sniffs out rare trees you haven't found.", "v0.15"),
             new Info("deliveries", "Delivery jobs", "Neighbours ask for wood at their door: Plume's cottage, Bram's woodshed, the lookout and the bog. Drive it into the glowing ring. Pays better than selling.", "v0.16"),
+            new Info("shortcuts", "Test shortcuts", "P gives 1,000 coins. Off unless you switch it on, so upgrades are earned. Handy for trying things out quickly.", "v0.17", false),
         };
+
+        static bool Default(string id) { foreach (var f in All) if (f.id == id) return f.def; return true; }
 
         static readonly Dictionary<string, bool> cache = new Dictionary<string, bool>();
 
         public static bool On(string id)
         {
             bool on;
-            if (!cache.TryGetValue(id, out on)) { on = PlayerPrefs.GetInt("tf_feat_" + id, 1) == 1; cache[id] = on; }
+            if (!cache.TryGetValue(id, out on)) { on = PlayerPrefs.GetInt("tf_feat_" + id, Default(id) ? 1 : 0) == 1; cache[id] = on; }
             return on;
         }
 

@@ -37,7 +37,7 @@ The project uses Unity's Built-in renderer, so it opens with no extra packages. 
 | Woodbook (woods and rare trees you've found) | J |
 | Say hello to Biscuit, pat Biscuit | Look at Biscuit, E |
 | Help / pause (the Extras tab switches my additions on or off) | H or Esc |
-| Demo shortcut: +1,000 coins | P |
+| Test shortcut: +1,000 coins (switch it on first: Esc > Extras > Test shortcuts) | P |
 
 ## How the code is laid out
 

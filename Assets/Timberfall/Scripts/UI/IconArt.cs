@@ -362,7 +362,7 @@ namespace Timberfall
 
         public static readonly string[] All =
         {
-            "axe0", "axe1", "axe2", "bucksaw", "pike", "strap", "pouch", "seed_apple", "seed_pine", "seed_birch", "seed_willow",
+            "axe0", "axe1", "axe2", "axe3", "axe4", "bucksaw", "pike", "strap", "pouch", "seed_apple", "seed_pine", "seed_birch", "seed_willow",
             "lantern", "cap", "flannel", "charm", "hickory", "mill", "bench", "den0", "den1", "den2", "den3", "den4",
             "windbreak", "conveyor", "mat", "wagon", "trailer", "truck", "flatbed", "tractor", "coin", "lock", "gauge",
             "arrow", "cabin", "shop", "flag", "cart",
@@ -388,6 +388,8 @@ namespace Timberfall
                 case "axe0": Axe(c, 0, false); break;
                 case "axe1": Axe(c, 1, false); break;
                 case "axe2": Axe(c, 2, false); break;
+                case "axe3": Axe(c, 3, false); break;
+                case "axe4": Axe(c, 4, false); break;
                 case "hickory": Hickory(c); break;
                 case "bucksaw": Bucksaw(c); break;
                 case "pike": Pike(c); break;
@@ -472,6 +474,31 @@ namespace Timberfall
                 c.Poly(F("#B9BCC0"), 8, -15, 16, -10, 11, -3, 3, -8);
                 for (int i = 0; i < 3; i++) c.Line(F("#C8A76A"), -9, -5 + i * 5, 9, -8 + i * 5, 2.8f);
                 c.Line(F("#E8D3A8", 0.8f), -8, -6, 8, -9, 0.9f);
+            }
+            else if (tier >= 3)
+            {
+                // tier 3, the Ridgeforged axe: blue-black steel, an ice-pale edge and the ridge's peaks engraved on the cheek
+                // tier 4, the Emberglass axe: a black glass head with a glowing orange edge and cracks
+                bool ember = tier == 4;
+                c.Scale(ember ? 1.2f : 1.16f, ember ? 1.2f : 1.16f);
+                string body = ember ? "#2B2230" : "#4E6675", edge = ember ? "#FF9A3C" : "#D9F0FA", poll = ember ? "#1C1620" : "#3A4E5A";
+                c.RRect(S(poll), -15, -8, 8, 16, 2.5f);
+                c.Poly(S(body, 0.3f), 6, -10, 18, -13, 28, -22, 31, -23.5f, 35, -11, 36.5f, 0, 35, 11, 30.5f, 22.5f, 26.5f, 20.5f, 17, 11, 6, 10);
+                c.Poly(F(edge), 28, -22, 31, -23.5f, 35, -11, 36.5f, 0, 35, 11, 30.5f, 22.5f, 27.6f, 20, 31.5f, 9, 32.5f, 0, 31.5f, -9);
+                if (ember)
+                {
+                    c.Poly(F("#FFD27A", 0.9f), 31, -16, 33.5f, -8, 34.2f, 0, 33.5f, 8, 31, 15, 32.2f, 6, 32.6f, 0, 32.2f, -6);
+                    c.Line(F("#FF7A2A", 0.9f), 10, -6, 17, -2, 1.4f); c.Line(F("#FF7A2A", 0.9f), 17, -2, 22, -7, 1.2f);
+                    c.Line(F("#FF7A2A", 0.8f), 12, 6, 19, 4, 1.2f);
+                }
+                else
+                {
+                    c.Line(F("#9FC3D4"), 9, 4, 13, -2, 1.4f); c.Line(F("#9FC3D4"), 13, -2, 16, 2, 1.4f);
+                    c.Line(F("#9FC3D4"), 16, 2, 20, -5, 1.4f); c.Line(F("#9FC3D4"), 20, -5, 24, 3, 1.4f);
+                }
+                c.RRect(S(body, 0.34f), -9, -11, 18, 22, 3.5f);
+                c.Line(F("#FFFFFF", 0.4f), -6, -8, 4, -8, 1.6f);
+                c.RRect(S(ember ? "#E0702A" : "#C9A24A"), -7.5f, 11, 15, 5, 2);
             }
             else
             {

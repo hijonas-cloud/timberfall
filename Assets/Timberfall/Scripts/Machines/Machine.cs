@@ -20,11 +20,11 @@ namespace Timberfall
 
         public static readonly Tier[] Tiers =
         {
-            new Tier("Mk I", "Crank Densifier", 0.15f, 8f, 1, "#8C6B4A", 450, 0),
-            new Tier("Mk II", "Steam Densifier", 0.30f, 5f, 1, "#5E8C6A", 2400, 1),
-            new Tier("Mk III", "Ironbound Densifier", 0.50f, 4f, 2, "#4A4F57", 8000, 2),
-            new Tier("Mk IV", "Frostcore Densifier", 0.75f, 3f, 2, "#7FB3D5", 32000, 4),
-            new Tier("Mk V", "Heartwood Densifier", 1.00f, 3f, 3, "#C9A13B", 90000, 6),
+            new Tier("Mk I", "Crank Densifier", 0.15f, 8f, 1, "#8C6B4A", 2500, 1),
+            new Tier("Mk II", "Steam Densifier", 0.30f, 5f, 1, "#5E8C6A", 7000, 2),
+            new Tier("Mk III", "Ironbound Densifier", 0.50f, 4f, 2, "#4A4F57", 18000, 3),
+            new Tier("Mk IV", "Frostcore Densifier", 0.75f, 3f, 2, "#7FB3D5", 45000, 4),
+            new Tier("Mk V", "Heartwood Densifier", 1.00f, 3f, 3, "#C9A13B", 100000, 5),
         };
 
         public static Tier TierFor(float bonus)

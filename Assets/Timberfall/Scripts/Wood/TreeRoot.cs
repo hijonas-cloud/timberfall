@@ -189,7 +189,7 @@ namespace Timberfall
         {
             if (grow < 1f)
             {
-                grow = Mathf.Min(1f, grow + Time.deltaTime * 0.025f);
+                grow = Mathf.Min(1f, grow + Time.deltaTime * 0.0045f);   // about three minutes from seed to a tree worth felling
                 transform.localScale = Vector3.one * grow;
             }
             if (shake > 0 && trunk != null && !felled)

@@ -24,6 +24,10 @@ You asked me to add ideas of my own and to make sure you can go back on any of t
 | v0.15.0 | Biscuit the dog | Biscuit the dog | `c41b3c8` |
 | v0.16.0 | Delivery jobs, Plume's cottage, Bram's woodshed, Wick's lamp shed, two new neighbours | Delivery jobs | `e2c44a5` |
 | v0.16.2 | Growth rings on every cut end, dense wood a shade deeper per densifier tier | none, ask me | `3c5d1ea` |
+| v0.17.0 | Three new ranks (Woodwright, Cinder-walker, Master Woodcutter) and the "Next:" line on the rank card | none, ask me | v0.17.0 |
+| v0.17.0 | The Ridgeforged axe (12,000, Woodwright) | none, ask me | v0.17.0 |
+| v0.17.0 | 1 rep for every 200 coins of wood sold | none, ask me | v0.17.0 |
+| v0.17.0 | Test shortcuts switch (the P coin key is now off unless switched on) | Test shortcuts | v0.17.0 |
 
 ## Details
 
@@ -126,3 +130,14 @@ You asked for wood that comes out of the densifier to lose its bark and show the
 - **Growth rings.** Every cut end (on any log, dense or not) shows rings round a dark centre and a couple of drying cracks, painted in code. Undo: ask me and cut ends go back to one flat colour.
 - **Shades per tier.** Each densifier tier makes the bare wood a little deeper and glossier (Mk I honey pine, Mk V amber pine), so you can see how far a log has been squeezed. Undo: ask me and every tier gives the same shade.
 - Files: `Scripts/Wood/WoodTex.cs` (new: the grain and ring pictures), `Scripts/Wood/Woods.cs` (the bare-wood colours), `Scripts/Wood/WoodSegment.cs`, `Scripts/Wood/Oddities.cs`.
+
+### v0.17.0: Slow and earned
+
+You asked for upgrades that take time to earn. The new prices, the slower chopping and the slower saplings are that. These parts were my own choices about how to do it:
+
+- **Three more ranks.** Woodwright (1,000 rep), Cinder-walker (1,800) and Master Woodcutter (3,000) give the long game something to aim for, and the Mk IV and Mk V densifiers can finally be reached. The rank card shows what the next rank opens. Undo: ask me (for example "only three ranks again").
+- **The Ridgeforged axe.** A fourth axe between steel and the end of the game, for Woodwrights, so there's an axe goal after steel. Undo: ask me.
+- **Rep from sales.** One rep per 200 coins of wood sold, so rank creeps up while you simply work, not only from orders and jobs. Undo: ask me.
+- **Test shortcuts.** The P key (+1,000 coins) is kept but switched off. Turn it on in Extras when you want to test something quickly.
+- Old saves keep their rank (rep is scaled by 1.5 when an older save loads).
+- Files: `Scripts/Core/GameState.cs` (ranks, prices, axes, orders, sales rep), `Scripts/Machines/Machine.cs` (densifier prices and ranks), `Scripts/Wood/WoodSegment.cs` (chop depth), `Scripts/Wood/TreeRoot.cs` (sapling growth), `Scripts/Wood/Crafting.cs` (commission pay), `Scripts/World/Deliveries.cs` (delivery pay), `Scripts/Player/Player.cs` (replant rep, axe model, P key), `Scripts/UI/Hud.cs` (rank card), `Scripts/UI/IconArt.cs` (two new axe pictures), `Scripts/Core/Features.cs`, `Scripts/Core/SaveSystem.cs`.

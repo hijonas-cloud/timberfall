@@ -101,7 +101,7 @@ namespace Timberfall
             c.kind = rank >= 1 && UnityEngine.Random.value < 0.35f ? (int)WoodKind.Birch : UnityEngine.Random.value < 0.5f ? (int)WoodKind.Apple : (int)WoodKind.Pine;
             c.dense = UnityEngine.Random.value < 0.25f;
             int planks = Crafting.Recipes[c.recipe].planks;
-            c.coins = Mathf.RoundToInt((planks * 60 + (c.dense ? 120 : 0) + (c.kind == (int)WoodKind.Birch && !c.anyWood ? 200 : 0)) / 10f) * 10;
+            c.coins = Mathf.RoundToInt((planks * 90 + (c.dense ? 180 : 0) + (c.kind == (int)WoodKind.Birch && !c.anyWood ? 300 : 0)) / 10f) * 10;
             c.rep = 10 + planks * 4 + (c.dense ? 10 : 0);
             return c;
         }

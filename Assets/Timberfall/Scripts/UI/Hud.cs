@@ -148,7 +148,7 @@ namespace Timberfall
             { "Click", "use the tool in your hand (chop, saw, hook, strap, plant)" }, { "Hold click", "grab loose wood (crouch to steady it)" },
             { "E", "use: shop, workbench recipe, drive Clementine or the wagon, zip-line" }, { "Space", "while driving: brake (handbrake slides the back)" }, { "Click", "while driving a truck: horn" }, { "F", "pull the cart, hitch the trailer" }, { "G", "strap the load" },
             { "T", "tip the load onto the sell conveyor" }, { "R", "turn something you're placing" }, { "Q / Z", "plant a seed / pick the seed type (or press 5 twice)" },
-            { "M", "valley map" }, { "J", "Woodbook: woods and rare trees you've found" }, { "Esc", "pause (Extras: switch my additions on or off)" }, { "P", "demo shortcut: +1,000 coins" },
+            { "M", "valley map" }, { "J", "Woodbook: woods and rare trees you've found" }, { "Esc", "pause (Extras: switch my additions on or off)" }, { "P", "+1,000 coins, only with Extras > Test shortcuts on" },
         };
 
         void ControlLines()
@@ -247,6 +247,8 @@ namespace Timberfall
                 case "bucksaw": return new Meta(0, "#F1DCC0", "#B07A45");
                 case "iron": return new Meta(0, "#E6DCCB", "#8C979B");
                 case "steel": return new Meta(0, "#CFE3C0", "#6E7B80");
+                case "ridge": return new Meta(0, "#D6E4EC", "#4E6675");
+                case "ember": return new Meta(0, "#F6DCC8", "#E0702A");
                 case "pike": return new Meta(0, "#F1DCC0", "#5A3A24");
                 case "charm": return new Meta(0, "#DCEBCF", "#C9A13B");
                 case "hickory": return new Meta(0, "#F1DCC0", "#C99B62");
@@ -359,7 +361,7 @@ namespace Timberfall
                 case Player.TStrap: return "strap";
                 case Player.TSeeds: return Icons.ForSeed((WoodKind)p.SeedSel);
                 case Player.TLantern: return "lantern";
-                default: return "axe" + Mathf.Clamp(gs.axeTier, 0, 2);
+                default: return "axe" + Mathf.Clamp(gs.axeTier, 0, 4);
             }
         }
 
@@ -456,12 +458,18 @@ namespace Timberfall
             int rk = gs.Rank;
             bool more = rk + 1 < GameState.RankRep.Length;
             float k = more ? (gs.rep - GameState.RankRep[rk]) / (float)(GameState.RankRep[rk + 1] - GameState.RankRep[rk]) : 1f;
-            var rankR = new Rect(20, 80, 260, 66);
+            var rankR = new Rect(20, 80, 300, more ? 84 : 66);
             GUI.Box(rankR, GUIContent.none, Ui.Get("hud"));
-            GUI.Label(new Rect(rankR.x + 14, rankR.y + 8, 140, 24), GameState.RankName[rk], Ui.Get("h3"));
+            GUI.Label(new Rect(rankR.x + 14, rankR.y + 8, 180, 24), GameState.RankName[rk], Ui.Get("h3"));
             var rs = new GUIStyle(Ui.Get("tiny")) { alignment = TextAnchor.MiddleRight, wordWrap = false };
-            GUI.Label(new Rect(rankR.x + 120, rankR.y + 10, 126, 20), more ? gs.rep + " / " + GameState.RankRep[rk + 1] + " rep" : gs.rep + " rep", rs);
+            GUI.Label(new Rect(rankR.x + 150, rankR.y + 10, 136, 20), more ? gs.rep + " / " + GameState.RankRep[rk + 1] + " rep" : gs.rep + " rep", rs);
             Ui.Bar(new Rect(rankR.x + 14, rankR.y + 38, rankR.width - 28, 12), k, Ui.Leaf);
+            if (more)
+            {
+                // what the next rank opens, so there's always something to aim for
+                var ns = new GUIStyle(Ui.Get("tiny")) { wordWrap = false, clipping = TextClipping.Clip };
+                GUI.Label(new Rect(rankR.x + 14, rankR.y + 56, rankR.width - 28, 20), "Next: " + GameState.RankName[rk + 1] + ", " + GameState.RankPerk[rk + 1], ns);
+            }
 
             // clock
             string clock = DayNight.I != null ? DayNight.I.Clock : "";

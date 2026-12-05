@@ -9,7 +9,7 @@ namespace Timberfall
     // Nothing you own is lost between sessions (logs too, not just planks).
     public static class SaveSystem
     {
-        public const int Version = 2;
+        public const int Version = 3;   // 3: v0.17's longer rank ladder
         public static string FilePath { get { return Path.Combine(Application.persistentDataPath, "timberfall-save.json"); } }
         public static bool HasSave { get { return File.Exists(FilePath); } }
 
@@ -135,6 +135,8 @@ namespace Timberfall
         {
             var gs = GameState.I;
             gs.coins = d.coins; gs.rep = d.rep; gs.orderIndex = d.orderIndex; gs.orderCount = d.orderCount;
+            // saves from before v0.17 counted rep on the old, shorter ladder (100 and 300): scale it so you keep your rank
+            if (d.version < 3) gs.rep = Mathf.RoundToInt(d.rep * 1.5f);
             gs.axeTier = d.axeTier; gs.strapTool = d.strapTool; gs.clockMinutes = d.clock;
             gs.flags.Clear(); if (d.flags != null) gs.flags.AddRange(d.flags);
             gs.book = new int[Oddities.BookSize];
