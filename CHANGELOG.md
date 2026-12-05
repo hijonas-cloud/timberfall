@@ -1,5 +1,13 @@
 # Changelog
 
+## v0.9.0 — cozy woodshop UI (2026-12-05)
+
+- New look for every screen: wooden frames, parchment panels, rounded amber buttons that press down, and two friendly fonts (Fredoka for titles, Nunito for text, both free under the SIL Open Font License).
+- Title menu: a big "Timberfall" title with Play, Settings, Controls and Credits tabs. Settings use sliders.
+- Pause menu: a "Paused" card with Settings and Controls tabs, plus Back to work, Save, Main menu and Quit.
+- Fennick & Bram's shop is now a catalog: Tools, Machines, Hauling and Style tabs, a grid of item cards with icons, prices and status chips, and a detail pane with a big Buy button.
+- HUD: coin pill, rank card with a progress bar, a clock pill, the current order pinned as a paper note, a toast that rises and fades, a hotbar with icon slots, and key-cap hints instead of plain text.
+
 ## v0.8.1 — sign fix, brighter nights (2026-12-05)
 
 - Fixed: sign text showed through the player, walls and trees, and the two faces of each sign overlapped into mirrored nonsense (like "TIMBER EXCHANGE" printed over its own reflection). Sign text now uses a proper depth-tested material (`Resources/TimberfallText3D.shader`), so you only see the face pointing at you, and things in front hide it.

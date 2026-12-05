@@ -1,0 +1,7 @@
+Fonts in this folder are free to use, embed and ship in games under the
+SIL Open Font License 1.1 (https://openfontlicense.org).
+
+- Fredoka (SemiBold) by Milena Brandao and Hafontia. Copyright 2016 The Fredoka Project Authors.
+- Nunito (Bold) by Vernon Adams, Cyreal and Jacques Le Bailly. Copyright 2014 The Nunito Project Authors.
+
+Both were downloaded from Google Fonts.

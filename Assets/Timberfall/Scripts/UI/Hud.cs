@@ -1,9 +1,10 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace Timberfall
 {
-    // On-screen HUD, start card, help card and shop, drawn with Unity's immediate-mode GUI
-    // so the demo needs no prefabs or canvases. Swap for UI Toolkit when the art pass comes.
+    // Title menu, HUD, pause menu and Fennick's shop, in the cozy woodshop style (see Ui.cs and the
+    // mockup). Drawn with Unity's immediate-mode GUI, so there are no prefabs or canvases to set up.
     public class Hud : MonoBehaviour
     {
         public static Hud I;
@@ -12,13 +13,13 @@ namespace Timberfall
 
         bool started, shop, help;
         Vector2 scroll;
-        GUIStyle panel, title, h2, body, small, big, toastS, pill, tipS, slot, button, card;
-        Texture2D texCream, texDark, texAmber, texBar, texGreen, texWhite, texAmberDim;
-        Color ink = new Color32(59, 46, 36, 255);
+        int menuTab, shopTab, pick = -1;
+        static readonly string[] MenuTabs = { "Play", "Settings", "Controls", "Credits" };
+        static readonly string[] ShopTabs = { "Tools", "Machines", "Hauling", "Style" };
 
         void Awake() { I = this; AudioListener.volume = Settings.Volume; }
 
-        public void OpenShop() { shop = true; scroll = Vector2.zero; }
+        public void OpenShop() { shop = true; scroll = Vector2.zero; pick = -1; Sfx.Play("coin", 0.5f); }
         void CloseShop() { shop = false; }
 
         void Update()
@@ -35,359 +36,386 @@ namespace Timberfall
             Cursor.visible = !lockIt;
         }
 
-        static Texture2D Tex(Color c)
-        {
-            var t = new Texture2D(1, 1);
-            t.SetPixel(0, 0, c); t.Apply();
-            return t;
-        }
-
-        void Styles()
-        {
-            if (panel != null) return;
-            texCream = Tex(new Color32(251, 245, 233, 236));
-            texDark = Tex(new Color32(59, 46, 36, 220));
-            texAmber = Tex(new Color32(201, 119, 47, 255));
-            texAmberDim = Tex(new Color32(205, 191, 166, 255));
-            texBar = Tex(new Color32(230, 217, 190, 255));
-            texGreen = Tex(new Color32(94, 158, 69, 255));
-            texWhite = Tex(Color.white);
-            panel = new GUIStyle(GUI.skin.box) { padding = new RectOffset(18, 18, 14, 14) };
-            panel.normal.background = texCream;
-            card = new GUIStyle(panel) { padding = new RectOffset(14, 14, 10, 10) };
-            body = new GUIStyle(GUI.skin.label) { fontSize = 16, wordWrap = true, richText = true };
-            body.normal.textColor = ink;
-            small = new GUIStyle(body) { fontSize = 13 };
-            small.normal.textColor = new Color32(92, 74, 59, 255);
-            title = new GUIStyle(body) { fontSize = 40, fontStyle = FontStyle.Bold, wordWrap = false };
-            h2 = new GUIStyle(body) { fontSize = 24, fontStyle = FontStyle.Bold };
-            big = new GUIStyle(body) { fontSize = 22, fontStyle = FontStyle.Bold, wordWrap = false };
-            toastS = new GUIStyle(body) { fontSize = 32, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter, wordWrap = false };
-            toastS.normal.textColor = new Color32(255, 248, 232, 255);
-            pill = new GUIStyle(GUI.skin.box) { fontSize = 15, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter, padding = new RectOffset(14, 14, 6, 6), wordWrap = false };
-            pill.normal.background = texDark; pill.normal.textColor = new Color32(255, 248, 232, 255);
-            tipS = new GUIStyle(pill) { fontStyle = FontStyle.Bold };
-            tipS.normal.background = texCream; tipS.normal.textColor = ink;
-            slot = new GUIStyle(GUI.skin.box) { fontSize = 13, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter, wordWrap = true };
-            slot.normal.background = texCream; slot.normal.textColor = ink;
-            button = new GUIStyle(GUI.skin.button) { fontSize = 16, fontStyle = FontStyle.Bold, padding = new RectOffset(14, 14, 8, 8) };
-            button.normal.background = texAmber; button.hover.background = texAmber; button.active.background = texDark;
-            button.normal.textColor = button.hover.textColor = button.active.textColor = Color.white;
-        }
-
         void OnGUI()
         {
-            Styles();
+            Ui.Init();
             float sc = Mathf.Clamp(Screen.height / 900f, 0.7f, 1.8f);
             GUI.matrix = Matrix4x4.TRS(Vector3.zero, Quaternion.identity, new Vector3(sc, sc, 1));
             float W = Screen.width / sc, H = Screen.height / sc;
             var gs = GameState.I;
             if (gs == null) return;
 
-            if (!started) { StartCard(W, H); return; }
+            if (!started) { TitleMenu(W, H); return; }
             DrawHud(W, H, gs);
+            if (shop || help) GUI.DrawTexture(new Rect(0, 0, W, H), Ui.Round(new Color(0.16f, 0.1f, 0.04f, 0.45f), new Color(0, 0, 0, 0), 0, new Color(0, 0, 0, 0), 0, 2));
             if (shop) ShopCard(W, H, gs);
-            if (help) HelpCard(W, H);
+            if (help) PauseCard(W, H);
         }
 
-        int menuTab;
-        static readonly string[] Tabs = { "Play", "Controls", "Credits" };
-
-        void Logo(Rect r)
+        // ---------- title menu ----------
+        void TitleMenu(float W, float H)
         {
-            // a little title banner drawn from blocks: a sun, hills and three square trees
-            GUI.DrawTexture(r, Tex2("sky", new Color32(244, 214, 166, 255)));
-            GUI.DrawTexture(new Rect(r.xMax - 90, r.y + 14, 46, 46), Tex2("sun", new Color32(247, 198, 107, 255)));
-            GUI.DrawTexture(new Rect(r.x, r.yMax - 34, r.width, 34), Tex2("hill", new Color32(119, 168, 82, 255)));
-            GUI.DrawTexture(new Rect(r.x + 40, r.yMax - 48, r.width * 0.45f, 20), Tex2("hill2", new Color32(156, 199, 100, 255)));
-            float[] xs = { 30, 70, 110 };
-            for (int i = 0; i < 3; i++)
+            // soft wash so the live valley behind reads as a backdrop
+            GUI.DrawTexture(new Rect(0, 0, W, H), Ui.Round(new Color(0.96f, 0.84f, 0.65f, 0.35f), new Color(0, 0, 0, 0), 0, new Color(0, 0, 0, 0), 0, 2));
+            float x = Mathf.Max(40, W * 0.08f), y = Mathf.Max(30, H * 0.1f);
+            Ui.ShadowLabel(new Rect(x, y, 700, 110), "Timberfall", Ui.Get("title"), Ui.Parchment);
+            var sub = new GUIStyle(Ui.Get("h2")); sub.normal.textColor = Ui.InkSoft;
+            GUI.Label(new Rect(x + 4, y + 104, 600, 30), "A cozy lumber tycoon in Hollowmere valley", sub);
+
+            var r = new Rect(x, y + 150, 540, Mathf.Min(H - y - 180, 520));
+            Ui.Panel(r);
+            var inner = new Rect(r.x + 32, r.y + 28, r.width - 64, r.height - 60);
+            float tw = (inner.width - 8 * 3) / 4f;
+            for (int i = 0; i < MenuTabs.Length; i++)
+                if (GUI.Button(new Rect(inner.x + i * (tw + 8), inner.y, tw, 40), MenuTabs[i], Ui.Get(menuTab == i ? "tabOn" : "tabOff"))) { menuTab = i; Sfx.Play("jump", 0.4f); }
+            GUILayout.BeginArea(new Rect(inner.x, inner.y + 56, inner.width, inner.height - 56));
+            if (menuTab == 0) PlayTab(inner.width);
+            else if (menuTab == 1) SettingsRows(inner.width);
+            else if (menuTab == 2) ControlLines();
+            else Credits();
+            GUILayout.EndArea();
+            var ver = new GUIStyle(Ui.Get("hint")) { alignment = TextAnchor.MiddleRight };
+            Ui.ShadowLabel(new Rect(W - 520, H - 34, 500, 24), "v0.9.0 · built from blocks, art comes later", ver, new Color(0.2f, 0.12f, 0.05f, 0.6f));
+        }
+
+        void PlayTab(float w)
+        {
+            if (SaveSystem.HasSave)
             {
-                float h = 46 + i * 10;
-                GUI.DrawTexture(new Rect(r.x + xs[i] + 10, r.yMax - 34 - h * 0.45f, 8, h * 0.45f), Tex2("trunk", new Color32(122, 78, 45, 255)));
-                GUI.DrawTexture(new Rect(r.x + xs[i], r.yMax - 34 - h, 28, h * 0.6f), Tex2(i == 1 ? "leafB" : "leafA", i == 1 ? new Color32(201, 214, 90, 255) : new Color32(92, 140, 70, 255)));
-            }
-            var t = new GUIStyle(title) { fontSize = 48, alignment = TextAnchor.MiddleCenter };
-            var sh = new GUIStyle(t); sh.normal.textColor = new Color32(255, 248, 232, 255);
-            GUI.Label(new Rect(r.x + 2, r.y + 12, r.width, 70), "TIMBERFALL", sh);
-            GUI.Label(new Rect(r.x, r.y + 10, r.width, 70), "TIMBERFALL", t);
-            var sub = new GUIStyle(body) { alignment = TextAnchor.MiddleCenter, fontStyle = FontStyle.Italic };
-            GUI.Label(new Rect(r.x, r.y + 70, r.width, 26), "a cozy lumber tycoon in Hollowmere valley", sub);
-        }
-
-        readonly System.Collections.Generic.Dictionary<string, Texture2D> texCache = new System.Collections.Generic.Dictionary<string, Texture2D>();
-        Texture2D Tex2(string k, Color c)
-        {
-            Texture2D t;
-            if (!texCache.TryGetValue(k, out t)) { t = Tex(c); texCache[k] = t; }
-            return t;
-        }
-
-        void StartCard(float W, float H)
-        {
-            var r = new Rect(W / 2 - 320, H / 2 - 320, 640, 640);
-            GUI.Box(r, GUIContent.none, panel);
-            Logo(new Rect(r.x + 16, r.y + 16, r.width - 32, 150));
-            GUILayout.BeginArea(new Rect(r.x + 28, r.y + 178, r.width - 56, r.height - 196));
-            menuTab = GUILayout.Toolbar(menuTab, Tabs, button, GUILayout.Height(36));
-            GUILayout.Space(10);
-            if (menuTab == 0)
-            {
-                GUILayout.Label("Your first season as an apprentice woodcutter. Chop, haul, sell at the Timber Exchange, build up your plot, and earn the reputation to open the ridge.", body);
-                GUILayout.Space(6);
-                if (SaveSystem.HasSave) GUILayout.Label("A saved game was found.", small);
-                GUILayout.Space(8);
-                GUILayout.BeginHorizontal();
-                if (SaveSystem.HasSave)
+                if (Ui.Button(GUILayoutUtility.GetRect(w, 64), "Continue"))
                 {
-                    if (GUILayout.Button("Continue", button, GUILayout.Height(50), GUILayout.Width(180)))
-                    {
-                        started = true;
-                        if (SaveSystem.Load()) GameState.I.Toast("Welcome back");
-                    }
-                    GUILayout.Space(10);
-                    if (GUILayout.Button("New game", button, GUILayout.Height(50), GUILayout.Width(180)))
-                    {
-                        SaveSystem.Delete();
-                        started = true;
-                        GameState.I.Toast("Chop a tree, load the cart, haul it east");
-                    }
+                    started = true;
+                    if (SaveSystem.Load()) GameState.I.Toast("Welcome back");
                 }
-                else if (GUILayout.Button("Start a new game", button, GUILayout.Height(50), GUILayout.Width(220)))
+                GUILayout.Space(12);
+                if (Ui.Button(GUILayoutUtility.GetRect(w, 56), "New game", "btnGreen"))
                 {
+                    SaveSystem.Delete();
                     started = true;
                     GameState.I.Toast("Chop a tree, load the cart, haul it east");
                 }
-                GUILayout.EndHorizontal();
-                GUILayout.Space(14);
-                GUILayout.Label("Settings", h2);
-                SettingsRows();
-                GUILayout.FlexibleSpace();
-                GUILayout.BeginHorizontal();
-                GUILayout.Label("Demo shortcut: P adds 1,000 coins. H or Esc pauses.", small);
-                GUILayout.FlexibleSpace();
-                if (GUILayout.Button("Quit", button, GUILayout.Height(34), GUILayout.Width(90))) Application.Quit();
-                GUILayout.EndHorizontal();
             }
-            else if (menuTab == 1) ControlLines();
-            else
+            else if (Ui.Button(GUILayoutUtility.GetRect(w, 64), "Start a new game"))
             {
-                GUILayout.Label("Timberfall demo", h2);
-                GUILayout.Label("Game design and direction: you.", body);
-                GUILayout.Label("Code, world and generated sounds: built with Claude, night by night.", body);
-                GUILayout.Label("Everything you see is made from code at runtime: blocky trees, the valley, machines and every sound. No imported art yet.", body);
-                GUILayout.Space(8);
-                GUILayout.Label("Thanks to Fennick, Bram, Marrow and Auntie Plume for their patience.", small);
-                GUILayout.Label("Version history: see CHANGELOG.md in the project folder.", small);
+                started = true;
+                GameState.I.Toast("Chop a tree, load the cart, haul it east");
             }
-            GUILayout.EndArea();
+            GUILayout.Space(14);
+            GUILayout.Label("Your first season as an apprentice woodcutter. Chop, haul and sell at the Timber Exchange, build up your plot, and earn the reputation to open the ridge and the bog.", Ui.Get("small"));
+            GUILayout.FlexibleSpace();
+            if (Ui.Button(GUILayoutUtility.GetRect(160, 44, GUILayout.Width(160)), "Quit", "btnCream")) Application.Quit();
         }
+
+        void Credits()
+        {
+            GUILayout.Label("Timberfall demo", Ui.Get("h2"));
+            GUILayout.Space(6);
+            GUILayout.Label("Game design and direction: you.", Ui.Get("body"));
+            GUILayout.Label("Code, world and sounds: built with Claude, version by version.", Ui.Get("body"));
+            GUILayout.Space(6);
+            GUILayout.Label("The valley, trees, machines and every sound are generated from code at runtime. Fonts: Fredoka and Nunito (SIL Open Font License).", Ui.Get("small"));
+            GUILayout.Space(6);
+            GUILayout.Label("Thanks to Fennick, Bram, Marrow and Auntie Plume for their patience.", Ui.Get("small"));
+        }
+
+        static readonly string[,] Controls =
+        {
+            { "Mouse", "look" }, { "W A S D", "walk" }, { "Shift", "run" }, { "Space", "jump" }, { "C", "crouch" },
+            { "Wheel", "zoom between first and third person" }, { "Click", "chop where you aim" }, { "Hold click", "grab loose wood (crouch to steady it)" },
+            { "E", "use: shop, workbench recipe, drive the wagon, zip-line" }, { "F", "pull the cart, hitch the trailer" }, { "G", "strap the load" },
+            { "T", "tip the load onto the sell conveyor" }, { "R", "turn something you're placing" }, { "Q / Z", "plant a seed / pick the seed type" },
+            { "Esc", "pause" }, { "P", "demo shortcut: +1,000 coins" },
+        };
 
         void ControlLines()
         {
-            string[] lines =
+            var ks = Ui.Get("key");
+            for (int i = 0; i < Controls.GetLength(0); i++)
             {
-                "<b>Look</b> mouse · <b>Move</b> W A S D · <b>Run</b> Shift · <b>Jump</b> Space · <b>Crouch</b> C",
-                "<b>Zoom</b> mouse wheel: all the way in is first person, out is third person",
-                "<b>Chop</b> click where you aim. Same spot cuts deeper, a new height starts a new cut",
-                "<b>Grab</b> click and hold loose wood, or hold right click. Crouch to steady it",
-                "<b>Handcart</b> F to pull · <b>Ox wagon</b> E to drive · <b>Strap</b> G · <b>Tip load</b> T by the conveyor",
-                "<b>Shop</b> E at Fennick's counter · <b>Place</b> click on your plot, R turns it",
-                "<b>Machines</b> drop wood into the hopper. Densifiers add value, the mill makes planks",
-                "<b>Workbench</b> drop planks on it to craft goods · E beside it changes the recipe",
-                "<b>Commissions</b> sell a matching crafted good for bonus coins and rep (board by Fennick's)",
-                "<b>Seeds</b> felling drops a seed · Q plants where you aim · Z picks the seed type",
-                "<b>Ridge</b> gusts roll loose logs: strap loads, stand windbreaks · zip-line at the lookout (E)",
-                "<b>Demo shortcut</b> P adds 1,000 coins",
-            };
-            foreach (var l in lines) GUILayout.Label("• " + l, small);
+                GUILayout.BeginHorizontal();
+                GUILayout.Label(Controls[i, 0], ks, GUILayout.Width(96), GUILayout.Height(24));
+                GUILayout.Space(10);
+                GUILayout.Label(Controls[i, 1], Ui.Get("small"));
+                GUILayout.EndHorizontal();
+                GUILayout.Space(2);
+            }
         }
 
-        void SettingsRows()
+        void Slider(string label, ref float v, float min, float max, string shown)
         {
-            GUILayout.BeginHorizontal(); GUILayout.Label("Mouse sensitivity", body, GUILayout.Width(170)); Settings.Sensitivity = GUILayout.HorizontalSlider(Settings.Sensitivity, 0.2f, 3f, GUILayout.Width(260)); GUILayout.Label(Settings.Sensitivity.ToString("0.0"), body); GUILayout.EndHorizontal();
-            GUILayout.BeginHorizontal(); GUILayout.Label("Field of view", body, GUILayout.Width(170)); Settings.Fov = Mathf.Round(GUILayout.HorizontalSlider(Settings.Fov, 55f, 100f, GUILayout.Width(260))); GUILayout.Label(Settings.Fov.ToString("0"), body); GUILayout.EndHorizontal();
-            GUILayout.BeginHorizontal(); GUILayout.Label("Volume", body, GUILayout.Width(170)); Settings.Volume = GUILayout.HorizontalSlider(Settings.Volume, 0f, 1f, GUILayout.Width(260)); GUILayout.Label(Mathf.RoundToInt(Settings.Volume * 100) + "%", body); GUILayout.EndHorizontal();
-            Settings.InvertY = GUILayout.Toggle(Settings.InvertY, " Invert mouse Y");
-        }
-
-        void HelpCard(float W, float H)
-        {
-            float hh = Mathf.Min(H - 20f, 700f);
-            var r = new Rect(W / 2 - 320, H / 2 - hh / 2f, 640, hh);
-            GUI.Box(r, GUIContent.none, panel);
-            GUILayout.BeginArea(new Rect(r.x + 24, r.y + 18, r.width - 48, r.height - 36));
-            GUILayout.Label("Paused · how to play", h2);
-            ControlLines();
-            GUILayout.Space(6);
-            GUILayout.Label("Settings", h2);
-            SettingsRows();
-            GUILayout.Space(10);
             GUILayout.BeginHorizontal();
-            if (GUILayout.Button("Back to work", button, GUILayout.Height(44), GUILayout.Width(170))) help = false;
-            GUILayout.Space(8);
-            if (GUILayout.Button("Save now", button, GUILayout.Height(44), GUILayout.Width(120))) SaveSystem.Save();
-            GUILayout.Space(8);
-            if (GUILayout.Button("Main menu", button, GUILayout.Height(44), GUILayout.Width(130)))
+            GUILayout.Label(label, Ui.Get("h3"), GUILayout.Width(170));
+            v = GUILayout.HorizontalSlider(v, min, max, GUILayout.Width(200));
+            GUILayout.Space(10);
+            GUILayout.Label(shown, Ui.Get("body"), GUILayout.Width(60));
+            GUILayout.EndHorizontal();
+            GUILayout.Space(12);
+        }
+
+        void SettingsRows(float w)
+        {
+            float s = Settings.Sensitivity; Slider("Mouse sensitivity", ref s, 0.2f, 3f, s.ToString("0.0")); Settings.Sensitivity = s;
+            float f = Settings.Fov; Slider("Field of view", ref f, 55f, 100f, Mathf.Round(f).ToString("0")); Settings.Fov = Mathf.Round(f);
+            float v = Settings.Volume; Slider("Volume", ref v, 0f, 1f, Mathf.RoundToInt(v * 100) + "%"); Settings.Volume = v;
+            GUILayout.BeginHorizontal();
+            GUILayout.Label("Invert mouse Y", Ui.Get("h3"), GUILayout.Width(170));
+            if (Ui.Button(GUILayoutUtility.GetRect(110, 40, GUILayout.Width(110)), Settings.InvertY ? "On" : "Off", Settings.InvertY ? "btnGreen" : "btnCream")) Settings.InvertY = !Settings.InvertY;
+            GUILayout.EndHorizontal();
+        }
+
+        // ---------- pause ----------
+        int pauseTab;
+        void PauseCard(float W, float H)
+        {
+            float h = Mathf.Min(H - 40, 600);
+            var r = new Rect(W / 2 - 330, H / 2 - h / 2, 660, h);
+            Ui.Panel(r, "Paused", "Take a breather. The valley will wait.");
+            var inner = new Rect(r.x + 36, r.y + 112, r.width - 72, r.height - 150);
+            string[] tabs = { "Settings", "Controls" };
+            for (int i = 0; i < 2; i++)
+                if (GUI.Button(new Rect(inner.x + i * 150, inner.y, 140, 38), tabs[i], Ui.Get(pauseTab == i ? "tabOn" : "tabOff"))) pauseTab = i;
+            GUILayout.BeginArea(new Rect(inner.x, inner.y + 52, inner.width, inner.height - 120));
+            if (pauseTab == 0) SettingsRows(inner.width); else ControlLines();
+            GUILayout.EndArea();
+            float by = r.yMax - 92, bx = inner.x;
+            if (Ui.Button(new Rect(bx, by, 190, 52), "Back to work")) help = false;
+            if (Ui.Button(new Rect(bx + 202, by, 130, 52), "Save", "btnGreen")) SaveSystem.Save();
+            if (Ui.Button(new Rect(bx + 344, by, 130, 52), "Main menu", "btnCream"))
             {
                 SaveSystem.Save();
-                UnityEngine.SceneManagement.SceneManager.LoadScene(UnityEngine.SceneManagement.SceneManager.GetActiveScene().buildIndex >= 0
-                    ? UnityEngine.SceneManagement.SceneManager.GetActiveScene().name : "TimberfallDemo");
+                UnityEngine.SceneManagement.SceneManager.LoadScene(UnityEngine.SceneManagement.SceneManager.GetActiveScene().name);
             }
-            GUILayout.Space(8);
-            if (GUILayout.Button("Quit", button, GUILayout.Height(44), GUILayout.Width(80))) { SaveSystem.Save(); Application.Quit(); }
-            GUILayout.EndHorizontal();
-            GUILayout.Label("The game also saves every minute, when you quit, and when you go back to the main menu.", small);
-            GUILayout.EndArea();
+            if (Ui.Button(new Rect(bx + 486, by, 102, 52), "Quit", "btnCream")) { SaveSystem.Save(); Application.Quit(); }
+        }
+
+        // ---------- shop ----------
+        struct Meta { public int tab; public string tile, icon; public Meta(int t, string a, string b) { tab = t; tile = a; icon = b; } }
+        static Meta MetaFor(string id)
+        {
+            switch (id)
+            {
+                case "pouch": return new Meta(0, "#DCEBCF", "#5E9E45");
+                case "cap": return new Meta(3, "#DCEBCF", "#5E8C6A");
+                case "bucksaw": return new Meta(0, "#F1DCC0", "#B07A45");
+                case "iron": return new Meta(0, "#E6DCCB", "#8C979B");
+                case "steel": return new Meta(0, "#CFE3C0", "#6E7B80");
+                case "pike": return new Meta(0, "#F1DCC0", "#5A3A24");
+                case "charm": return new Meta(0, "#DCEBCF", "#C9A13B");
+                case "hickory": return new Meta(0, "#F1DCC0", "#C99B62");
+                case "lantern": return new Meta(0, "#DBE4EF", "#F2C14E");
+                case "flannel": return new Meta(3, "#DBE4EF", "#3E6B8C");
+                case "strap": return new Meta(2, "#F6DFC6", "#D9772B");
+                case "wagon": return new Meta(2, "#F6DFC6", "#B5503A");
+                case "trailer": return new Meta(2, "#DCEBCF", "#5E8C6A");
+                case "windbreak": return new Meta(2, "#F1DCC0", "#A8754A");
+                case "mat": return new Meta(2, "#E3DCCB", "#8A6A48");
+                case "mill": return new Meta(1, "#F1DCC0", "#7A4E2D");
+                case "bench": return new Meta(1, "#F1DCC0", "#B07A45");
+                case "conveyor": return new Meta(1, "#E2E5E8", "#9AA3A8");
+            }
+            if (id.StartsWith("den"))
+            {
+                int t = 0; int.TryParse(id.Substring(3), out t);
+                return new Meta(1, "#E6E1D6", Machine.Tiers[Mathf.Clamp(t, 0, Machine.Tiers.Length - 1)].color);
+            }
+            return new Meta(0, "#EAD9B8", "#8A5A33");
         }
 
         void ShopCard(float W, float H, GameState gs)
         {
-            var r = new Rect(W / 2 - 320, H / 2 - 300, 640, 600);
-            GUI.Box(r, GUIContent.none, panel);
-            GUILayout.BeginArea(new Rect(r.x + 20, r.y + 16, r.width - 40, r.height - 32));
-            GUILayout.BeginHorizontal();
-            GUILayout.Label("Fennick & Bram's counter", h2);
-            GUILayout.FlexibleSpace();
-            GUILayout.Label("Coins " + gs.coins.ToString("N0"), big);
-            GUILayout.EndHorizontal();
-            GUILayout.Label("Tools from Fennick, machines from Bram. Machines go on your plot.", small);
-            scroll = GUILayout.BeginScrollView(scroll, GUILayout.Height(460));
-            foreach (var it in gs.Items)
+            float h = Mathf.Min(H - 40, 640), w = Mathf.Min(W - 40, 960);
+            var r = new Rect(W / 2 - w / 2, H / 2 - h / 2, w, h);
+            Ui.Panel(r, "Fennick & Bram", "\"Tools from me, machines from Bram. Mind the sawdust.\"");
+            // coins on the header
+            var coinR = new Rect(r.xMax - 250, r.y + 30, 160, 44);
+            GUI.Box(coinR, GUIContent.none, Ui.Get("pillCream"));
+            Ui.Dot(new Vector2(coinR.x + 24, coinR.y + 21), 12, Shapes.Hex("#F2C14E"), Shapes.Hex("#A8741A"));
+            var cs = new GUIStyle(Ui.Get("h2")) { alignment = TextAnchor.MiddleLeft, wordWrap = false };
+            GUI.Label(new Rect(coinR.x + 44, coinR.y + 4, 110, 34), gs.coins.ToString("N0"), cs);
+            if (Ui.Button(new Rect(r.xMax - 76, r.y + 28, 48, 48), "X", "btnCream")) CloseShop();
+
+            float top = r.y + 104;
+            for (int i = 0; i < ShopTabs.Length; i++)
+                if (GUI.Button(new Rect(r.x + 32 + i * 136, top, 128, 40), ShopTabs[i], Ui.Get(shopTab == i ? "tabOn" : "tabOff"))) { shopTab = i; pick = -1; scroll = Vector2.zero; Sfx.Play("jump", 0.4f); }
+
+            var list = new List<GameState.Item>();
+            foreach (var it in gs.Items) if (MetaFor(it.id).tab == shopTab) list.Add(it);
+            if (pick < 0 || pick >= list.Count) pick = list.Count > 0 ? 0 : -1;
+
+            float detailW = 270;
+            var gridR = new Rect(r.x + 32, top + 54, r.width - 64 - detailW - 18, r.yMax - top - 54 - 40);
+            int cols = 3; float gap = 14, cw = (gridR.width - 18 - gap * (cols - 1)) / cols, ch = 168;
+            int rows = Mathf.CeilToInt(list.Count / (float)cols);
+            scroll = GUI.BeginScrollView(gridR, scroll, new Rect(0, 0, gridR.width - 18, rows * (ch + gap)));
+            for (int i = 0; i < list.Count; i++)
             {
+                var it = list[i]; var m = MetaFor(it.id);
+                var cr = new Rect((i % cols) * (cw + gap), (i / cols) * (ch + gap), cw, ch);
+                if (GUI.Toggle(cr, pick == i, GUIContent.none, Ui.Get("card")) && pick != i) { pick = i; Sfx.Play("jump", 0.3f); }
+                Ui.Tile(new Rect(cr.x + 10, cr.y + 10, cr.width - 20, 72), Shapes.Hex(m.tile));
+                Ui.Icon(new Rect(cr.x + cr.width / 2 - 22, cr.y + 24, 44, 44), Shapes.Hex(m.icon));
+                GUI.Label(new Rect(cr.x + 12, cr.y + 88, cr.width - 24, 44), it.name, Ui.Get("h3"));
+                var ps = new GUIStyle(Ui.Get("h3")); ps.normal.textColor = Ui.Gold; ps.wordWrap = false;
+                GUI.Label(new Rect(cr.x + 12, cr.y + 134, 90, 24), it.price.ToString("N0"), ps);
+                StatusChip(gs, it, cr.xMax - 12, cr.y + 136);
+            }
+            GUI.EndScrollView();
+
+            // detail pane
+            var dr = new Rect(r.xMax - 32 - detailW, top + 54, detailW, gridR.height);
+            GUI.Box(dr, GUIContent.none, Ui.Get("detail"));
+            if (pick >= 0)
+            {
+                var it = list[pick]; var m = MetaFor(it.id);
+                Ui.Tile(new Rect(dr.x + 14, dr.y + 14, dr.width - 28, 110), Shapes.Hex(m.tile));
+                Ui.Icon(new Rect(dr.center.x - 34, dr.y + 36, 68, 68), Shapes.Hex(m.icon));
+                GUI.Label(new Rect(dr.x + 16, dr.y + 136, dr.width - 32, 56), it.name, Ui.Get("h2"));
+                GUI.Label(new Rect(dr.x + 16, dr.y + 190, dr.width - 32, 140), it.desc, Ui.Get("small"));
                 string st = gs.Status(it);
-                GUILayout.BeginHorizontal(card);
-                GUILayout.BeginVertical();
-                GUILayout.Label("<b>" + it.name + "</b>  ·  " + it.price.ToString("N0") + " coins", body);
-                GUILayout.Label(it.desc, small);
-                GUILayout.EndVertical();
+                var br = new Rect(dr.x + 14, dr.yMax - 74, dr.width - 28, 58);
                 GUI.enabled = st == "";
-                if (GUILayout.Button(st == "" ? "Buy" : st, button, GUILayout.Width(150), GUILayout.Height(44)))
+                if (Ui.Button(br, st == "" ? "Buy · " + it.price.ToString("N0") : st))
                 {
-                    Machine.Kind k; int tier;
-                    bool bought = gs.Do(Cmd.Buy(it.id)); k = gs.lastPlaceKind; tier = gs.lastPlaceTier;
-                    if (bought && tier >= 0)
-                    {
-                        shop = false;
-                        Player.I.StartPlacing(k, tier, it.price);
-                    }
+                    bool bought = gs.Do(Cmd.Buy(it.id));
+                    if (bought && gs.lastPlaceTier >= 0) { shop = false; Player.I.StartPlacing(gs.lastPlaceKind, gs.lastPlaceTier, it.price); }
                 }
                 GUI.enabled = true;
-                GUILayout.EndHorizontal();
-                GUILayout.Space(4);
             }
-            GUILayout.EndScrollView();
-            GUILayout.Space(6);
-            if (GUILayout.Button("Back to work", button, GUILayout.Height(40), GUILayout.Width(170))) CloseShop();
-            GUILayout.EndArea();
+            else GUI.Label(new Rect(dr.x + 16, dr.y + 16, dr.width - 32, 60), "Nothing here yet.", Ui.Get("small"));
         }
 
-        void Bar(Rect r, float k, Texture2D fill)
+        void StatusChip(GameState gs, GameState.Item it, float right, float y)
         {
-            GUI.DrawTexture(r, texBar);
-            GUI.DrawTexture(new Rect(r.x, r.y, r.width * Mathf.Clamp01(k), r.height), fill);
+            string st = gs.Status(it);
+            string text; Color bg, fg;
+            if (st == "Owned") { text = "Owned"; bg = Shapes.Hex("#E2EFD6"); fg = Ui.LeafDark; }
+            else if (st == "") { text = "Buy"; bg = Shapes.Hex("#FDE3C4"); fg = Ui.AmberDark; }
+            else if (st == "Save up") { text = "Save up"; bg = Shapes.Hex("#F3E6CC"); fg = Ui.InkSoft; }
+            else { text = st.Replace("Needs ", ""); bg = Shapes.Hex("#E8E2D6"); fg = Shapes.Hex("#5A4A3A"); }
+            float w = Ui.ChipWidth(text);
+            Ui.Chip(new Rect(right - w, y, w, 22), text, bg, fg);
         }
 
+        // ---------- HUD ----------
         void DrawHud(float W, float H, GameState gs)
         {
-            // coins and rank
-            GUI.Box(new Rect(16, 16, 260, 92), GUIContent.none, card);
-            GUI.Label(new Rect(30, 22, 240, 30), "Coins  " + gs.coins.ToString("N0"), big);
+            var p = Player.I;
+            // coins
+            var coinR = new Rect(20, 18, 200, 54);
+            GUI.Box(coinR, GUIContent.none, Ui.Get("hud"));
+            Ui.Dot(new Vector2(coinR.x + 30, coinR.y + 25), 15, Shapes.Hex("#F2C14E"), Shapes.Hex("#A8741A"));
+            GUI.Label(new Rect(coinR.x + 56, coinR.y + 6, 140, 38), gs.coins.ToString("N0"), Ui.Get("coins"));
+            // rank
             int rk = gs.Rank;
             bool more = rk + 1 < GameState.RankRep.Length;
-            GUI.Label(new Rect(30, 54, 240, 22), GameState.RankName[rk] + (more ? "  ·  " + gs.rep + " / " + GameState.RankRep[rk + 1] + " rep" : "  ·  " + gs.rep + " rep"), small);
             float k = more ? (gs.rep - GameState.RankRep[rk]) / (float)(GameState.RankRep[rk + 1] - GameState.RankRep[rk]) : 1f;
-            Bar(new Rect(30, 80, 230, 8), k, texGreen);
+            var rankR = new Rect(20, 80, 260, 66);
+            GUI.Box(rankR, GUIContent.none, Ui.Get("hud"));
+            GUI.Label(new Rect(rankR.x + 14, rankR.y + 8, 140, 24), GameState.RankName[rk], Ui.Get("h3"));
+            var rs = new GUIStyle(Ui.Get("tiny")) { alignment = TextAnchor.MiddleRight, wordWrap = false };
+            GUI.Label(new Rect(rankR.x + 120, rankR.y + 10, 126, 20), more ? gs.rep + " / " + GameState.RankRep[rk + 1] + " rep" : gs.rep + " rep", rs);
+            Ui.Bar(new Rect(rankR.x + 14, rankR.y + 38, rankR.width - 28, 12), k, Ui.Leaf);
 
-            // clock and order
-            int mins = Mathf.FloorToInt(gs.clockMinutes) % (24 * 60);
-            int hh = mins / 60, mm = mins % 60;
-            string clock = "Autumn · Day 1 · " + ((hh + 11) % 12 + 1) + ":" + mm.ToString("00") + (hh < 12 ? " AM" : " PM");
-            if (DayNight.I != null) clock = DayNight.I.Clock;
-            GUI.Box(new Rect(W - 286, 16, 270, 34), clock, tipS);
+            // clock
+            string clock = DayNight.I != null ? DayNight.I.Clock : "";
+            var cc = new GUIContent(clock); var csz = Ui.Get("pillDark").CalcSize(cc);
+            GUI.Box(new Rect(W - 20 - csz.x, 18, csz.x, 36), cc, Ui.Get("pillDark"));
+
+            // pinned order note
+            var o = gs.Current;
+            var nr = new Rect(W - 300, 68, 280, 128);
+            var m0 = GUI.matrix; GUIUtility.RotateAroundPivot(1.2f, nr.center);
+            GUI.Box(nr, GUIContent.none, Ui.Get("note"));
+            Ui.Dot(new Vector2(nr.center.x, nr.y + 4), 9, Shapes.Hex("#C0392B"), Shapes.Hex("#7A1F15"));
+            if (o != null)
+            {
+                GUI.Label(new Rect(nr.x + 16, nr.y + 16, nr.width - 32, 18), o.who, Ui.Get("label"));
+                GUI.Label(new Rect(nr.x + 16, nr.y + 34, nr.width - 32, 48), o.title, Ui.Get("h3"));
+                Ui.Pips(new Rect(nr.x + 16, nr.y + 82, nr.width - 32, 12), gs.orderCount, o.need, Ui.Leaf);
+                GUI.Label(new Rect(nr.x + 16, nr.y + 98, nr.width - 32, 22), gs.orderCount + " of " + o.need + " · " + o.desc, Ui.Get("tiny"));
+            }
+            else
+            {
+                GUI.Label(new Rect(nr.x + 16, nr.y + 16, nr.width - 32, 18), "ALL DEMO ORDERS DONE", Ui.Get("label"));
+                GUI.Label(new Rect(nr.x + 16, nr.y + 36, nr.width - 32, 80), "Thanks for playing! Keep chopping, crafting and filling commissions.", Ui.Get("small"));
+            }
+            GUI.matrix = m0;
+
+            // commissions note
+            var cr = new Rect(W - 300, 210, 280, 30 + gs.commissions.Count * 24 + 10);
+            GUI.Box(cr, GUIContent.none, Ui.Get("note"));
+            GUI.Label(new Rect(cr.x + 16, cr.y + 12, cr.width - 32, 18), "COMMISSIONS · crafted goods", Ui.Get("label"));
+            for (int i = 0; i < gs.commissions.Count; i++)
+            {
+                var c = gs.commissions[i];
+                GUI.Label(new Rect(cr.x + 16, cr.y + 32 + i * 24, cr.width - 90, 22), c.Text, Ui.Get("tiny"));
+                var gsS = new GUIStyle(Ui.Get("tiny")) { alignment = TextAnchor.MiddleRight }; gsS.normal.textColor = Ui.Gold; gsS.fontStyle = FontStyle.Bold;
+                GUI.Label(new Rect(cr.xMax - 86, cr.y + 32 + i * 24, 70, 22), "+" + c.coins, gsS);
+            }
+
+            // wind and market banner
             string banner = "";
             if (RoadEvents.I != null && RoadEvents.I.rushT > 0)
             {
                 int left = Mathf.CeilToInt(RoadEvents.I.rushT);
                 banner = "Market rush: " + Woods.Name(RoadEvents.I.rushKind).ToLowerInvariant() + " +" + Mathf.RoundToInt(RoadEvents.RushBonus * 100) + "% · " + left / 60 + ":" + (left % 60).ToString("00");
             }
-            var pl = Player.I;
-            if (Wind.I != null && pl != null && Terra.OnRidge(pl.transform.position))
+            if (Wind.I != null && p != null && Terra.OnRidge(p.transform.position))
             {
-                string w = Wind.I.Gusting ? "GUST from the " + Wind.I.DirName + "!" : Wind.I.warn > 0 ? "Wind rising from the " + Wind.I.DirName + "…" : "Wind: light";
-                if (Wind.Sheltered(pl.transform.position)) w += " (sheltered)";
-                banner = banner == "" ? w : w + "\n" + banner;
+                string wd = Wind.I.Gusting ? "Gust from the " + Wind.I.DirName + "!" : Wind.I.warn > 0 ? "Wind rising from the " + Wind.I.DirName + "..." : "Wind: light";
+                if (Wind.Sheltered(p.transform.position)) wd += " (sheltered)";
+                banner = banner == "" ? wd : wd + "   ·   " + banner;
             }
             if (banner != "")
             {
-                var bc = new GUIContent(banner); var bs = tipS.CalcSize(bc);
-                GUI.Box(new Rect(W / 2 - bs.x / 2, 16, bs.x, bs.y), bc, tipS);
+                var bc = new GUIContent(banner); var bs = Ui.Get("pillCream").CalcSize(bc);
+                GUI.Box(new Rect(W / 2 - bs.x / 2, 18, bs.x, 38), bc, Ui.Get("pillCream"));
             }
-            var o = gs.Current;
-            GUI.Box(new Rect(W - 296, 58, 280, 116), GUIContent.none, card);
-            GUILayout.BeginArea(new Rect(W - 282, 64, 252, 104));
-            if (o != null)
-            {
-                GUILayout.Label("<b>" + o.who + "</b>", small);
-                GUILayout.Label("<b>" + o.title + "</b>", body);
-                GUILayout.Label(gs.orderCount + " / " + o.need + " " + o.desc, small);
-                GUILayout.Space(2);
-                Bar(GUILayoutUtility.GetRect(240, 8), gs.orderCount / (float)o.need, texAmber);
-            }
-            else
-            {
-                GUILayout.Label("<b>ALL DEMO ORDERS DONE</b>", small);
-                GUILayout.Label("<b>Thanks for playing!</b>", body);
-                GUILayout.Label("The full game opens the ridge, the bog and beyond.", small);
-            }
-            GUILayout.EndArea();
 
-            // commission board summary
-            GUI.Box(new Rect(W - 296, 182, 280, 100), GUIContent.none, card);
-            GUILayout.BeginArea(new Rect(W - 282, 188, 252, 90));
-            GUILayout.Label("<b>COMMISSIONS</b>  (crafted goods)", small);
-            foreach (var c in gs.commissions) GUILayout.Label("• " + c.Text + "  <b>+" + c.coins + "</b>", small);
-            GUILayout.EndArea();
-
-            // crosshair
+            // crosshair: a small dot with a soft ring
             float cx = W / 2, cy = H / 2;
-            GUI.DrawTexture(new Rect(cx - 7, cy - 1.5f, 14, 3), texWhite);
-            GUI.DrawTexture(new Rect(cx - 1.5f, cy - 7, 3, 14), texWhite);
+            Ui.Dot(new Vector2(cx, cy - 1), 4, Ui.Cream, new Color(0.2f, 0.12f, 0.05f, 0.6f));
 
-            var p = Player.I;
             if (p != null && Playing)
             {
-                if (!string.IsNullOrEmpty(p.tip)) { var c = new GUIContent(p.tip); var sz = pill.CalcSize(c); GUI.Box(new Rect(cx - sz.x / 2, cy + 26, sz.x, sz.y), c, pill); }
-                if (!string.IsNullOrEmpty(p.info)) { var c = new GUIContent(p.info); var sz = tipS.CalcSize(c); GUI.Box(new Rect(cx - sz.x / 2, cy + 64, sz.x, sz.y), c, tipS); }
+                if (!string.IsNullOrEmpty(p.tip)) { var c = new GUIContent(p.tip); var sz = Ui.Get("pillDark").CalcSize(c); GUI.Box(new Rect(cx - sz.x / 2, cy + 28, sz.x, 34), c, Ui.Get("pillDark")); }
+                if (!string.IsNullOrEmpty(p.info)) { var c = new GUIContent(p.info); var sz = Ui.Get("pillCream").CalcSize(c); GUI.Box(new Rect(cx - sz.x / 2, cy + 70, sz.x, 36), c, Ui.Get("pillCream")); }
             }
 
             // toast
             if (gs.toastT > 0)
             {
                 var col = GUI.color; GUI.color = new Color(1, 1, 1, Mathf.Clamp01(gs.toastT * 3f));
-                var sh = new GUIStyle(toastS); sh.normal.textColor = new Color32(138, 75, 31, 255);
-                GUI.Label(new Rect(0, H * 0.2f + 2, W, 50), gs.toast, sh);
-                GUI.Label(new Rect(0, H * 0.2f, W, 50), gs.toast, toastS);
+                float rise = (1.8f - Mathf.Min(1.8f, gs.toastT)) * 6f;
+                Ui.ShadowLabel(new Rect(0, H * 0.2f - rise, W, 50), gs.toast, Ui.Get("toast"), new Color(0.45f, 0.24f, 0.08f, 0.9f));
                 GUI.color = col;
             }
 
-            // tools strip and key hints
-            string[,] slots =
+            // hotbar
+            var slots = new List<string[]>
             {
-                { "Axe", GameState.AxeNames[gs.axeTier] },
-                { "Strap", gs.strapTool ? "Owned" : "Not owned" },
-                { "Densifier", gs.densifier != null ? Machine.Tiers[gs.densifier.tier].mk : "None" },
-                { "Mill", gs.mill != null ? "Rattlebox" : "None" },
-                { "Seeds", p == null ? "" : Woods.Name((WoodKind)p.SeedSel) + " × " + gs.seeds[p.SeedSel] },
-                { "View", p == null ? "" : (p.FirstPerson ? "1st person" : "3rd person") + (p.Crouching ? " · crouch" : "") },
+                new[] { GameState.AxeNames[gs.axeTier], gs.axeTier == 0 ? "#B07A45" : gs.axeTier == 1 ? "#8C979B" : "#6E7B80" },
+                new[] { gs.strapTool ? "Strap" : "No strap", gs.strapTool ? "#D9772B" : "#D8C29B" },
+                new[] { p == null ? "Seeds" : Woods.Name((WoodKind)p.SeedSel).Split(' ')[0] + " × " + gs.seeds[p.SeedSel], "#5E9E45" },
             };
-            int n = slots.GetLength(0);
-            float sw = 112, gap = 8, total = n * sw + (n - 1) * gap, sx = W / 2 - total / 2;
-            for (int i = 0; i < n; i++)
-                GUI.Box(new Rect(sx + i * (sw + gap), H - 96, sw, 50), slots[i, 0] + "\n" + slots[i, 1], slot);
-            var keys = new GUIContent("Wheel zoom · Space jump · C crouch · E use · F pull cart · G strap · T tip load · Q plant · Z seed · H help");
-            var ks = tipS.CalcSize(keys);
-            GUI.Box(new Rect(W / 2 - ks.x / 2, H - 38, ks.x, ks.y), keys, tipS);
+            if (gs.Has("pike")) slots.Add(new[] { "Pike pole", "#5A3A24" });
+            if (gs.Has("lantern")) slots.Add(new[] { "Lantern", "#F2C14E" });
+            slots.Add(new[] { p == null ? "" : p.FirstPerson ? "1st person" : "3rd person", "#A8754A" });
+            float sw = 92, gap2 = 10, total = slots.Count * sw + (slots.Count - 1) * gap2, sx = W / 2 - total / 2, sy = H - 136;
+            for (int i = 0; i < slots.Count; i++)
+            {
+                var sr = new Rect(sx + i * (sw + gap2), sy, sw, 84);
+                GUI.Box(sr, GUIContent.none, Ui.Get("hud"));
+                Ui.Icon(new Rect(sr.center.x - 15, sr.y + 12, 30, 30), Shapes.Hex(slots[i][1]), i % 2 == 0 ? -8f : 6f);
+                var ls = new GUIStyle(Ui.Get("tiny")) { alignment = TextAnchor.MiddleCenter, wordWrap = false }; ls.normal.textColor = Ui.Ink; ls.fontStyle = FontStyle.Bold;
+                GUI.Label(new Rect(sr.x + 4, sr.y + 50, sr.width - 8, 20), slots[i][0], ls);
+            }
+
+            // key hints
+            string[,] keys = { { "E", "Use" }, { "F", "Pull cart" }, { "G", "Strap" }, { "T", "Tip load" }, { "Q", "Plant" }, { "Esc", "Pause" } };
+            float kwTotal = 0; for (int i = 0; i < keys.GetLength(0); i++) kwTotal += Ui.KeyWidth(keys[i, 0], keys[i, 1]);
+            float kx = W / 2 - kwTotal / 2;
+            for (int i = 0; i < keys.GetLength(0); i++) kx += Ui.Key(kx, H - 40, keys[i, 0], keys[i, 1]);
         }
     }
 }

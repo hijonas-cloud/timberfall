@@ -2,6 +2,8 @@
 
 A 10-minute tour of the demo.
 
+New in v0.9.0: look at the title menu, press Esc for the pause card, and press E at Fennick's to see the new shop. Screenshots of anything that looks off (text cut off, blurry corners, wrong colours) are very welcome.
+
 1. Press Play, click "Click to start". Scroll the mouse wheel in and out: all the way in is first person.
 2. Walk to the handcart beside you and press **F** to pull it. It already holds three pine logs.
 3. Follow the road east (signpost "TIMBER EXCHANGE >>"). Park next to the steel roller conveyor and press **T**. Watch the logs roll into the Tally Mill and the coins drop into the tray.
