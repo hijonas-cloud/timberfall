@@ -19,7 +19,12 @@ namespace Timberfall
 
         void Awake() { I = this; AudioListener.volume = Settings.Volume; }
 
-        public void OpenShop() { shop = true; scroll = Vector2.zero; pick = -1; Sfx.Play("coin", 0.5f); }
+        public void OpenShop()
+        {
+            // still carrying a machine you haven't placed? put it back on the shelf first, so its coins aren't lost
+            if (Player.I != null && Player.I.placing) Player.I.CancelPlacing();
+            shop = true; scroll = Vector2.zero; pick = -1; Sfx.Play("coin", 0.5f);
+        }
         void CloseShop() { shop = false; }
 
         void Update()

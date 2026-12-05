@@ -2,6 +2,8 @@
 
 A 10-minute tour of the demo.
 
+New in v0.16.3: bug fixes. Try driving to either end of the main road: a rockslide closes it now.
+
 New in v0.16.2: put a log through the densifier. It comes out with the bark off, in its own wood colour.
 
 New in v0.16.1: the crash when a felled tree hit the ground is fixed. Chop a few trees and let them land.

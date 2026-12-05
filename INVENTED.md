@@ -23,7 +23,7 @@ You asked me to add ideas of my own and to make sure you can go back on any of t
 | v0.14.0 | Five rare "oddity" trees and the Woodbook (J) | Rare trees and the Woodbook | `6ddfbef` |
 | v0.15.0 | Biscuit the dog | Biscuit the dog | `c41b3c8` |
 | v0.16.0 | Delivery jobs, Plume's cottage, Bram's woodshed, Wick's lamp shed, two new neighbours | Delivery jobs | `e2c44a5` |
-| v0.16.2 | Growth rings on every cut end, dense wood a shade deeper per densifier tier | none, ask me | v0.16.2 |
+| v0.16.2 | Growth rings on every cut end, dense wood a shade deeper per densifier tier | none, ask me | `3c5d1ea` |
 
 ## Details
 

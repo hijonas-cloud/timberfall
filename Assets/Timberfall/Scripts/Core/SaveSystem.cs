@@ -57,7 +57,11 @@ namespace Timberfall
                 seeds = new List<int>(gs.seeds),
                 commissions = new List<Commission>(gs.commissions),
             };
-            if (Player.I != null) { d.playerPos = Player.I.transform.position; d.playerYaw = Player.I.Yaw; }
+            if (Player.I != null)
+            {
+                d.playerPos = Player.I.transform.position; d.playerYaw = Player.I.Yaw;
+                d.coins += Player.I.PlacePrice;   // a machine bought but not placed yet goes back to the shop
+            }
             foreach (var m in new[] { gs.densifier, gs.mill, gs.workbench })
                 if (m != null) d.machines.Add(new MachineData { netId = NetId.Of(m), kind = (int)m.kind, tier = m.tier, recipe = m.recipe, loadKind = (int)m.loadKind, loadBonus = m.loadBonus, loaded = new List<float>(m.loaded), pos = m.transform.position, yaw = m.transform.eulerAngles.y });
             foreach (var w in gs.windbreaks)
@@ -71,17 +75,14 @@ namespace Timberfall
             foreach (var p in gs.pieces)
             {
                 if (p == null || p.busy) continue;
-                var pd = new PieceData { netId = NetId.Of(p), plank = p.plank, good = p.good, recipe = p.recipe, kind = (int)p.plankKind, plankValue = p.plankValue, plankBonus = p.plankBonus, pos = p.transform.position, rot = p.transform.rotation, scale = p.transform.lossyScale.x };
-                if (!p.plank && !p.good)
-                {
-                    var segs = new List<WoodSegment>(p.GetComponentsInChildren<WoodSegment>());
-                    foreach (var s in segs)
-                    {
-                        var parentSeg = s.transform.parent != null ? s.transform.parent.GetComponent<WoodSegment>() : null;
-                        pd.segs.Add(new SegData { parent = parentSeg != null ? segs.IndexOf(parentSeg) : -1, L = s.L, W = s.W, bonus = s.bonus, kind = (int)s.kind, odd = s.odd, branch = s.branch, lp = s.transform.localPosition, lr = s.transform.localRotation });
-                    }
-                }
-                d.pieces.Add(pd);
+                d.pieces.Add(Pack(p, p.transform.position, p.transform.rotation));
+            }
+            // wood still inside a machine is saved as if it had just come out of the chute, unprocessed
+            foreach (var m in new[] { gs.densifier, gs.mill })
+            {
+                if (m == null) continue;
+                int n = 0;
+                foreach (var p in m.Waiting) d.pieces.Add(Pack(p, m.OutPoint + Vector3.up * (0.4f + 0.9f * n++), m.transform.rotation));
             }
             foreach (var t in UnityEngine.Object.FindObjectsByType<TreeRoot>(FindObjectsSortMode.None))
             {
@@ -89,6 +90,22 @@ namespace Timberfall
                 else if (t.felled || !t.Grown) d.stumps.Add(t.transform.position);
             }
             return d;
+        }
+
+        static PieceData Pack(WoodPiece p, Vector3 pos, Quaternion rot)
+        {
+            var pd = new PieceData { netId = NetId.Of(p), plank = p.plank, good = p.good, recipe = p.recipe, kind = (int)p.plankKind, plankValue = p.plankValue, plankBonus = p.plankBonus, pos = pos, rot = rot, scale = p.transform.lossyScale.x };
+            if (!p.plank && !p.good)
+            {
+                // includeInactive: a log waiting inside a machine is switched off
+                var segs = new List<WoodSegment>(p.GetComponentsInChildren<WoodSegment>(true));
+                foreach (var s in segs)
+                {
+                    var parentSeg = s.transform.parent != null ? s.transform.parent.GetComponent<WoodSegment>() : null;
+                    pd.segs.Add(new SegData { parent = parentSeg != null ? segs.IndexOf(parentSeg) : -1, L = s.L, W = s.W, bonus = s.bonus, kind = (int)s.kind, odd = s.odd, branch = s.branch, lp = s.transform.localPosition, lr = s.transform.localRotation });
+                }
+            }
+            return pd;
         }
 
         public static void Save()

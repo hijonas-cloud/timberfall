@@ -157,7 +157,9 @@ namespace Timberfall
         {
             if (!strapped)
             {
-                foreach (var p in Cargo()) { p.StrapTo(this); straps.Add(p); }
+                var load = Cargo();
+                if (load.Count == 0) { GameState.I.Toast("Nothing to strap down yet"); return; }
+                foreach (var p in load) { p.StrapTo(this); straps.Add(p); }
                 strapped = true;
                 GameState.I.Toast("Load strapped");
             }
@@ -166,7 +168,7 @@ namespace Timberfall
                 ReleaseStraps();
                 GameState.I.Toast("Straps off");
             }
-            strapVis.SetActive(strapped);
+            if (strapVis != null) strapVis.SetActive(strapped);
         }
 
         void ReleaseStraps()
@@ -174,7 +176,7 @@ namespace Timberfall
             foreach (var p in straps) if (p != null) p.Unstrap();
             straps.Clear();
             strapped = false;
-            strapVis.SetActive(false);
+            if (strapVis != null) strapVis.SetActive(false);
         }
 
         public void Tip(Vector3 beltStart, Vector3 beltDir)
@@ -221,7 +223,7 @@ namespace Timberfall
                 float want = dist > 3.5f ? Mathf.Min(14f, (dist - 3.5f) * 10f) : 0f;
                 local.x = Mathf.Lerp(local.x, want * Mathf.Max(0, Vector3.Dot(fwd, to.normalized)), 0.5f);
                 if (dist > 0.6f) av.y = Vector3.SignedAngle(fwd, to, Vector3.up) * Mathf.Deg2Rad * 3f;
-                if (dist > 12f) { towedBy = null; if (gs != null) gs.Toast("The trailer came unhitched!"); }
+                if (dist > 12f) { Unhitch(); if (gs != null) gs.Toast("The trailer came unhitched!"); }
             }
             else if (puller != null)
             {
@@ -271,6 +273,13 @@ namespace Timberfall
             transform.SetPositionAndRotation(pos + Vector3.up * 0.2f, rot);
             rb.position = transform.position; rb.rotation = rot;
             Compat.SetVel(rb, Vector3.zero); rb.angularVelocity = Vector3.zero;
+        }
+
+        public void Unhitch()
+        {
+            var was = towedBy;
+            towedBy = null;
+            if (was != null) foreach (var a in Colliders) foreach (var b in was.Colliders) if (a != null && b != null) Physics.IgnoreCollision(a, b, false);
         }
 
         public void Hitch(Vehicle wagon)

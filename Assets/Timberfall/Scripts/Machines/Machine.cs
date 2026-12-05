@@ -52,6 +52,9 @@ namespace Timberfall
         TextMesh benchText;
 
         public bool Busy { get { return jobs.Count > 0 || craftT >= 0; } }
+        // wood dropped in but not finished yet (saved as if it had just come out of the chute)
+        public List<WoodPiece> Waiting { get { var l = new List<WoodPiece>(); foreach (var j in jobs) if (j.p != null) l.Add(j.p); return l; } }
+        public Vector3 OutPoint { get { return transform.TransformPoint(0, 1f, -2f); } }
         public string Title { get { return NameFor(kind, tier); } }
         public static string NameFor(Kind k, int tier)
         {

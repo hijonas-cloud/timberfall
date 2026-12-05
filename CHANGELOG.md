@@ -1,5 +1,16 @@
 # Changelog
 
+## v0.16.3 — bug hunt (2026-12-05)
+
+- **Fixed: coins lost when you opened the shop while carrying a machine you hadn't placed yet.** Opening the shop now puts the unplaced machine back and refunds it first.
+- **Fixed: quitting while placing a machine lost its price.** The save now refunds a machine that was bought but not placed.
+- **Fixed: wood inside the densifier or the mill vanished if you saved or quit while it was working.** It's now saved and comes back beside the machine's chute, unprocessed.
+- **Fixed: both ends of the main road ran straight off the edge of the world.** A rockslide now closes the road at the far end of the ridge and east of the Timber Exchange, and invisible walls stop you (and your logs) at the very edge of the valley.
+- Fixed: the log trailer couldn't be bought if the Bramble flatbed was your only vehicle that can tow it.
+- Fixed: when the trailer came unhitched on its own, it couldn't bump into the vehicle that had been towing it.
+- Fixed: the hickory handle didn't show on your axe until you also bought a new axe head.
+- Fixed: strapping an empty cart said "Load strapped". Now it says there's nothing to strap.
+
 ## v0.16.2 — bare wood from the densifier (2026-12-05)
 
 - Logs that come out of the densifier now have their bark stripped and show the tree's own wood: rosy applewood, honey pine, creamy windbirch and glowing teal willow, with grain running along the log. Before, every dense log turned the same dark brown.

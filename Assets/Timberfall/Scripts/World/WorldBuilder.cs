@@ -63,6 +63,51 @@ namespace Timberfall
 
             // Biscuit, asleep on a blanket just outside the plot gate
             Dog.Create(Terra.At(Terra.PX + 3.5f, Terra.PZ + Terra.PD + 2.5f));
+
+            Edges(root);
+        }
+
+        // The edge of the world. Both ends of the main road used to run straight off the map, and you could
+        // walk up the valley walls and fall off the edge. Now a rockslide closes each end of the road and
+        // invisible walls stand at the very edge. Uses no random numbers.
+        static void Edges(Transform root)
+        {
+            var e = new GameObject("World edge").transform; e.SetParent(root, false);
+            float h = Terra.Size / 2f;
+            EdgeWall(e, new Vector3(-h - 1f, 50f, 0), new Vector3(2f, 200f, Terra.Size + 4f));
+            EdgeWall(e, new Vector3(h + 1f, 50f, 0), new Vector3(2f, 200f, Terra.Size + 4f));
+            EdgeWall(e, new Vector3(0, 50f, -h - 1f), new Vector3(Terra.Size + 4f, 200f, 2f));
+            EdgeWall(e, new Vector3(0, 50f, h + 1f), new Vector3(Terra.Size + 4f, 200f, 2f));
+            Rockslide(e, -116.5f, "ROAD CLOSED\nrockslide · turn back");
+            Rockslide(e, 97f, "ROAD CLOSED\nrockslide · turn back");
+        }
+
+        static void EdgeWall(Transform parent, Vector3 centre, Vector3 size)
+        {
+            var w = new GameObject("Edge wall"); w.transform.SetParent(parent, false);
+            w.transform.position = centre;
+            var c = w.AddComponent<BoxCollider>(); c.size = size;
+        }
+
+        static float Hash(float a, float b) { float v = Mathf.Sin(a * 127.1f + b * 311.7f) * 43758.5453f; return v - Mathf.Floor(v); }
+
+        static void Rockslide(Transform parent, float x, string sign)
+        {
+            var r = new GameObject("Rockslide").transform; r.SetParent(parent, false);
+            float rz = Terra.RZ(x);
+            var greys = new[] { Shapes.Mat("#8C8F93"), Shapes.Mat("#73777C"), Shapes.Mat("#A3A096") };
+            int k = 0;
+            for (int row = 0; row < 3; row++)
+                for (float z = -7f; z <= 7f; z += 1.75f, k++)
+                {
+                    float s = 1.4f + 1.6f * Hash(x + row, z), ox = (row - 1) * 1.6f + (Hash(z, x) - 0.5f) * 0.8f;
+                    var at = Terra.At(x + ox, rz + z + (Hash(row, z) - 0.5f) * 0.6f);
+                    float lift = row == 1 ? 0.75f : 0.35f;
+                    Shapes.Box(r, new Vector3(s, s * 0.8f, s * 1.1f), greys[k % 3], at + Vector3.up * s * lift,
+                        new Vector3(Hash(k, 1) * 40f - 20f, Hash(k, 2) * 90f, Hash(k, 3) * 40f - 20f), true);
+                }
+            float sx = x + (x < 0 ? 4.5f : -4.5f);
+            Shapes.Post(r, sign, Terra.At(sx, rz - 3.6f), 90f, 3f);
         }
 
         static void Lighting(Transform root)

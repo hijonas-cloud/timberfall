@@ -8,7 +8,7 @@ namespace Timberfall
     public class GameState : MonoBehaviour
     {
         public static GameState I;
-        public const string Version = "0.16.2";
+        public const string Version = "0.16.3";
 
         public int coins = 200, rep, orderIndex, orderCount, axeTier;
         public bool strapTool;
@@ -257,7 +257,7 @@ namespace Timberfall
             if (it.id == "lantern" && Has("lantern")) return "Owned";
             if (it.id == "pouch" || it.id == "cap" || it.id == "bucksaw" || it.id == "pike" || it.id == "flannel" || it.id == "charm" || it.id == "hickory")
                 if (Has(it.id)) return "Owned";
-            if (it.id == "trailer" && wagon == null && tractor == null && !Has("clementine") && Rank >= it.rank) return "Needs something to tow it";
+            if (it.id == "trailer" && wagon == null && tractor == null && flatbed == null && !Has("clementine") && Rank >= it.rank) return "Needs something to tow it";
             if (it.tier >= 0 && densifier != null && densifier.tier >= it.tier) return "Owned";
             if (Rank < it.rank) return it.rank < RankName.Length ? "Needs " + RankName[it.rank] : "Later areas";
             if (coins < it.price) return "Save up";
@@ -294,7 +294,7 @@ namespace Timberfall
                     break;
                 case "trailer":
                 {
-                    var tow = wagon != null ? wagon : tractor != null ? tractor : truck;
+                    var tow = wagon != null ? wagon : tractor != null ? tractor : flatbed != null ? flatbed : truck;
                     trailer = Vehicle.Create(false, tow.transform.TransformPoint(-tow.hx - 3.7f, 0.3f, 0), tow.transform.eulerAngles.y, true);
                     trailer.Hitch(tow);
                     Toast("Log trailer hitched to your " + tow.Title);

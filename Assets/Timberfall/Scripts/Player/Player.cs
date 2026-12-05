@@ -22,6 +22,7 @@ namespace Timberfall
         // machine placement
         public bool placing;
         Machine.Kind placeKind; int placeTier, placePrice; float placeYaw;
+        public int PlacePrice { get { return placing ? placePrice : 0; } }
         GameObject ghost; Vector3 ghostPos; bool ghostOK;
 
         // zip-line ride
@@ -36,7 +37,7 @@ namespace Timberfall
         public int tool;
         public float toolPopT;   // how long the hotbar keeps showing the tool's name after you switch
         readonly Transform[] tpTool = new Transform[ToolCount], fpTool = new Transform[ToolCount];
-        int builtAxeTier = -1;
+        int builtAxeTier = -1; bool builtHickory;
         static readonly Btn[] ToolKeys = { Btn.N1, Btn.N2, Btn.N3, Btn.N4, Btn.N5, Btn.N6 };
 
         public bool ToolOwned(int i)
@@ -157,6 +158,7 @@ namespace Timberfall
         void BuildTools()
         {
             builtAxeTier = gs != null ? gs.axeTier : 0;
+            builtHickory = gs != null && gs.Has("hickory");
             var tpRot = Quaternion.AngleAxis(180f, new Vector3(0, 1, 1).normalized);   // +Y forward, +Z up, in the arm's frame
             for (int i = 0; i < ToolCount; i++)
             {
@@ -564,7 +566,7 @@ namespace Timberfall
             var tr = gs.trailer;
             if (tr != null && FlatDist(tr.transform.position, transform.position) < 4.5f)
             {
-                if (tr.towedBy != null) { var was = tr.towedBy; tr.Hitch(null); foreach (var a in tr.Colliders) foreach (var b in was.Colliders) Physics.IgnoreCollision(a, b, false); gs.Toast("Trailer unhitched. F again to hitch or pull it"); return; }
+                if (tr.towedBy != null) { tr.Unhitch(); gs.Toast("Trailer unhitched. F again to hitch or pull it"); return; }
                 foreach (var tow in new[] { gs.wagon, gs.truck, gs.tractor, gs.flatbed })
                 {
                     if (tow == null || (tow.engine != null && !tow.engine.working)) continue;
@@ -890,7 +892,7 @@ namespace Timberfall
                 shakeAmt = Mathf.MoveTowards(shakeAmt, 0f, Time.unscaledDeltaTime * 1.8f);
             }
 
-            if (gs != null && (gs.axeTier != builtAxeTier)) BuildTools();
+            if (gs != null && (gs.axeTier != builtAxeTier || gs.Has("hickory") != builtHickory)) BuildTools();
             for (int i = 0; i < ToolCount; i++)
             {
                 bool on = i == tool && zip == null;
