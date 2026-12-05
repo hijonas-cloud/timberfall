@@ -17,6 +17,7 @@ namespace Timberfall
         public static readonly Info[] All =
         {
             new Info("map", "Valley map", "Press M for a hand-drawn map: you, your vehicles, every tree, and the places you've found so far.", "v0.12"),
+            new Info("juice", "Timber! effects", "Trees creak when they're nearly through, lean, then crash down with dust, falling leaves and a little screen shake. Each axe hit kicks a bit.", "v0.13"),
         };
 
         static readonly Dictionary<string, bool> cache = new Dictionary<string, bool>();

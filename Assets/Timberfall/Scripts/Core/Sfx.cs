@@ -32,6 +32,9 @@ namespace Timberfall
             Store("engine", EngineLoop());
             Store("crank", Crank());
             Store("horn", Horn());
+            Store("creak", Creak());
+            Store("crack", Crack());
+            Store("crash", Crash());
             birds = Source(true); birds.clip = Birds(); birds.volume = 0; birds.Play();
             wind = Source(true); wind.clip = WindLoop(); wind.volume = 0; wind.Play();
         }
@@ -139,6 +142,82 @@ namespace Timberfall
         }
 
         // A friendly two-note "meep meep".
+        // A trunk groaning as it's nearly cut through: a low, wobbling, scratchy note with a few dry pops.
+        static float[] Creak()
+        {
+            int n = Mathf.RoundToInt(0.9f * Rate);
+            var data = new float[n];
+            var rng = new System.Random(11);
+            float phase = 0f, y = 0f, lp = 0f, peak = 0f;
+            for (int i = 0; i < n; i++)
+            {
+                float t = (float)i / Rate, k = t / 0.9f;
+                float f = 92f + 30f * Mathf.Sin(2 * Mathf.PI * 2.6f * t) + 12f * Mathf.Sin(2 * Mathf.PI * 7.1f * t) - 18f * k;
+                phase += 2 * Mathf.PI * f / Rate;
+                // a scratchy, buzzing tone: a sawtooth roughened with noise
+                float saw = (phase / (2 * Mathf.PI)) % 1f * 2f - 1f;
+                y += ((float)rng.NextDouble() * 2f - 1f - y) * 0.35f;
+                float s = saw * (0.7f + 0.3f * y);
+                lp += (s - lp) * 0.18f;
+                float env = Mathf.Clamp01(t / 0.08f) * Mathf.Pow(1f - k, 0.7f) * (0.75f + 0.25f * Mathf.Sin(2 * Mathf.PI * 11f * t));
+                float v = lp * env;
+                // a few dry pops
+                if (rng.NextDouble() < 0.0009) v += ((float)rng.NextDouble() - 0.5f) * 1.6f * env;
+                data[i] = v;
+                peak = Mathf.Max(peak, Mathf.Abs(v));
+            }
+            for (int i = 0; i < n; i++) data[i] *= 0.4f / peak;
+            return data;
+        }
+
+        // The last fibres snapping: a sharp crack and a splintery tail.
+        static float[] Crack()
+        {
+            int n = Mathf.RoundToInt(0.45f * Rate);
+            var data = new float[n];
+            var rng = new System.Random(12);
+            float y = 0f, peak = 0f;
+            for (int i = 0; i < n; i++)
+            {
+                float t = (float)i / Rate;
+                float w = (float)rng.NextDouble() * 2f - 1f;
+                y += (w - y) * 0.6f;
+                float env = t < 0.004f ? t / 0.004f : Mathf.Exp(-(t - 0.004f) * 14f);
+                float splinter = rng.NextDouble() < 0.004 * Mathf.Exp(-t * 6f) ? (float)rng.NextDouble() * 2f - 1f : 0f;
+                float v = y * env + splinter * 0.8f + Mathf.Sin(2 * Mathf.PI * 140f * t) * Mathf.Exp(-t * 30f) * 0.6f;
+                data[i] = v;
+                peak = Mathf.Max(peak, Mathf.Abs(v));
+            }
+            for (int i = 0; i < n; i++) data[i] *= 0.55f / peak;
+            return data;
+        }
+
+        // A tree hitting the ground: a deep thump, a woody crunch, and the leaves rushing after it.
+        static float[] Crash()
+        {
+            int n = Mathf.RoundToInt(1.4f * Rate);
+            var data = new float[n];
+            var rng = new System.Random(13);
+            float low = 0f, mid = 0f, hiPrev = 0f, hi = 0f, peak = 0f;
+            for (int i = 0; i < n; i++)
+            {
+                float t = (float)i / Rate;
+                float w = (float)rng.NextDouble() * 2f - 1f;
+                low += (w - low) * 0.02f;
+                mid += (w - mid) * 0.15f;
+                hi = w - hiPrev; hiPrev = w;
+                float boom = Mathf.Sin(2 * Mathf.PI * (55f - 15f * Mathf.Min(1f, t * 3f)) * t) * Mathf.Exp(-t * 5f) * 1.2f;
+                float thump = low * 9f * Mathf.Exp(-t * 6f);
+                float crunch = mid * 1.4f * Mathf.Exp(-t * 9f) * (t < 0.005f ? t / 0.005f : 1f);
+                float rustle = hi * 0.35f * Mathf.Clamp01(t / 0.12f) * Mathf.Exp(-t * 2.6f);
+                float v = boom + thump + crunch + rustle;
+                data[i] = v;
+                peak = Mathf.Max(peak, Mathf.Abs(v));
+            }
+            for (int i = 0; i < n; i++) data[i] *= 0.7f / peak;
+            return data;
+        }
+
         static float[] Horn()
         {
             int n = Mathf.RoundToInt(0.42f * Rate);

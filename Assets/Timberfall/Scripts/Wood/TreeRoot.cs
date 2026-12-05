@@ -103,10 +103,23 @@ namespace Timberfall
 
         public void Shake() { shake = 0.3f; }
 
+        // Nearly cut through: the trunk groans and leans a few degrees away from the chopper.
+        Quaternion lean = Quaternion.identity;
+        public void Creak(Vector3 away)
+        {
+            var local = transform.InverseTransformDirection(away); local.y = 0;
+            if (local.sqrMagnitude < 0.01f) local = Vector3.right;
+            lean = Quaternion.AngleAxis(3f, Vector3.Cross(Vector3.up, local.normalized));
+            shake = 0.45f;
+            if (trunk != null) trunk.transform.localRotation = lean;
+        }
+
         public void Felled()
         {
             if (felled) return;
             felled = true;
+            lean = Quaternion.identity;
+            if (trunk != null) trunk.transform.localRotation = Quaternion.identity;
             var gs = GameState.I;
             if (gs != null)
             {
@@ -176,8 +189,8 @@ namespace Timberfall
             if (shake > 0 && trunk != null)
             {
                 shake -= Time.deltaTime;
-                trunk.transform.localRotation = Quaternion.Euler(0, 0, Mathf.Sin(shake * 60f) * shake * 3.5f);
-                if (shake <= 0) trunk.transform.localRotation = Quaternion.identity;
+                trunk.transform.localRotation = lean * Quaternion.Euler(0, 0, Mathf.Sin(shake * 60f) * shake * 3.5f);
+                if (shake <= 0) trunk.transform.localRotation = lean;
             }
         }
     }

@@ -8,7 +8,7 @@ namespace Timberfall
     public class GameState : MonoBehaviour
     {
         public static GameState I;
-        public const string Version = "0.12.0";
+        public const string Version = "0.13.0";
 
         public int coins = 200, rep, orderIndex, orderCount, axeTier;
         public bool strapTool;
@@ -31,6 +31,8 @@ namespace Timberfall
 
         public string toast = "";
         public float toastT;
+        public string shout = "";   // a big bouncy word in the middle of the screen, like "Timber!"
+        public float shoutT;
         int lastRank;
 
         public class Order
@@ -126,6 +128,7 @@ namespace Timberfall
         void Update()
         {
             if (toastT > 0) toastT -= Time.deltaTime;
+            if (shoutT > 0) shoutT -= Time.unscaledDeltaTime;
             if (Hud.Started)
             {
                 autosave -= Time.deltaTime;
@@ -145,6 +148,7 @@ namespace Timberfall
         void OnApplicationQuit() { if (Hud.Started) SaveSystem.Save(); }
 
         public void Toast(string s) { toast = s; toastT = 1.8f; }
+        public void Shout(string s) { shout = s; shoutT = 1.3f; }
 
         public int Sell(WoodPiece p)
         {

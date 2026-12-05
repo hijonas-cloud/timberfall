@@ -78,8 +78,20 @@ namespace Timberfall
                 c = new Cut { h = y, normal = n };
                 cuts.Add(c);
             }
+            float before = c.depth;
             c.depth += power * 0.13f / Mathf.Max(0.08f, W * 0.5f) / (kind == WoodKind.Birch ? 1.4f : 1f);
             DrawCut(c);
+            // nearly through a standing trunk: it groans and leans away from you
+            if (before < 0.6f && c.depth >= 0.6f && c.depth < 1f && Features.On("juice"))
+            {
+                var tree = GetComponentInParent<TreeRoot>();
+                if (tree != null && tree.trunk == this && !tree.felled)
+                {
+                    var away = transform.position - chopperPos; away.y = 0;
+                    tree.Creak(away);
+                    Sfx.Play("creak", 0.8f);
+                }
+            }
             if (c.depth >= 1f) Split(c, chopperPos);
         }
 
@@ -138,9 +150,22 @@ namespace Timberfall
                 var away = topGo.transform.position - chopperPos; away.y = 0;
                 if (away.sqrMagnitude < 0.01f) away = Vector3.right;
                 away.Normalize();
-                piece.rb.AddForceAtPosition(away * piece.rb.mass * 2.5f, topGo.transform.TransformPoint(0, top.L * 0.8f, 0), ForceMode.Impulse);
-                if (gs != null) gs.Toast("Timber!");
-                Sfx.Play("clunk");
+                if (Features.On("juice"))
+                {
+                    // a slower, heavier fall: a gentle shove, then Faller keeps leaning on it and makes a show of the landing
+                    piece.rb.AddForceAtPosition(away * piece.rb.mass * 1.2f, topGo.transform.TransformPoint(0, top.L * 0.8f, 0), ForceMode.Impulse);
+                    topGo.AddComponent<Faller>().Begin(away, kind, piece.rb, top.L);
+                    if (gs != null) gs.Shout("Timber!");
+                    Sfx.Play("crack", 0.9f);
+                    Player.HitStop(0.07f);
+                    Player.Shake(0.3f);
+                }
+                else
+                {
+                    piece.rb.AddForceAtPosition(away * piece.rb.mass * 2.5f, topGo.transform.TransformPoint(0, top.L * 0.8f, 0), ForceMode.Impulse);
+                    if (gs != null) gs.Toast("Timber!");
+                    Sfx.Play("clunk");
+                }
             }
             else if (gs != null) gs.Toast(branch ? "Crack!" : "Chop!");
         }

@@ -32,6 +32,20 @@ namespace Timberfall
             Add(at, Vector3.one * 0.5f, Shapes.Mat(hex), new Vector3(Random.Range(-0.2f, 0.2f), 1.2f, Random.Range(-0.2f, 0.2f)), 1.6f, 1, -999f);
         }
 
+        // Leaves that drift down, swaying and spinning, and settle on the ground.
+        public static void Leaves(Vector3 at, Material m, int n, float spread)
+        {
+            for (int i = 0; i < n; i++)
+                Add(at + new Vector3(Random.Range(-spread, spread), Random.Range(-0.6f, 0.6f), Random.Range(-spread, spread)), new Vector3(0.22f, 0.03f, 0.16f), m,
+                    new Vector3(Random.Range(-0.8f, 0.8f), Random.Range(0f, 1.2f), Random.Range(-0.8f, 0.8f)), Random.Range(2.4f, 3.6f), 3, -999f);
+        }
+
+        // A low, spreading cloud of dust, for a tree hitting the ground.
+        public static void Dust(Vector3 at, float size)
+        {
+            Add(at, Vector3.one * size, Shapes.Mat("#D8C6A0"), new Vector3(Random.Range(-1.4f, 1.4f), Random.Range(0.3f, 0.9f), Random.Range(-1.4f, 1.4f)), Random.Range(1.2f, 1.8f), 1, -999f);
+        }
+
         public static void Coin(Vector3 at, Vector3 v, float floorY)
         {
             Add(at, new Vector3(0.28f, 0.05f, 0.28f), Shapes.Mat("#F2C14E", 0.6f, 0.5f), v, 2.4f, 2, floorY);
@@ -44,7 +58,21 @@ namespace Timberfall
             {
                 var b = bits[i];
                 b.life -= dt;
-                if (b.kind == 1)
+                if (b.kind == 3)
+                {
+                    // a leaf: drifts down slowly, swaying and spinning, then rests on the ground and shrinks away
+                    if (b.floor < 0f)
+                    {
+                        b.v = Vector3.MoveTowards(b.v, new Vector3(0, -1.1f, 0), dt * 2.5f);
+                        var sway = new Vector3(Mathf.Sin(b.life * 3.1f + b.s0.x * 40f), 0, Mathf.Cos(b.life * 2.3f)) * 0.8f;
+                        b.t.position += (b.v + sway) * dt;
+                        b.t.Rotate(90f * dt, 160f * dt, 40f * dt);
+                        float gy = Terra.H(b.t.position.x, b.t.position.z) + 0.03f;
+                        if (b.t.position.y < gy) { var p = b.t.position; p.y = gy; b.t.position = p; b.floor = 1f; b.t.rotation = Quaternion.Euler(0, Random.Range(0f, 360f), 0); }
+                    }
+                    b.t.localScale = b.s0 * Mathf.Clamp01(b.life / 0.6f);
+                }
+                else if (b.kind == 1)
                 {
                     b.t.position += b.v * dt;
                     float k = 1f + (1f - b.life / b.max) * 1.5f;

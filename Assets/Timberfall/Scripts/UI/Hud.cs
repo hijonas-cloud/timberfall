@@ -404,6 +404,33 @@ namespace Timberfall
         }
 
         // ---------- HUD ----------
+        static GUIStyle shoutFill, shoutEdge;
+        void Shout(float W, float H, GameState gs)
+        {
+            if (shoutFill == null)
+            {
+                shoutFill = new GUIStyle(Ui.Get("title")) { alignment = TextAnchor.MiddleCenter, fontSize = 78 };
+                shoutFill.normal.textColor = Shapes.Hex("#FFE3A3");
+                shoutEdge = new GUIStyle(shoutFill); shoutEdge.normal.textColor = Shapes.Hex("#5A2E10");
+            }
+            float age = 1.3f - gs.shoutT;
+            float pop = age < 0.16f ? Mathf.Lerp(0.3f, 1.18f, age / 0.16f) : Mathf.Lerp(1.18f, 1f, Mathf.Clamp01((age - 0.16f) / 0.14f));
+            var col = GUI.color; GUI.color = new Color(1, 1, 1, Mathf.Clamp01(gs.shoutT * 2.5f));
+            var m0 = GUI.matrix;
+            var pivot = new Vector2(W / 2, H * 0.32f);
+            GUIUtility.ScaleAroundPivot(new Vector2(pop, pop), pivot);
+            GUIUtility.RotateAroundPivot(-5f + Mathf.Sin(age * 10f) * 3f * Mathf.Clamp01(1f - age * 1.5f), pivot);
+            var r = new Rect(pivot.x - 400, pivot.y - 60, 800, 120);
+            for (int i = 0; i < 8; i++)
+            {
+                float a = i * Mathf.PI / 4f;
+                GUI.Label(new Rect(r.x + Mathf.Cos(a) * 4f, r.y + Mathf.Sin(a) * 4f + 2f, r.width, r.height), gs.shout, shoutEdge);
+            }
+            GUI.Label(new Rect(r.x, r.y + 7f, r.width, r.height), gs.shout, shoutEdge);
+            GUI.Label(r, gs.shout, shoutFill);
+            GUI.matrix = m0; GUI.color = col;
+        }
+
         void DrawHud(float W, float H, GameState gs)
         {
             var p = Player.I;
@@ -497,6 +524,9 @@ namespace Timberfall
                 Ui.ShadowLabel(new Rect(0, H * 0.2f - rise, W, 50), gs.toast, Ui.Get("toast"), new Color(0.45f, 0.24f, 0.08f, 0.9f));
                 GUI.color = col;
             }
+
+            // shout: a big word that pops in, wobbles and fades ("Timber!")
+            if (gs.shoutT > 0 && !string.IsNullOrEmpty(gs.shout)) Shout(W, H, gs);
 
             // hotbar: the toolbelt, numbered 1 to 6; while driving a truck, its dashboard instead
             if (p != null && p.driving != null && p.driving.engine != null) Dashboard(W, H, p.driving.engine);

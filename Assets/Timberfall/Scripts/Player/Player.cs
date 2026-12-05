@@ -229,8 +229,15 @@ namespace Timberfall
         Vector3 Flat(Vector3 v) { v.y = 0; return v; }
         float FlatDist(Vector3 a, Vector3 b) { return Vector3.Distance(Flat(a), Flat(b)); }
 
+        // ---------- game feel: screen shake and a tiny hit-stop (the "Timber! effects" switch) ----------
+        float shakeAmt, hitStopT;
+        public static void Shake(float amount) { if (I != null && Features.On("juice")) I.shakeAmt = Mathf.Min(1f, Mathf.Max(I.shakeAmt, amount)); }
+        public static void HitStop(float secs) { if (I == null || !Features.On("juice")) return; I.hitStopT = secs; Time.timeScale = 0.05f; }
+        void OnDisable() { Time.timeScale = 1f; }
+
         void Update()
         {
+            if (hitStopT > 0) { hitStopT -= Time.unscaledDeltaTime; if (hitStopT <= 0) Time.timeScale = 1f; }
             if (gs == null) return;
             float dt = Time.deltaTime;
             if (!Hud.Playing)
@@ -431,7 +438,14 @@ namespace Timberfall
             seg.Hit(h.point, power, transform.position);
             FX.Chips(h.point, Woods.Ring(seg.kind, seg.bonus), 8, 5f);
             Sfx.Play(tool == TSaw ? "rasp" : "chop");
-            if (tree != null) tree.Shake();
+            if (tree != null)
+            {
+                tree.Shake();
+                // a few leaves shaken loose from the crown
+                if (Features.On("juice") && tree.trunk != null && !tree.felled)
+                    FX.Leaves(tree.trunk.transform.TransformPoint(0, tree.trunk.L, 0), Woods.Leaf(tree.kind, Random.Range(0, 5)), 3, 1.6f);
+            }
+            Shake(tool == TSaw ? 0.05f : 0.1f);
         }
 
         void TryGrab()
@@ -865,6 +879,13 @@ namespace Timberfall
                 camT.position = desired;
             }
             camT.rotation = rot;
+            if (shakeAmt > 0.002f)
+            {
+                float st = Time.unscaledTime * 38f;
+                camT.position += rot * new Vector3(Mathf.PerlinNoise(st, 0.3f) - 0.5f, Mathf.PerlinNoise(0.7f, st) - 0.5f, 0) * shakeAmt * 0.35f;
+                camT.rotation = rot * Quaternion.Euler((Mathf.PerlinNoise(st, 5.1f) - 0.5f) * shakeAmt * 5f, (Mathf.PerlinNoise(9.2f, st) - 0.5f) * shakeAmt * 3f, (Mathf.PerlinNoise(3.3f, st * 0.7f) - 0.5f) * shakeAmt * 4f);
+                shakeAmt = Mathf.MoveTowards(shakeAmt, 0f, Time.unscaledDeltaTime * 1.8f);
+            }
 
             if (gs != null && (gs.axeTier != builtAxeTier)) BuildTools();
             for (int i = 0; i < ToolCount; i++)

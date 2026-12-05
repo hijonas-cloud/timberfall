@@ -1,5 +1,14 @@
 # Changelog
 
+## v0.13.0 — Timber! (2026-12-05)
+
+- Chopping feels heavier. Each axe hit kicks the camera a little and shakes a few leaves out of the crown.
+- About 60% of the way through a standing trunk, the tree groans and leans a few degrees away from you.
+- The last blow cracks, the game holds still for a split second, and a big **Timber!** pops up on screen.
+- Trees now start to fall slowly and gather speed, then land with a deep crash, dust along the trunk, a shower of leaves and a screen shake that's stronger the closer you are.
+- Fixed (with the effects on): the "Picked up a seed" message was hidden by "Timber!" straight away. Now both show.
+- All of this is one switch: Esc > Extras > Timber! effects. Off brings back the old fall.
+
 ## v0.12.0 — valley map and the Extras switches (2026-12-05)
 
 - New file `INVENTED.md`: a list of every idea I added on my own (not just what you asked for), with the version, the files it touched, and how to switch it off or undo it.

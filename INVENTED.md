@@ -17,8 +17,9 @@ You asked me to add ideas of my own and to make sure you can go back on any of t
 | v0.11.0 | The Bramble flatbed truck (4800, Rank 2) | none, ask me | `9ef63ae` |
 | v0.11.0 | The mud tractor (2600, Rank 2) | none, ask me | `9ef63ae` |
 | v0.11.0 | Handbrake slide, truck dashboard, self-righting trucks | none, ask me | `9ef63ae` |
-| v0.12.0 | Extras tab with on/off switches | (it's the switches) | v0.12.0 |
-| v0.12.0 | Valley map on M, places you find | Valley map | v0.12.0 |
+| v0.12.0 | Extras tab with on/off switches | (it's the switches) | `a716876` |
+| v0.12.0 | Valley map on M, places you find | Valley map | `a716876` |
+| v0.13.0 | Timber! effects: creak, lean, crash, dust, leaves, shake | Timber! effects | v0.13.0 |
 
 ## Details
 
@@ -52,3 +53,15 @@ Press **M** for a hand-drawn map of Hollowmere Valley, drawn from the real terra
 
 - Switch: Extras > Valley map.
 - Files: `Scripts/UI/MapView.cs` (new), `Scripts/UI/Hud.cs`, `Scripts/UI/IconArt.cs` (arrow, cabin, shop, flag and handcart pictures), `Scripts/Core/Sfx.cs` (paper sound).
+
+### v0.13.0: Timber! effects
+
+Chopping is what you do most, so I made it feel better:
+
+- Every axe hit gives the camera a small kick, and shakes a few leaves loose from the crown.
+- When a standing trunk is about 60% cut through, it groans (a new creak sound) and leans a few degrees away from you, so you know it's about to go.
+- The last blow snaps with a crack, the game freezes for a split second (a "hit-stop"), and a big bouncy **Timber!** pops up in the middle of the screen. Before, "Timber!" was a toast that also hid the "Picked up a seed" message.
+- The tree starts to fall slowly and builds up speed instead of being flung, then lands with a deep crash, a line of dust along the trunk, a burst of leaves, and a screen shake that's stronger the closer you stand.
+
+- Switch: Extras > Timber! effects. Off brings back the old fall exactly.
+- Files: `Scripts/Wood/Faller.cs` (new: the fall and the landing), `Scripts/Wood/WoodSegment.cs` (creak and the cut-through), `Scripts/Wood/TreeRoot.cs` (lean), `Scripts/Player/Player.cs` (screen shake, hit-stop, leaves on each hit), `Scripts/Core/FX.cs` (falling leaves and dust), `Scripts/Core/Sfx.cs` (creak, crack and crash sounds), `Scripts/Core/GameState.cs` and `Scripts/UI/Hud.cs` (the big shout).

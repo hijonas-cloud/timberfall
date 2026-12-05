@@ -2,6 +2,8 @@
 
 A 10-minute tour of the demo.
 
+New in v0.13.0: chop a tree with the sound on. It creaks, leans, and crashes down.
+
 New in v0.12.0: press M for a map of the valley. My own additions now have on/off switches in Esc > Extras, and INVENTED.md lists them.
 
 New in v0.11.0: Clementine, an old orange pickup with a real engine, is broken down beside your plot. Fix her at Fennick's for 250 and drive with W, S, A, D and Space. From Rank 2 there's a flatbed truck and a mud tractor too. Screenshots of anything that looks off are very welcome.
@@ -64,5 +66,10 @@ New in v0.12.0:
 32. Press M. Find yourself (the orange arrow), Clementine, the cart, and the trees by colour. Press M again to close it.
 33. Walk or drive west to the Whistlecliff gate and watch for "Found Whistlecliff gate". Open the map: the "?" became a flag.
 34. Press Esc and open the Extras tab. Switch the map off, try M, then switch it back on.
+
+New in v0.13.0:
+
+35. Chop a big applewood tree with the sound up. Listen for the creak about halfway through, watch it lean, then stand back for the crash.
+36. Switch Esc > Extras > Timber! effects off and fell another, to compare.
 
 Things that are rough on purpose: carts wobble, loads spill, big logs swing on your grab. That's the lovable jank from the plan.
