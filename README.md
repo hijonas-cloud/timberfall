@@ -1,0 +1,48 @@
+# Timberfall (Unity 6)
+
+A cozy co-op lumber tycoon in Hollowmere valley. This project is the playable demo that grows into the full game.
+
+## Open it
+
+1. Install **Unity Hub** from https://unity.com/download, then in Hub go to **Installs > Install Editor** and pick the latest **Unity 6** version (6000.x LTS). Tick "Microsoft Visual Studio Community" if you don't have a code editor.
+2. In Hub, click **Add > Add project from disk** and pick this `TimberfallUnity` folder. If Hub asks which editor version to use, choose your Unity 6 install.
+3. The first open takes a few minutes while Unity imports. The `Timberfall Demo` scene is created and opened for you.
+4. Press **Play** (or use the menu **Timberfall > Play Demo**). Click "Click to start".
+
+If you ever open a different scene, use **Timberfall > Open Demo Scene** to get back.
+
+The project uses Unity's Built-in renderer, so it opens with no extra packages. It also works inside a **Universal 3D (URP)** project: copy `Assets/Timberfall` into it.
+
+## Controls
+
+| Action | Key |
+| --- | --- |
+| Look, walk, run | Mouse, W A S D, Shift |
+| Zoom first person to third person | Mouse wheel |
+| Jump, crouch | Space, C |
+| Chop where you aim | Left click |
+| Grab and carry wood | Click and hold (or hold right click), let go to drop |
+| Pull the handcart | F |
+| Drive the ox wagon, shop | E |
+| Strap the load | G (needs the strap tool) |
+| Tip the load onto the sell conveyor | T |
+| Turn a machine while placing | R |
+| Help / pause | H or Esc |
+| Demo shortcut: +1,000 coins | P |
+
+## How the code is laid out
+
+Everything is built from code at runtime (`WorldBuilder`), so there are no prefabs to break yet.
+
+| Folder | What's in it |
+| --- | --- |
+| `Scripts/Core` | `GameState` (coins, rep, orders, shop), `GameInput` (old and new Input System), `Shapes` (blocky meshes, materials, signs), `FX`, `Sfx` |
+| `Scripts/World` | `Terra` (valley shape, road, plot and yard pads), `WorldBuilder`, `Bootstrap` |
+| `Scripts/Wood` | `TreeRoot`, `WoodSegment` (aimed cuts, splitting), `WoodPiece` (loose physics wood, value) |
+| `Scripts/Player` | `Player`: camera zoom, jump, crouch, chop, grab, carts, placement |
+| `Scripts/Vehicles` | `Vehicle`: handcart and ox wagon, straps, tipping |
+| `Scripts/Machines` | `Conveyor`, `TallyMill` (sell machine), `Machine` (Densifier tiers, Rattlebox Mill) |
+| `Scripts/UI` | `Hud`: HUD, shop, help |
+| `Editor` | `TimberfallSetup`: creates the demo scene and the Timberfall menu |
+
+See `CHANGELOG.md` for what changed in each version and `TRY-THIS-FIRST.md` for a quick tour.

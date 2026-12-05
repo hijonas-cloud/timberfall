@@ -1,0 +1,265 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace Timberfall
+{
+    // Builds Mossbottom Meadow from code: ground, road, trees, your plot, Fennick & Bram's shop,
+    // the Timber Exchange (roller conveyor + Tally Mill), the Whistlecliff gate, the handcart and you.
+    public static class WorldBuilder
+    {
+        public static void Build(Transform root)
+        {
+            Random.InitState(20261205);
+            var sys = new GameObject("Systems");
+            sys.transform.SetParent(root, false);
+            var gs = sys.AddComponent<GameState>();
+            sys.AddComponent<FX>();
+            sys.AddComponent<Sfx>();
+            sys.AddComponent<Hud>();
+
+            Lighting(root);
+            Terra.Build(root);
+            Sky(root);
+            Plot(root);
+            Gate(root);
+            Shop(root, gs);
+            Yard(root, gs);
+            Trees(root);
+
+            Shapes.Post(root, "TIMBER EXCHANGE >>", Terra.At(-2, Terra.RZ(-2) - 3.8f), 0, 2.8f);
+            Shapes.Post(root, "<< YOUR PLOT", Terra.At(-14, Terra.RZ(-14) - 3.8f), 0, 2.4f);
+
+            // the handcart, with a starter load of three pine logs
+            var cart = Vehicle.Create(false, Terra.At(-2.5f, -9f) + Vector3.up * 0.2f, -30f);
+            gs.cart = cart;
+            for (int i = 0; i < 3; i++)
+            {
+                float z = i == 0 ? -0.42f : i == 1 ? 0.42f : 0f, y = i == 2 ? 0.7f : 0f;
+                var rot = cart.transform.rotation * Quaternion.Euler(0, 0, -90f);
+                var log = WoodSegment.Create(null, cart.transform.TransformPoint(-1.55f, 1.55f + y, z), rot, 3.1f, 0.7f, WoodKind.Pine, false, 0);
+                log.transform.SetParent(null, true);
+                log.gameObject.AddComponent<WoodPiece>().Init();
+            }
+
+            Player.Create(Terra.At(-6f, -13f) + Vector3.up * 0.3f, 15f);
+        }
+
+        static void Lighting(Transform root)
+        {
+            var sun = new GameObject("Sun").AddComponent<Light>();
+            sun.transform.SetParent(root, false);
+            sun.type = LightType.Directional;
+            sun.color = Shapes.Hex("#FFD39A");
+            sun.intensity = 1.15f;
+            sun.shadows = LightShadows.Soft;
+            sun.shadowStrength = 0.75f;
+            sun.transform.rotation = Quaternion.Euler(48f, -35f, 0);
+            RenderSettings.sun = sun;
+            RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Trilight;
+            RenderSettings.ambientSkyColor = Shapes.Hex("#FBE7B5") * 0.85f;
+            RenderSettings.ambientEquatorColor = Shapes.Hex("#E8D3A8") * 0.7f;
+            RenderSettings.ambientGroundColor = Shapes.Hex("#6E8F5E") * 0.6f;
+            RenderSettings.fog = true;
+            RenderSettings.fogMode = FogMode.Linear;
+            RenderSettings.fogColor = Shapes.Hex("#F4D6A6");
+            RenderSettings.fogStartDistance = 40f;
+            RenderSettings.fogEndDistance = 170f;
+            QualitySettings.shadowDistance = 90f;
+        }
+
+        static void Sky(Transform root)
+        {
+            var sky = new GameObject("Sky and hills").transform; sky.SetParent(root, false);
+            var cloud = Shapes.Mat("#FFF8EC");
+            for (int i = 0; i < 16; i++)
+            {
+                var c = new GameObject("Cloud").transform; c.SetParent(sky, false);
+                c.position = new Vector3(Random.Range(-120f, 120f), Random.Range(38f, 50f), Random.Range(-120f, 120f));
+                for (int k = 0; k < 3; k++)
+                    Shapes.Box(c, new Vector3(Random.Range(6f, 14f), 1.6f, Random.Range(5f, 9f)), cloud, new Vector3(Random.Range(-5f, 5f), 0, Random.Range(-3f, 3f)));
+            }
+            for (int i = 0; i < 26; i++)
+            {
+                float a = i / 26f * Mathf.PI * 2f, r = 128f + Random.Range(0f, 12f), s = Random.Range(22f, 34f);
+                var h = Shapes.Box(sky, Vector3.one * s, Shapes.Mat(i % 2 == 0 ? "#B7BFA0" : "#9FB088"), new Vector3(Mathf.Cos(a) * r, 2f, Mathf.Sin(a) * r));
+                h.transform.rotation = Quaternion.Euler(0, Random.Range(0f, 90f), 0) * Quaternion.Euler(45f, 0, 45f);
+            }
+        }
+
+        static void Plot(Transform root)
+        {
+            var plot = new GameObject("Your plot").transform; plot.SetParent(root, false);
+            plot.position = new Vector3(Terra.PX, Terra.PlotY, Terra.PZ);
+            var bark = Shapes.Mat("#7A4E2D");
+            float W = Terra.PW, D = Terra.PD;
+            for (float x = -W; x <= W + 0.01f; x += 1.5f)
+                foreach (var z in new[] { -D, D })
+                {
+                    if (z > 0 && Mathf.Abs(x) < 2.5f) continue;
+                    Shapes.Box(plot, new Vector3(0.16f, 0.9f, 0.16f), bark, new Vector3(x, 0.45f, z), Vector3.zero, true);
+                }
+            for (float z = -D; z <= D + 0.01f; z += 1.5f)
+                foreach (var x in new[] { -W, W })
+                    Shapes.Box(plot, new Vector3(0.16f, 0.9f, 0.16f), bark, new Vector3(x, 0.45f, z), Vector3.zero, true);
+            Shapes.Box(plot, new Vector3(W * 2, 0.1f, 0.08f), bark, new Vector3(0, 0.7f, -D));
+            Shapes.Box(plot, new Vector3(W - 2.5f, 0.1f, 0.08f), bark, new Vector3(-(W + 2.5f) / 2f, 0.7f, D));
+            Shapes.Box(plot, new Vector3(W - 2.5f, 0.1f, 0.08f), bark, new Vector3((W + 2.5f) / 2f, 0.7f, D));
+            foreach (var x in new[] { -W, W }) Shapes.Box(plot, new Vector3(0.08f, 0.1f, D * 2), bark, new Vector3(x, 0.7f, 0));
+            Shapes.Box(plot, new Vector3(0.16f, 1.6f, 0.16f), bark, new Vector3(-4f, 0.8f, D + 0.3f));
+            Shapes.Sign(plot, "YOUR PLOT\nplace machines here", new Vector3(-4f, 1.7f, D + 0.45f), 180f, 2.8f, 0.9f);
+        }
+
+        static void Gate(Transform root)
+        {
+            var g = new GameObject("Whistlecliff gate").transform; g.SetParent(root, false);
+            var bark = Shapes.Mat("#7A4E2D");
+            float gx = Terra.GATE, rz = Terra.RZ(gx);
+            for (float z = -95f; z <= 95f; z += 3f)
+            {
+                if (Mathf.Abs(z - rz) < 3.5f) continue;
+                Shapes.Box(g, new Vector3(0.25f, 1.4f, 0.25f), bark, Terra.At(gx, z) + Vector3.up * 0.7f);
+                Shapes.Box(g, new Vector3(0.1f, 0.12f, 3f), bark, Terra.At(gx, z + 1.5f) + Vector3.up * 1.1f);
+            }
+            var arm = new GameObject("Barrier").transform; arm.SetParent(g, false);
+            arm.position = Terra.At(gx, rz - 3.2f) + Vector3.up * 1.1f;
+            for (int k = 0; k < 6; k++)
+                Shapes.Box(arm, new Vector3(0.18f, 0.18f, 1f), Shapes.Mat(k % 2 == 0 ? "#C0392B" : "#FFF8EC"), new Vector3(0, 0, 0.5f + k));
+            arm.gameObject.AddComponent<GateArm>();
+            Shapes.Post(g, "WHISTLECLIFF RIDGE\nopens at Rank 1", Terra.At(gx + 2f, rz - 5f), 90f, 3.2f);
+        }
+
+        static Transform Fox(Transform parent, string shirt)
+        {
+            var f = new GameObject("Fennick").transform; f.SetParent(parent, false);
+            var fur = Shapes.Mat("#D9772B"); var cream = Shapes.Mat("#F6E7CF"); var s = Shapes.Mat(shirt); var dark = Shapes.Mat("#2A1F18");
+            Shapes.Box(f, new Vector3(0.8f, 0.9f, 0.55f), s, new Vector3(0, 1f, 0));
+            Shapes.Box(f, new Vector3(0.5f, 0.55f, 0.08f), cream, new Vector3(0, 0.98f, 0.29f));
+            Shapes.Box(f, new Vector3(0.7f, 0.6f, 0.6f), fur, new Vector3(0, 1.72f, 0));
+            Shapes.Box(f, new Vector3(0.3f, 0.22f, 0.3f), cream, new Vector3(0, 1.62f, 0.42f));
+            Shapes.Box(f, new Vector3(0.18f, 0.3f, 0.1f), Shapes.Mat("#B5503A"), new Vector3(-0.22f, 2.14f, 0));
+            Shapes.Box(f, new Vector3(0.18f, 0.3f, 0.1f), Shapes.Mat("#B5503A"), new Vector3(0.22f, 2.14f, 0));
+            Shapes.Box(f, new Vector3(0.08f, 0.08f, 0.04f), dark, new Vector3(-0.17f, 1.8f, 0.31f));
+            Shapes.Box(f, new Vector3(0.08f, 0.08f, 0.04f), dark, new Vector3(0.17f, 1.8f, 0.31f));
+            Shapes.Box(f, new Vector3(0.24f, 0.55f, 0.26f), Shapes.Mat("#5A3A24"), new Vector3(-0.2f, 0.28f, 0));
+            Shapes.Box(f, new Vector3(0.24f, 0.55f, 0.26f), Shapes.Mat("#5A3A24"), new Vector3(0.2f, 0.28f, 0));
+            Shapes.Box(f, new Vector3(0.3f, 0.3f, 0.9f), fur, new Vector3(0, 0.85f, -0.6f));
+            f.gameObject.AddComponent<Bobber>();
+            return f;
+        }
+
+        static Transform Beaver(Transform parent)
+        {
+            var b = new GameObject("Marrow").transform; b.SetParent(parent, false);
+            var brn = Shapes.Mat("#7A5232"); var bel = Shapes.Mat("#D8B58A");
+            Shapes.Box(b, new Vector3(0.9f, 1f, 0.7f), brn, new Vector3(0, 0.85f, 0));
+            Shapes.Box(b, new Vector3(0.6f, 0.6f, 0.1f), bel, new Vector3(0, 0.8f, 0.36f));
+            Shapes.Box(b, new Vector3(0.75f, 0.62f, 0.62f), brn, new Vector3(0, 1.65f, 0));
+            Shapes.Box(b, new Vector3(0.36f, 0.24f, 0.24f), bel, new Vector3(0, 1.55f, 0.38f));
+            Shapes.Box(b, new Vector3(0.16f, 0.14f, 0.06f), Shapes.Mat("#FFF8EC"), new Vector3(0, 1.4f, 0.5f));
+            Shapes.Box(b, new Vector3(0.16f, 0.16f, 0.1f), brn, new Vector3(-0.26f, 2.02f, 0));
+            Shapes.Box(b, new Vector3(0.16f, 0.16f, 0.1f), brn, new Vector3(0.26f, 2.02f, 0));
+            Shapes.Box(b, new Vector3(0.25f, 0.45f, 0.25f), brn, new Vector3(-0.22f, 0.22f, 0));
+            Shapes.Box(b, new Vector3(0.25f, 0.45f, 0.25f), brn, new Vector3(0.22f, 0.22f, 0));
+            Shapes.Box(b, new Vector3(0.5f, 0.1f, 1f), Shapes.Mat("#4A3426"), new Vector3(0, 0.25f, -0.75f));
+            b.gameObject.AddComponent<Bobber>();
+            return b;
+        }
+
+        static void Roof(Transform parent, float w, float d, float y, Material m)
+        {
+            float half = d / 2f, h = d * 0.32f, len = Mathf.Sqrt(half * half + h * h) + 0.25f, a = Mathf.Atan2(h, half) * Mathf.Rad2Deg;
+            Shapes.Box(parent, new Vector3(w + 0.5f, 0.22f, len), m, new Vector3(0, y + h / 2f, half / 2f), new Vector3(a, 0, 0), false);
+            Shapes.Box(parent, new Vector3(w + 0.5f, 0.22f, len), m, new Vector3(0, y + h / 2f, -half / 2f), new Vector3(-a, 0, 0), false);
+            Shapes.Box(parent, new Vector3(w - 0.1f, h * 0.9f, d * 0.5f), Shapes.Mat("#C99B62"), new Vector3(0, y + h * 0.45f, 0));
+        }
+
+        static void Shop(Transform root, GameState gs)
+        {
+            var s = new GameObject("Fennick & Bram's shop").transform; s.SetParent(root, false);
+            s.position = Terra.At(16f, -6f);
+            s.eulerAngles = new Vector3(0, 23f, 0);
+            Shapes.Box(s, new Vector3(6f, 3.4f, 4.5f), Shapes.Mat("#9C6B3E"), new Vector3(0, 1.7f, 0), Vector3.zero, true);
+            Roof(s, 6f, 4.5f, 3.4f, Shapes.Mat("#B5503A"));
+            Shapes.Box(s, new Vector3(1.4f, 2.2f, 0.1f), Shapes.Mat("#5A3A24"), new Vector3(1.6f, 1.1f, -2.28f));
+            Shapes.Box(s, new Vector3(2.4f, 1.1f, 0.9f), Shapes.Mat("#C99B62"), new Vector3(-1f, 0.55f, -3.6f), Vector3.zero, true);
+            Shapes.Sign(s, "FENNICK & BRAM\nTOOLS · MACHINES", new Vector3(0, 2.85f, -2.35f), 0, 4.4f, 1f);
+            Shapes.Box(s, new Vector3(0.35f, 0.4f, 0.35f), Shapes.Mat("#F7C66B"), new Vector3(-1.4f, 2.6f, -2.4f));
+            var saw = Shapes.Cyl(s, 1.1f, 0.08f, Shapes.Mat("#C9CDC8", 0.4f, 0.5f), new Vector3(3.4f, 1.4f, -1.2f), new Vector3(90, 0, 0));
+            saw.AddComponent<Spinner>().speed = new Vector3(0, 400f, 0);
+            var f = Fox(s, "#6A8F4E");
+            f.localPosition = new Vector3(-1f, 0, -2.9f);
+            f.localEulerAngles = new Vector3(0, 180f, 0);
+            gs.shopPoint = s.TransformPoint(-1f, 0, -4.7f);
+        }
+
+        static void Yard(Transform root, GameState gs)
+        {
+            var y = new GameObject("Timber Exchange").transform; y.SetParent(root, false);
+            y.position = Terra.At(Terra.YX, Terra.YZ);
+            y.eulerAngles = new Vector3(0, -Mathf.Atan(Terra.RoadSlope(Terra.YX)) * Mathf.Rad2Deg, 0);
+            const float CL = 10f, CW = 2.4f, CZ0 = 3.8f;
+            var belt = Conveyor.Build(y, new Vector3(0, 0, CZ0), CL, CW, 1.05f, 0.85f);
+            TallyMill.Build(y, new Vector3(0, 0, CZ0 + CL + 2.3f), belt, CW);
+            gs.dockPoint = belt.transform.position;
+            gs.beltDir = belt.Dir;
+
+            var office = new GameObject("Office").transform; office.SetParent(y, false);
+            office.localPosition = new Vector3(-8f, 0, 9f); office.localEulerAngles = new Vector3(0, 15f, 0);
+            Shapes.Box(office, new Vector3(6f, 3.2f, 4f), Shapes.Mat("#9C6B3E"), new Vector3(0, 1.6f, 0), Vector3.zero, true);
+            Roof(office, 6f, 4f, 3.2f, Shapes.Mat("#E0A23B"));
+            Shapes.Sign(office, "TIMBER EXCHANGE", new Vector3(0, 2.6f, -2.1f), 0, 5f, 0.8f);
+            Shapes.Box(office, new Vector3(2.4f, 1f, 0.1f), Shapes.Mat("#3B2E24"), new Vector3(-1f, 1.6f, -2.03f));
+
+            var pine = Shapes.Mat("#6B4A2E");
+            foreach (var p in new[] { new Vector2(7f, 8f), new Vector2(7f, 11.5f) })
+                for (int k = 0; k < 5; k++)
+                    Shapes.Box(y, new Vector3(0.66f, 0.66f, 3.2f), pine, new Vector3(p.x + (k % 3 - 1) * 0.74f, 0.33f + (k / 3) * 0.64f, p.y), Vector3.zero, true);
+            var bark = Shapes.Mat("#7A4E2D");
+            for (int k = -5; k <= 5; k++) Shapes.Box(y, new Vector3(0.18f, 1f, 0.18f), bark, new Vector3(k * 1.8f, 0.5f, 21f));
+            Shapes.Box(y, new Vector3(18f, 0.14f, 0.1f), bark, new Vector3(0, 0.75f, 21f));
+
+            var m = Beaver(y);
+            m.localPosition = new Vector3(2.6f, 0, 4.4f);
+            m.localEulerAngles = new Vector3(0, -120f, 0);
+            Shapes.Box(y, new Vector3(0.18f, 2.2f, 0.18f), bark, new Vector3(-2.3f, 1.1f, CZ0 + 0.2f));
+            Shapes.Sign(y, "SELL HERE\npush wood onto\nthe rollers", new Vector3(-2.3f, 2.2f, CZ0), 0, 1.9f, 1.3f);
+        }
+
+        static void Trees(Transform root)
+        {
+            var parent = new GameObject("Forest").transform; parent.SetParent(root, false);
+            var avoid = new List<Vector3>
+            {
+                new Vector3(-6, -12, 7), new Vector3(-2, -8, 5), new Vector3(Terra.PX, Terra.PZ, 14), new Vector3(16, -6, 10),
+                new Vector3(Terra.YX, Terra.YZ, 26), new Vector3(22, Terra.RZ(22), 7),
+            };
+            var placed = new List<Vector2>();
+            int count = 0;
+            for (int n = 0; count < 75 && n < 3000; n++)
+            {
+                float x = Random.Range(-75f, 75f), z = Random.Range(-75f, 75f);
+                if (Mathf.Abs(z - Terra.RZ(x)) < 9f || Mathf.Abs(x - Terra.GATE) < 4f) continue;
+                bool bad = false;
+                foreach (var a in avoid) if (new Vector2(x - a.x, z - a.y).magnitude < a.z) { bad = true; break; }
+                if (!bad) foreach (var p in placed) if ((p - new Vector2(x, z)).magnitude < 4.5f) { bad = true; break; }
+                if (bad) continue;
+                var kind = x < Terra.GATE - 3f ? WoodKind.Birch : Random.value < 0.6f ? WoodKind.Apple : WoodKind.Pine;
+                TreeRoot.Make(parent, x, z, kind);
+                placed.Add(new Vector2(x, z));
+                count++;
+            }
+            // extra windbirch beyond the gate, and a few trees right by the start
+            for (int i = 0; i < 12; i++)
+            {
+                float x = Random.Range(-95f, -78f), z = Random.Range(-40f, 50f);
+                if (Mathf.Abs(z - Terra.RZ(x)) < 8f) continue;
+                TreeRoot.Make(parent, x, z, WoodKind.Birch);
+            }
+            TreeRoot.Make(parent, -1f, -4f, WoodKind.Apple);
+            TreeRoot.Make(parent, 4f, -3f, WoodKind.Apple);
+            TreeRoot.Make(parent, 5f, -11f, WoodKind.Pine);
+            TreeRoot.Make(parent, -13f, -7f, WoodKind.Pine);
+        }
+    }
+
+}

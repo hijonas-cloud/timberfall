@@ -1,0 +1,155 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace Timberfall
+{
+    // Chunky low-poly building blocks: coloured boxes, cylinders and wooden signs.
+    // Materials are copied from Unity's default cube material, so they work in
+    // both the Built-in renderer and URP without any shader names.
+    public static class Shapes
+    {
+        static Material baseMat;
+        static Font font;
+        static readonly Dictionary<string, Material> cache = new Dictionary<string, Material>();
+
+        public static Color Hex(string h)
+        {
+            Color c;
+            ColorUtility.TryParseHtmlString(h, out c);
+            return c;
+        }
+
+        static Material Base()
+        {
+            if (baseMat == null)
+            {
+                var g = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                baseMat = g.GetComponent<MeshRenderer>().sharedMaterial;
+                Object.DestroyImmediate(g);
+            }
+            return baseMat;
+        }
+
+        public static Material Mat(string hex, float metal = 0f, float smooth = 0.12f)
+        {
+            string key = hex + "|" + metal + "|" + smooth;
+            Material m;
+            if (cache.TryGetValue(key, out m) && m != null) return m;
+            m = new Material(Base());
+            m.name = "TF " + hex;
+            Tint(m, Hex(hex));
+            if (m.HasProperty("_Metallic")) m.SetFloat("_Metallic", metal);
+            if (m.HasProperty("_Smoothness")) m.SetFloat("_Smoothness", smooth);
+            if (m.HasProperty("_Glossiness")) m.SetFloat("_Glossiness", smooth);
+            cache[key] = m;
+            return m;
+        }
+
+        public static void Tint(Material m, Color c)
+        {
+            if (m.HasProperty("_BaseColor")) m.SetColor("_BaseColor", c);
+            if (m.HasProperty("_Color")) m.SetColor("_Color", c);
+        }
+
+        public static Material Textured(Texture2D t)
+        {
+            var m = new Material(Base());
+            Tint(m, Color.white);
+            if (m.HasProperty("_BaseMap")) m.SetTexture("_BaseMap", t);
+            if (m.HasProperty("_MainTex")) m.SetTexture("_MainTex", t);
+            if (m.HasProperty("_Smoothness")) m.SetFloat("_Smoothness", 0.05f);
+            if (m.HasProperty("_Glossiness")) m.SetFloat("_Glossiness", 0.05f);
+            return m;
+        }
+
+        public static GameObject Box(Transform parent, Vector3 size, Material mat, Vector3 pos)
+        {
+            return Box(parent, size, mat, pos, Vector3.zero, false);
+        }
+
+        public static GameObject Box(Transform parent, Vector3 size, Material mat, Vector3 pos, Vector3 euler, bool collider)
+        {
+            var g = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            g.name = "Block";
+            if (!collider) Object.DestroyImmediate(g.GetComponent<Collider>());
+            g.transform.SetParent(parent, false);
+            g.transform.localPosition = pos;
+            g.transform.localEulerAngles = euler;
+            g.transform.localScale = size;
+            g.GetComponent<MeshRenderer>().sharedMaterial = mat;
+            return g;
+        }
+
+        public static GameObject Cyl(Transform parent, float radius, float height, Material mat, Vector3 pos, Vector3 euler)
+        {
+            var g = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+            g.name = "Cylinder";
+            Object.DestroyImmediate(g.GetComponent<Collider>());
+            g.transform.SetParent(parent, false);
+            g.transform.localPosition = pos;
+            g.transform.localEulerAngles = euler;
+            g.transform.localScale = new Vector3(radius * 2f, height * 0.5f, radius * 2f);
+            g.GetComponent<MeshRenderer>().sharedMaterial = mat;
+            return g;
+        }
+
+        static Font GetFont()
+        {
+            if (font == null)
+            {
+                try { font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf"); } catch { }
+                if (font == null) { try { font = Resources.GetBuiltinResource<Font>("Arial.ttf"); } catch { } }
+            }
+            return font;
+        }
+
+        // Text that reads from the -Z side of its parent.
+        public static TextMesh Text(Transform parent, string s, Vector3 pos, float lineHeight, Color c, float yRot)
+        {
+            var g = new GameObject("Text");
+            g.transform.SetParent(parent, false);
+            g.transform.localPosition = pos;
+            g.transform.localEulerAngles = new Vector3(0, yRot, 0);
+            var t = g.AddComponent<TextMesh>();
+            var f = GetFont();
+            if (f != null) { t.font = f; g.GetComponent<MeshRenderer>().sharedMaterial = f.material; }
+            t.text = s;
+            t.fontSize = 64;
+            t.characterSize = lineHeight / 6.4f;
+            t.anchor = TextAnchor.MiddleCenter;
+            t.alignment = TextAlignment.Center;
+            t.fontStyle = FontStyle.Bold;
+            t.color = c;
+            return t;
+        }
+
+        // A plank sign with text on both faces.
+        public static GameObject Sign(Transform parent, string text, Vector3 pos, float yRot, float w, float h, string bg = "#E8C79A", string fg = "#5A3A24")
+        {
+            var root = new GameObject("Sign");
+            root.transform.SetParent(parent, false);
+            root.transform.localPosition = pos;
+            root.transform.localEulerAngles = new Vector3(0, yRot, 0);
+            Box(root.transform, new Vector3(w, h, 0.12f), Mat(bg), Vector3.zero);
+            var rows = text.Split('\n');
+            int lines = rows.Length, longest = 1;
+            foreach (var r in rows) longest = Mathf.Max(longest, r.Length);
+            float lh = Mathf.Min(h / (lines + 0.6f), w / (longest * 0.62f + 0.6f));
+            Text(root.transform, text, new Vector3(0, 0, -0.07f), lh, Hex(fg), 0);
+            Text(root.transform, text, new Vector3(0, 0, 0.07f), lh, Hex(fg), 180);
+            return root;
+        }
+
+        public static GameObject Post(Transform parent, string text, Vector3 worldPos, float yRot, float w)
+        {
+            var g = new GameObject("Signpost");
+            g.transform.SetParent(parent, false);
+            g.transform.position = worldPos;
+            g.transform.eulerAngles = new Vector3(0, yRot, 0);
+            Box(g.transform, new Vector3(0.2f, 2.4f, 0.2f), Mat("#7A4E2D"), new Vector3(0, 1.2f, 0));
+            int lines = text.Split('\n').Length;
+            Sign(g.transform, text, new Vector3(0, 2.1f, -0.16f), 0, w, 0.45f + 0.35f * lines);
+            return g;
+        }
+    }
+}

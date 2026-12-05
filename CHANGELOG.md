@@ -1,0 +1,13 @@
+# Changelog
+
+## v0.1.0 — first playable demo (2026-12-05)
+
+- Mossbottom Meadow built from code: rolling ground, dirt road, your fenced plot, the Whistlecliff Ridge gate.
+- Trees with square trunks and flat tilted leaf slabs: applewood, pine, and windbirch past the gate (worth 2.5 times as much).
+- Aimed chopping: hit the same height to cut deeper, a new height starts a new cut. Cut-off wood stays whole with its branches; felled trees fall away from you and regrow from a sapling.
+- Third-person camera with mouse-wheel zoom down to first person, jump, crouch.
+- Click-and-hold grabbing with a springy, swingy hold; crouching steadies it.
+- Handcart (pull with F) with a starter load, ox wagon to buy and drive (E). Loads slide and spill unless strapped (G).
+- Timber Exchange: roller conveyor (steel frame, silver rollers) into Marrow's Tally Mill, which pays out and drops coins in its tray. Press T beside it to tip a whole load.
+- Plot machines: Densifier Mk I to Mk V (+15% to +100% value, upgrades trade in the old press for 60%), Rattlebox Mill (planks worth 2.5 times as much).
+- Fennick & Bram's shop, three starter orders, ranks that open the ridge gate.

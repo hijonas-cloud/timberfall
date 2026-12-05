@@ -1,0 +1,165 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace Timberfall
+{
+    // Coins, reputation, orders and the shop. One instance lives in the scene.
+    public class GameState : MonoBehaviour
+    {
+        public static GameState I;
+
+        public int coins = 200, rep, orderIndex, orderCount, axeTier;
+        public bool strapTool;
+        public Machine densifier, mill;
+        public Vehicle wagon, cart;
+        public Vector3 beltDir = Vector3.forward;
+        public readonly List<WoodPiece> pieces = new List<WoodPiece>();
+        public Vector3 shopPoint, dockPoint;
+        public float clockMinutes = 13 * 60;
+
+        public string toast = "";
+        public float toastT;
+        int lastRank;
+
+        public class Order
+        {
+            public string who, title, desc;
+            public int need, rep, coins;
+            public Func<WoodPiece, bool> test;
+        }
+
+        public readonly Order[] orders =
+        {
+            new Order { who = "AUNTIE PLUME'S ORDER", title = "Applewood rocking chair", desc = "pieces of wood sold", need = 6, rep = 100, coins = 150, test = p => true },
+            new Order { who = "AUNTIE PLUME'S ORDER", title = "A sturdy dense table", desc = "dense pieces sold (use a Densifier)", need = 4, rep = 120, coins = 300, test = p => p.Bonus > 0 },
+            new Order { who = "MARROW'S RUSH ORDER", title = "Windbirch planks for the ridge", desc = "windbirch planks sold", need = 3, rep = 150, coins = 800, test = p => p.plank && p.Kind == WoodKind.Birch },
+        };
+
+        public static readonly int[] RankRep = { 0, 100, 300 };
+        public static readonly string[] RankName = { "Apprentice", "Journeyman", "Lantern-bearer" };
+        public int Rank { get { int r = 0; for (int i = 0; i < RankRep.Length; i++) if (rep >= RankRep[i]) r = i; return r; } }
+        public Order Current { get { return orderIndex < orders.Length ? orders[orderIndex] : null; } }
+
+        public static readonly string[] AxeNames = { "Flint hatchet", "Iron axe", "Steel axe" };
+        public float AxePower { get { return axeTier == 0 ? 1f : axeTier == 1 ? 2f : 3f; } }
+
+        void Awake() { I = this; }
+
+        void Update()
+        {
+            if (toastT > 0) toastT -= Time.deltaTime;
+            clockMinutes += Time.deltaTime * 2f;
+            int r = Rank;
+            if (r > lastRank)
+            {
+                lastRank = r;
+                Toast("Rank up! You are now a " + RankName[r]);
+                Sfx.Play("bell");
+            }
+        }
+
+        public void Toast(string s) { toast = s; toastT = 1.8f; }
+
+        public int Sell(WoodPiece p)
+        {
+            int pay = p.Value();
+            coins += pay;
+            var o = Current;
+            if (o != null && o.test(p))
+            {
+                orderCount++;
+                if (orderCount >= o.need)
+                {
+                    coins += o.coins; rep += o.rep; orderIndex++; orderCount = 0;
+                    Invoke("OrderDone", 0.9f);
+                    lastDone = o;
+                }
+            }
+            Toast("+" + pay + " coins");
+            Sfx.Play("bell");
+            return pay;
+        }
+
+        Order lastDone;
+        void OrderDone() { if (lastDone != null) { Toast("Order done! +" + lastDone.coins + " coins, +" + lastDone.rep + " rep"); Sfx.Play("buy"); } }
+
+        // ---------- shop ----------
+        public class Item
+        {
+            public string id, name, desc;
+            public int price, rank, tier = -1;
+        }
+
+        List<Item> items;
+        public List<Item> Items
+        {
+            get
+            {
+                if (items == null)
+                {
+                    items = new List<Item>
+                    {
+                        new Item { id = "strap", name = "Strap tool", price = 40, desc = "Press G by a cart or wagon to strap the load so it can't spill." },
+                        new Item { id = "iron", name = "Iron axe head", price = 80, desc = "Chops twice as fast as the borrowed flint hatchet." },
+                        new Item { id = "mill", name = "Rattlebox Mill", price = 300, desc = "For your plot. Logs dropped in the hopper come out as planks worth 2.5 times as much." },
+                    };
+                    for (int i = 0; i < Machine.Tiers.Length; i++)
+                    {
+                        var t = Machine.Tiers[i];
+                        items.Add(new Item { id = "den" + i, tier = i, name = t.name + " (" + t.mk + ")", price = t.price, rank = t.rank,
+                            desc = "For your plot. Squeezes wood denser: +" + Mathf.RoundToInt(t.bonus * 100) + "% sell value." + (i > 0 ? " Trades in your old press for 60%." : "") });
+                    }
+                    items.Add(new Item { id = "steel", name = "Steel axe head", price = 1200, rank = 1, desc = "Three times faster than flint." });
+                    items.Add(new Item { id = "wagon", name = "Ox wagon", price = 1800, rank = 1, desc = "Carries about 9 logs. Press E to drive it. Sways on every turn." });
+                }
+                return items;
+            }
+        }
+
+        public string Status(Item it)
+        {
+            if (it.id == "strap" && strapTool) return "Owned";
+            if (it.id == "iron" && axeTier >= 1) return "Owned";
+            if (it.id == "steel" && axeTier >= 2) return "Owned";
+            if (it.id == "mill" && mill != null) return "Owned";
+            if (it.id == "wagon" && wagon != null) return "Owned";
+            if (it.tier >= 0 && densifier != null && densifier.tier >= it.tier) return "Owned";
+            if (Rank < it.rank) return it.rank < RankName.Length ? "Needs " + RankName[it.rank] : "Later areas";
+            if (coins < it.price) return "Save up";
+            return "";
+        }
+
+        // Returns a machine kind to place, or null.
+        public bool Buy(Item it, out Machine.Kind placeKind, out int placeTier)
+        {
+            placeKind = Machine.Kind.Densifier; placeTier = -1;
+            if (Status(it) != "") return false;
+            coins -= it.price;
+            Sfx.Play("buy");
+            switch (it.id)
+            {
+                case "strap": strapTool = true; Toast("Strap tool: press G by a cart"); break;
+                case "iron": axeTier = Mathf.Max(axeTier, 1); Toast("Iron axe head fitted"); break;
+                case "steel": axeTier = 2; Toast("Steel axe head fitted"); break;
+                case "wagon":
+                    var x = 22f;
+                    wagon = Vehicle.Create(true, Terra.At(x, Terra.RZ(x)) + Vector3.up * 0.3f, -Mathf.Atan(Terra.RoadSlope(x)) * Mathf.Rad2Deg);
+                    Toast("Your ox wagon is waiting on the road");
+                    break;
+                case "mill": placeKind = Machine.Kind.Mill; placeTier = 0; break;
+                default:
+                    if (densifier != null)
+                    {
+                        coins += Mathf.RoundToInt(Machine.Tiers[densifier.tier].price * 0.6f);
+                        densifier.tier = it.tier;
+                        densifier.Rebuild();
+                        Toast(Machine.Tiers[it.tier].name + " installed! Old press traded in");
+                    }
+                    else { placeKind = Machine.Kind.Densifier; placeTier = it.tier; }
+                    break;
+            }
+            return true;
+        }
+    }
+}

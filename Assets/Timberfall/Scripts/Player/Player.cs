@@ -1,0 +1,504 @@
+using UnityEngine;
+
+namespace Timberfall
+{
+    // The apprentice: a blocky fox. Mouse wheel zooms from first person out to third person
+    // (like Roblox). Space jumps, C crouches. Click to chop where you aim; click and hold to grab.
+    public class Player : MonoBehaviour
+    {
+        public static Player I;
+        public Camera cam;
+        CharacterController cc;
+        Transform camT, fox, foxHead, tail, fpArm;
+        Transform[] legs = new Transform[2], arms = new Transform[2];
+
+        float yaw = 170f, pitch = 8f, zoom = 6f, zoomT = 6f, vy, bob, swing = -1f, pressT;
+        bool crouch, pressing, pressGrabbed;
+        WoodPiece held;
+        Vector3 grabLocal, head;
+        Conveyor belt, beltPrev;
+        public Vehicle pulling, driving;
+
+        // machine placement
+        public bool placing;
+        Machine.Kind placeKind; int placeTier, placePrice; float placeYaw;
+        GameObject ghost; Vector3 ghostPos; bool ghostOK;
+
+        public string tip = "", info = "";
+        public bool FirstPerson { get { return zoom < 0.6f; } }
+        public bool Crouching { get { return crouch; } }
+        public WoodPiece Held { get { return held; } }
+        const int IgnoreLayer = 2;
+        static int Mask { get { return ~(1 << IgnoreLayer); } }
+        GameState gs { get { return GameState.I; } }
+
+        public static Player Create(Vector3 pos, float yaw)
+        {
+            var g = new GameObject("Player");
+            g.layer = IgnoreLayer;
+            g.transform.position = pos;
+            var p = g.AddComponent<Player>();
+            p.yaw = yaw;
+            p.cc = g.AddComponent<CharacterController>();
+            p.cc.height = 1.8f; p.cc.radius = 0.35f; p.cc.center = new Vector3(0, 0.9f, 0); p.cc.stepOffset = 0.45f; p.cc.slopeLimit = 50f;
+            var cg = new GameObject("Main Camera");
+            cg.tag = "MainCamera";
+            p.camT = cg.transform;
+            p.cam = cg.AddComponent<Camera>();
+            p.cam.fieldOfView = 70f; p.cam.nearClipPlane = 0.05f; p.cam.farClipPlane = 400f;
+            p.cam.clearFlags = CameraClearFlags.SolidColor;
+            p.cam.backgroundColor = Shapes.Hex("#F4D6A6");
+            cg.AddComponent<AudioListener>();
+            p.BuildFox();
+            p.BuildFirstPersonArm();
+            return p;
+        }
+
+        void Awake() { I = this; }
+
+        void BuildFox()
+        {
+            fox = new GameObject("Fox").transform; fox.SetParent(transform, false);
+            var fur = Shapes.Mat("#D9772B"); var cream = Shapes.Mat("#F6E7CF"); var shirt = Shapes.Mat("#B5503A"); var dark = Shapes.Mat("#2A1F18");
+            Shapes.Box(fox, new Vector3(0.8f, 0.9f, 0.55f), shirt, new Vector3(0, 1f, 0));
+            Shapes.Box(fox, new Vector3(0.5f, 0.55f, 0.08f), cream, new Vector3(0, 0.98f, 0.29f));
+            foxHead = new GameObject("Head").transform; foxHead.SetParent(fox, false); foxHead.localPosition = new Vector3(0, 1.72f, 0);
+            Shapes.Box(foxHead, new Vector3(0.7f, 0.6f, 0.6f), fur, Vector3.zero);
+            Shapes.Box(foxHead, new Vector3(0.3f, 0.22f, 0.3f), cream, new Vector3(0, -0.1f, 0.42f));
+            Shapes.Box(foxHead, new Vector3(0.1f, 0.08f, 0.06f), dark, new Vector3(0, -0.02f, 0.58f));
+            Shapes.Box(foxHead, new Vector3(0.18f, 0.3f, 0.1f), shirt, new Vector3(-0.22f, 0.42f, 0));
+            Shapes.Box(foxHead, new Vector3(0.18f, 0.3f, 0.1f), shirt, new Vector3(0.22f, 0.42f, 0));
+            Shapes.Box(foxHead, new Vector3(0.08f, 0.08f, 0.04f), dark, new Vector3(-0.17f, 0.08f, 0.31f));
+            Shapes.Box(foxHead, new Vector3(0.08f, 0.08f, 0.04f), dark, new Vector3(0.17f, 0.08f, 0.31f));
+            for (int i = 0; i < 2; i++)
+            {
+                legs[i] = new GameObject("Leg").transform; legs[i].SetParent(fox, false); legs[i].localPosition = new Vector3(i == 0 ? -0.2f : 0.2f, 0.55f, 0);
+                Shapes.Box(legs[i], new Vector3(0.24f, 0.55f, 0.26f), Shapes.Mat("#5A3A24"), new Vector3(0, -0.27f, 0));
+                arms[i] = new GameObject("Arm").transform; arms[i].SetParent(fox, false); arms[i].localPosition = new Vector3(i == 0 ? -0.52f : 0.52f, 1.38f, 0);
+                Shapes.Box(arms[i], new Vector3(0.2f, 0.62f, 0.22f), shirt, new Vector3(0, -0.28f, 0));
+                Shapes.Box(arms[i], new Vector3(0.2f, 0.16f, 0.22f), fur, new Vector3(0, -0.64f, 0));
+            }
+            var axe = new GameObject("Axe").transform; axe.SetParent(arms[1], false); axe.localPosition = new Vector3(0, -0.66f, 0.1f);
+            Shapes.Box(axe, new Vector3(0.06f, 0.08f, 0.9f), Shapes.Mat("#A9754A"), new Vector3(0, 0, 0.3f));
+            Shapes.Box(axe, new Vector3(0.08f, 0.3f, 0.22f), Shapes.Mat("#8C979B", 0.5f, 0.5f), new Vector3(0, 0.1f, 0.72f));
+            tail = Shapes.Box(fox, new Vector3(0.3f, 0.3f, 0.9f), fur, new Vector3(0, 0.85f, -0.6f)).transform;
+            Compat.SetLayerRecursive(fox.gameObject, IgnoreLayer);
+        }
+
+        void BuildFirstPersonArm()
+        {
+            fpArm = new GameObject("FP arm").transform; fpArm.SetParent(camT, false); fpArm.localPosition = new Vector3(0.42f, -0.42f, 0.75f);
+            Shapes.Box(fpArm, new Vector3(0.2f, 0.2f, 0.6f), Shapes.Mat("#B5503A"), new Vector3(0.05f, -0.05f, -0.25f));
+            Shapes.Box(fpArm, new Vector3(0.16f, 0.16f, 0.45f), Shapes.Mat("#D9772B"), new Vector3(0, 0, 0.1f));
+            Shapes.Box(fpArm, new Vector3(0.18f, 0.18f, 0.18f), Shapes.Mat("#D9772B"), new Vector3(0, 0, 0.34f));
+            var axe = new GameObject("Axe").transform; axe.SetParent(fpArm, false); axe.localPosition = new Vector3(0, 0, 0.34f);
+            Shapes.Box(axe, new Vector3(0.05f, 0.85f, 0.05f), Shapes.Mat("#A9754A"), new Vector3(0, 0.25f, 0));
+            Shapes.Box(axe, new Vector3(0.06f, 0.18f, 0.26f), Shapes.Mat("#8C979B", 0.5f, 0.5f), new Vector3(0, 0.6f, 0.1f));
+            Compat.SetLayerRecursive(fpArm.gameObject, IgnoreLayer);
+        }
+
+        Vector3 Flat(Vector3 v) { v.y = 0; return v; }
+        float FlatDist(Vector3 a, Vector3 b) { return Vector3.Distance(Flat(a), Flat(b)); }
+
+        void Update()
+        {
+            if (gs == null) return;
+            float dt = Time.deltaTime;
+            if (!Hud.Playing) { tip = info = ""; return; }
+
+            var look = GameInput.Look;
+            yaw += look.x * 2f;
+            pitch = Mathf.Clamp(pitch - look.y * 2f, -70f, 75f);
+            float s = GameInput.Scroll;
+            if (s != 0) zoomT = Mathf.Clamp(zoomT - s * (zoomT < 2f ? 0.7f : 1.4f), 0f, 14f);
+
+            if (GameInput.Down(Btn.Space)) Jump();
+            if ((GameInput.Down(Btn.C) || GameInput.Down(Btn.Ctrl)) && driving == null) crouch = !crouch;
+            if (GameInput.Down(Btn.E)) Use();
+            if (GameInput.Down(Btn.F)) TogglePull();
+            if (GameInput.Down(Btn.G)) Strap();
+            if (GameInput.Down(Btn.T)) Tip();
+            if (GameInput.Down(Btn.R) && placing) placeYaw += 90f;
+            if (GameInput.Down(Btn.P)) { gs.coins += 1000; gs.Toast("Demo shortcut: +1,000 coins"); Sfx.Play("coin"); }
+
+            if (driving != null)
+            {
+                driving.throttle = (GameInput.Held(Btn.W) || GameInput.Held(Btn.Up) ? 1 : 0) - (GameInput.Held(Btn.S) || GameInput.Held(Btn.Down) ? 1 : 0);
+                driving.steer = (GameInput.Held(Btn.D) || GameInput.Held(Btn.Right) ? 1 : 0) - (GameInput.Held(Btn.A) || GameInput.Held(Btn.Left) ? 1 : 0);
+            }
+            else Move(dt);
+
+            if (placing) UpdatePlacing();
+            else Mouse(dt);
+
+            if (swing >= 0)
+            {
+                swing += dt;
+                if (swing > 0.17f && swing - dt <= 0.17f) Hit();
+                if (swing >= 0.38f) swing = -1f;
+            }
+            Prompts();
+        }
+
+        void Move(float dt)
+        {
+            var rot = Quaternion.Euler(0, yaw, 0);
+            Vector3 f = rot * Vector3.forward, r = rot * Vector3.right;
+            float mz = (GameInput.Held(Btn.W) || GameInput.Held(Btn.Up) ? 1 : 0) - (GameInput.Held(Btn.S) || GameInput.Held(Btn.Down) ? 1 : 0);
+            float mx = (GameInput.Held(Btn.D) || GameInput.Held(Btn.Right) ? 1 : 0) - (GameInput.Held(Btn.A) || GameInput.Held(Btn.Left) ? 1 : 0);
+            float speed = (GameInput.Held(Btn.Shift) ? 9.5f : 5.5f) * (crouch ? 0.5f : 1f) * (pulling != null ? 0.85f : 1f);
+            var move = (f * mz + r * mx);
+            if (move.sqrMagnitude > 1) move.Normalize();
+            move *= speed;
+            if (move.sqrMagnitude > 0.01f) bob += dt * (crouch ? 6f : 9f); else bob = Mathf.Lerp(bob, 0, dt * 5f);
+            if (cc.isGrounded && vy < 0) vy = -2f;
+            vy -= 20f * dt;
+            beltPrev = belt; belt = null;
+            if (beltPrev != null && cc.isGrounded) move += beltPrev.Dir * beltPrev.speed;
+            float h = crouch ? 1.2f : 1.8f;
+            if (!Mathf.Approximately(cc.height, h)) { cc.height = h; cc.center = new Vector3(0, h / 2f, 0); }
+            cc.Move((move + Vector3.up * vy) * dt);
+            if (gs.Rank < 1 && transform.position.x < Terra.GATE + 1f)
+            {
+                Teleport(new Vector3(Terra.GATE + 1f, transform.position.y, transform.position.z));
+                if (gs.toastT <= 0) gs.Toast("The ridge opens at Rank 1");
+            }
+            if (transform.position.y < -20f) Teleport(Terra.At(-6, -12) + Vector3.up);
+        }
+
+        void Teleport(Vector3 p) { cc.enabled = false; transform.position = p; cc.enabled = true; }
+
+        void OnControllerColliderHit(ControllerColliderHit hit)
+        {
+            if (hit.normal.y > 0.5f)
+            {
+                var c = hit.collider.GetComponent<Conveyor>();
+                if (c != null) belt = c;
+            }
+            var r = hit.rigidbody;
+            if (r != null && !r.isKinematic && r.mass < 60f && hit.moveDirection.y > -0.3f)
+                r.AddForceAtPosition(hit.moveDirection * 2f, hit.point, ForceMode.Impulse);
+        }
+
+        void Jump()
+        {
+            if (driving != null || !cc.isGrounded) return;
+            vy = crouch ? 5.5f : 7f;
+            Sfx.Play("jump");
+        }
+
+        // ---------- aiming, chopping, grabbing ----------
+        bool Aim(out RaycastHit hit)
+        {
+            var ray = cam.ViewportPointToRay(new Vector3(0.5f, 0.5f, 0));
+            if (Physics.Raycast(ray, out hit, zoom + 6f, Mask, QueryTriggerInteraction.Ignore))
+                return Vector3.Distance(hit.point, head) < 4.8f;
+            return false;
+        }
+
+        WoodPiece PieceAt(RaycastHit h)
+        {
+            var r = h.collider.attachedRigidbody;
+            if (r == null) return null;
+            var p = r.GetComponent<WoodPiece>();
+            return p != null && !p.busy ? p : null;
+        }
+
+        WoodSegment CuttableAt(RaycastHit h)
+        {
+            var s = h.collider.GetComponent<WoodSegment>();
+            if (s == null) return null;
+            var t = s.GetComponentInParent<TreeRoot>();
+            if (t != null && !t.Grown) return null;
+            return s;
+        }
+
+        void Mouse(float dt)
+        {
+            RaycastHit h;
+            if (GameInput.MouseDown(1) && held == null) TryGrab();
+            if (GameInput.MouseUp(1) && held != null) Drop();
+            if (GameInput.MouseDown(0))
+            {
+                if (held != null) { Drop(); return; }
+                if (Aim(out h) && PieceAt(h) != null) { pressing = true; pressT = 0; pressGrabbed = false; }
+                else Chop();
+            }
+            if (pressing && GameInput.MouseHeld(0))
+            {
+                pressT += dt;
+                if (pressT > 0.22f && !pressGrabbed) { TryGrab(); pressGrabbed = true; if (held != null) gs.Toast("Got it! Let go to drop"); }
+            }
+            if (pressing && GameInput.MouseUp(0))
+            {
+                pressing = false;
+                if (pressGrabbed) { if (held != null) Drop(); }
+                else Chop();
+            }
+        }
+
+        void Chop()
+        {
+            if (swing >= 0 || held != null || driving != null || placing) return;
+            swing = 0;
+        }
+
+        void Hit()
+        {
+            RaycastHit h;
+            if (!Aim(out h)) return;
+            var seg = CuttableAt(h);
+            if (seg == null) return;
+            var tree = seg.GetComponentInParent<TreeRoot>();
+            seg.Hit(h.point, gs.AxePower, transform.position);
+            FX.Chips(h.point, Woods.Ring(seg.kind, seg.bonus), 8, 5f);
+            Sfx.Play("chop");
+            if (tree != null) tree.Shake();
+        }
+
+        void TryGrab()
+        {
+            RaycastHit h;
+            if (!Aim(out h)) return;
+            var p = PieceAt(h);
+            if (p == null) return;
+            if (p.strappedTo != null) { gs.Toast("Unstrap the load first (G)"); return; }
+            held = p;
+            grabLocal = p.transform.InverseTransformPoint(h.point);
+            Compat.SetLayerRecursive(p.gameObject, IgnoreLayer);
+            foreach (var c in p.GetComponentsInChildren<Collider>()) Physics.IgnoreCollision(c, cc, true);
+            Compat.SetDamping(p.rb, 0.5f, 1.5f);
+        }
+
+        public void Drop()
+        {
+            if (held == null) return;
+            var p = held;
+            held = null;
+            if (p == null) return;
+            Compat.SetLayerRecursive(p.gameObject, 0);
+            foreach (var c in p.GetComponentsInChildren<Collider>()) Physics.IgnoreCollision(c, cc, false);
+            Compat.SetDamping(p.rb, 0.05f, 0.2f);
+        }
+
+        void FixedUpdate()
+        {
+            if (held == null) return;
+            if (held.busy || !held.gameObject.activeInHierarchy) { held = null; return; }
+            var rb = held.rb;
+            var fwd = Quaternion.Euler(0, yaw, 0) * Vector3.forward;
+            var target = head + fwd * 2.6f + Vector3.up * (-0.3f - Mathf.Sin(pitch * Mathf.Deg2Rad) * 2.2f);
+            var gp = held.transform.TransformPoint(grabLocal);
+            var pv = rb.GetPointVelocity(gp);
+            float m = rb.mass;
+            rb.AddForceAtPosition(((target - gp) * 60f - pv * (crouch ? 14f : 8f)) * m, gp);
+            rb.AddForce(-Physics.gravity * m * 0.85f);
+            if (crouch) rb.angularVelocity *= 0.9f;
+            if ((target - gp).magnitude > 6f) Drop();
+        }
+
+        // ---------- carts, wagon, shop ----------
+        Vehicle NearVehicle()
+        {
+            if (driving != null) return driving;
+            if (pulling != null) return pulling;
+            Vehicle best = null; float bd = 999;
+            foreach (var v in new[] { gs.cart, gs.wagon })
+            {
+                if (v == null) continue;
+                float d = FlatDist(v.transform.position, transform.position);
+                if (d < v.hx + 3f && d < bd) { best = v; bd = d; }
+            }
+            return best;
+        }
+
+        void Use()
+        {
+            if (driving != null) { ExitWagon(); return; }
+            if (FlatDist(transform.position, gs.shopPoint) < 3.2f) { Hud.I.OpenShop(); return; }
+            if (gs.wagon != null && FlatDist(gs.wagon.transform.position, transform.position) < 4.5f)
+            {
+                if (pulling != null) { pulling.puller = null; pulling = null; }
+                Drop();
+                driving = gs.wagon; driving.driver = this;
+                cc.enabled = false;
+                gs.Toast("Driving: W/S go, A/D steer, E hop off");
+            }
+        }
+
+        void ExitWagon()
+        {
+            var v = driving;
+            v.driver = null; v.throttle = 0; v.steer = 0;
+            driving = null;
+            var p = v.transform.TransformPoint(0, 0, v.hz + 1.8f);
+            transform.position = Terra.At(p.x, p.z) + Vector3.up * 0.2f;
+            cc.enabled = true;
+            gs.Toast("Hopped off the wagon");
+        }
+
+        void TogglePull()
+        {
+            if (driving != null || gs.cart == null) return;
+            if (pulling != null) { pulling.puller = null; pulling = null; gs.Toast("Let go of the handcart"); return; }
+            if (FlatDist(gs.cart.transform.position, transform.position) < 4.5f) { pulling = gs.cart; pulling.puller = this; gs.Toast("Pulling the handcart"); }
+        }
+
+        void Strap()
+        {
+            var v = NearVehicle();
+            if (v == null) return;
+            if (!gs.strapTool) { gs.Toast("Buy a strap tool at Fennick's (40)"); return; }
+            v.ToggleStrap();
+        }
+
+        void Tip()
+        {
+            var v = NearVehicle();
+            if (v == null) return;
+            if (FlatDist(v.transform.position, gs.dockPoint) > 8f) { gs.Toast("Park beside the sell conveyor to tip your load"); return; }
+            v.Tip(gs.dockPoint, gs.beltDir);
+        }
+
+        // ---------- machine placement ----------
+        public void StartPlacing(Machine.Kind k, int tier, int price)
+        {
+            placing = true; placeKind = k; placeTier = tier; placePrice = price; placeYaw = 0;
+            Drop();
+            if (ghost == null) ghost = Shapes.Box(null, new Vector3(2.4f, 1.4f, 2.2f), Shapes.Mat("#6FD16F"), Vector3.zero);
+            ghost.SetActive(true);
+            gs.Toast("Click on your plot to place it. R turns it");
+        }
+
+        public void CancelPlacing()
+        {
+            if (!placing) return;
+            placing = false; ghost.SetActive(false);
+            gs.coins += placePrice;
+            gs.Toast("Placement cancelled, coins refunded");
+        }
+
+        void UpdatePlacing()
+        {
+            var ray = cam.ViewportPointToRay(new Vector3(0.5f, 0.5f, 0));
+            RaycastHit h;
+            ghostOK = false;
+            if (Terra.Ground != null && Terra.Ground.Raycast(ray, out h, 40f) && Vector3.Distance(h.point, head) < 14f)
+            {
+                var p = h.point; ghostPos = p;
+                ghostOK = Mathf.Abs(p.x - Terra.PX) < Terra.PW - 1.6f && Mathf.Abs(p.z - Terra.PZ) < Terra.PD - 1.6f && FlatDist(p, transform.position) > 1.8f;
+                if (gs.densifier != null && FlatDist(gs.densifier.transform.position, p) < 3.4f) ghostOK = false;
+                if (gs.mill != null && FlatDist(gs.mill.transform.position, p) < 3.4f) ghostOK = false;
+                ghost.SetActive(true);
+                ghost.transform.position = p + Vector3.up * 0.7f;
+                ghost.transform.rotation = Quaternion.Euler(0, yaw + placeYaw, 0);
+                ghost.GetComponent<MeshRenderer>().sharedMaterial = Shapes.Mat(ghostOK ? "#6FD16F" : "#E05A4A");
+            }
+            else ghost.SetActive(false);
+            if (GameInput.MouseDown(0))
+            {
+                if (!ghostOK) { gs.Toast("Place it inside your plot fence"); return; }
+                Machine.Create(placeKind, placeTier, ghostPos, yaw + placeYaw);
+                placing = false; ghost.SetActive(false);
+                gs.Toast("Placed! Drop wood into the hopper");
+                Sfx.Play("clunk");
+            }
+            if (GameInput.MouseDown(1)) CancelPlacing();
+        }
+
+        // ---------- prompts under the crosshair ----------
+        void Prompts()
+        {
+            tip = ""; info = "";
+            if (placing) { tip = "Click to place · R turns it · right click cancels"; info = (placeKind == Machine.Kind.Mill ? "Rattlebox Mill" : Machine.Tiers[placeTier].name) + " · must sit inside your plot fence"; return; }
+            if (held != null)
+            {
+                bool nearMachine = (gs.densifier != null && FlatDist(gs.densifier.transform.position, held.transform.position) < 3f) || (gs.mill != null && FlatDist(gs.mill.transform.position, held.transform.position) < 3f);
+                tip = nearMachine ? "Lift it over the hopper to feed the machine" : "Let go to drop · drop onto a cart, the conveyor or a hopper";
+                info = held.Label() + " · worth about " + held.Value() + " coins";
+                return;
+            }
+            var pv = driving != null ? driving : pulling;
+            if (pv != null && FlatDist(pv.transform.position, gs.dockPoint) < 8f && pv.Cargo().Count > 0)
+            { tip = "Press T to tip the load onto the conveyor"; info = pv.Cargo().Count + " pieces, about " + pv.CargoValue() + " coins"; return; }
+            if (driving != null)
+            {
+                var c = driving.Cargo();
+                tip = "W/S go · A/D steer · E hop off · G strap";
+                info = c.Count > 0 ? c.Count + " on the wagon, about " + driving.CargoValue() + " coins" : "Empty wagon";
+                return;
+            }
+            RaycastHit h;
+            if (Aim(out h))
+            {
+                var seg = CuttableAt(h);
+                var p = PieceAt(h);
+                if (seg != null)
+                {
+                    float y; var cut = seg.CutNear(h.point, out y);
+                    tip = (cut != null ? "Click to cut deeper" : "Click to start a new cut here") + (p != null ? " · hold to grab" : "");
+                    string what = p != null ? p.Label() : Woods.Name(seg.kind) + (seg.branch ? " branch" : " trunk");
+                    info = what + (cut != null ? " · cut " + Mathf.Min(99, Mathf.RoundToInt(cut.depth * 100)) + "% deep" : p != null ? " · worth about " + p.Value() : "");
+                    return;
+                }
+                if (p != null) { tip = "Click and hold to grab"; info = p.Label() + " · worth about " + p.Value(); return; }
+            }
+            if (FlatDist(transform.position, gs.shopPoint) < 3.2f) { tip = "Press E to shop"; info = "Fennick & Bram: tools and machines"; return; }
+            if (pulling != null)
+            {
+                var c = pulling.Cargo();
+                tip = "F to let go · G to " + (pulling.strapped ? "unstrap" : "strap") + " the load";
+                info = c.Count > 0 ? c.Count + " on the cart, about " + pulling.CargoValue() + " coins · road east to the sell yard" : "Empty cart · drop wood on it";
+                return;
+            }
+            var nv = NearVehicle();
+            if (nv != null) tip = nv.isWagon ? "Press E to drive the ox wagon" : "Press F to pull the handcart";
+        }
+
+        // ---------- camera and body animation ----------
+        void LateUpdate()
+        {
+            float dt = Time.deltaTime;
+            if (driving != null) transform.position = driving.SeatPoint;
+            float eye = driving != null ? 0.95f : crouch ? 1.15f : 1.65f;
+            zoom = Mathf.Lerp(zoom, zoomT, Mathf.Min(1f, dt * 10f));
+            bool fp = FirstPerson;
+            head = transform.position + Vector3.up * (eye + (fp ? Mathf.Sin(bob) * 0.04f : 0f));
+            var rot = Quaternion.Euler(pitch, yaw, 0);
+            if (fp) camT.position = head;
+            else
+            {
+                var desired = head - rot * Vector3.forward * zoom + rot * Vector3.right * Mathf.Min(1f, zoom * 0.12f);
+                var d = desired - head;
+                RaycastHit h;
+                if (Physics.SphereCast(head, 0.25f, d.normalized, out h, d.magnitude, Mask, QueryTriggerInteraction.Ignore))
+                    desired = head + d.normalized * Mathf.Max(0.3f, h.distance - 0.1f);
+                float gy = Terra.H(desired.x, desired.z) + 0.4f;
+                if (desired.y < gy) desired.y = gy;
+                camT.position = desired;
+            }
+            camT.rotation = rot;
+
+            foreach (var r in fox.GetComponentsInChildren<Renderer>()) r.enabled = !fp;
+            fpArm.gameObject.SetActive(fp && driving == null);
+            fox.rotation = Quaternion.Euler(0, yaw, 0);
+            fox.localScale = new Vector3(1, crouch && driving == null ? 0.72f : 1f, 1);
+            float walk = driving != null ? 0 : Mathf.Sin(bob) * 35f;
+            legs[0].localEulerAngles = new Vector3(driving != null ? -80f : walk, 0, 0);
+            legs[1].localEulerAngles = new Vector3(driving != null ? -80f : -walk, 0, 0);
+            arms[0].localEulerAngles = new Vector3(pulling != null ? -60f : -walk * 0.7f, 0, 0);
+            float armR, fpRot = 0;
+            if (swing >= 0)
+            {
+                float k = swing / 0.38f;
+                armR = k < 0.45f ? -160f * k / 0.45f : -160f + 100f * (k - 0.45f) / 0.55f;
+                fpRot = k < 0.45f ? -70f * k / 0.45f : -70f + 110f * (k - 0.45f) / 0.55f;
+            }
+            else armR = held != null ? -80f : walk * 0.7f;
+            arms[1].localEulerAngles = new Vector3(armR, 0, 0);
+            fpArm.localEulerAngles = new Vector3(fpRot, 0, 0);
+            fpArm.localPosition = new Vector3(0.42f, -0.42f + Mathf.Sin(bob * 2f) * 0.012f, 0.75f);
+            tail.localEulerAngles = new Vector3(0, Mathf.Sin(Time.time * 3f) * 17f, 0);
+        }
+    }
+}

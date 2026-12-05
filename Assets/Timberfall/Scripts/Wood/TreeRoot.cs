@@ -1,0 +1,115 @@
+using UnityEngine;
+
+namespace Timberfall
+{
+    // A standing tree. Angular square trunks with flat, tilted leaf slabs (never round balls).
+    // Felled trees leave a stump and regrow from a sapling after a while.
+    public class TreeRoot : MonoBehaviour
+    {
+        public WoodKind kind;
+        public WoodSegment trunk;
+        public bool felled;
+        public float grow = 1f;
+        float shake;
+
+        public bool Grown { get { return grow >= 1f; } }
+
+        public static TreeRoot Make(Transform parent, float x, float z, WoodKind kind)
+        {
+            var g = new GameObject(Woods.Name(kind) + " tree");
+            g.transform.SetParent(parent, false);
+            g.transform.position = Terra.At(x, z) - Vector3.up * 0.15f;
+            g.transform.eulerAngles = new Vector3(0, Random.Range(0f, 360f), 0);
+            var t = g.AddComponent<TreeRoot>();
+            t.kind = kind;
+            int leafV = Random.Range(0, 5);
+            if (kind == WoodKind.Apple)
+            {
+                t.trunk = WoodSegment.Create(g.transform, Vector3.zero, Quaternion.identity, 3.6f, 0.78f, kind, false, 0);
+                LeafSlabs(t.trunk.transform, 4.3f, 2.2f, 2, kind, leafV);
+                int n = Random.Range(3, 5); float r0 = Random.Range(0f, 360f);
+                for (int i = 0; i < n; i++)
+                {
+                    float at = Random.Range(2.3f, 3.3f), L = Random.Range(1.8f, 2.5f);
+                    var rot = Quaternion.Euler(0, r0 + i * 360f / n + Random.Range(-15f, 15f), 0) * Quaternion.Euler(0, 0, -Random.Range(35f, 55f));
+                    var b = WoodSegment.Create(t.trunk.transform, new Vector3(0, at, 0), rot, L, 0.38f, kind, true, 0);
+                    LeafSlabs(b.transform, L + 0.25f, Random.Range(1.5f, 1.9f), 2, kind, leafV);
+                }
+            }
+            else if (kind == WoodKind.Birch)
+            {
+                t.trunk = WoodSegment.Create(g.transform, Vector3.zero, Quaternion.identity, 6.4f, 0.6f, kind, false, 0);
+                LeafSlabs(t.trunk.transform, 6.8f, 1.9f, 3, kind, leafV);
+                float r0 = Random.Range(0f, 360f);
+                for (int i = 0; i < 2; i++)
+                {
+                    float at = Random.Range(3.6f, 5f), L = Random.Range(1.4f, 2f);
+                    var rot = Quaternion.Euler(0, r0 + i * 180f, 0) * Quaternion.Euler(0, 0, -Random.Range(35f, 50f));
+                    var b = WoodSegment.Create(t.trunk.transform, new Vector3(0, at, 0), rot, L, 0.28f, kind, true, 0);
+                    LeafSlabs(b.transform, L + 0.2f, 1.3f, 2, kind, leafV);
+                }
+            }
+            else
+            {
+                t.trunk = WoodSegment.Create(g.transform, Vector3.zero, Quaternion.identity, 6f, 0.82f, kind, false, 0);
+                float[,] tiers = { { 4.4f, 1.9f }, { 3.5f, 2.9f }, { 2.6f, 3.9f }, { 1.6f, 4.9f }, { 0.8f, 5.7f } };
+                for (int i = 0; i < 5; i++)
+                {
+                    var lg = new GameObject("Needles"); lg.AddComponent<Leaf>();
+                    lg.transform.SetParent(t.trunk.transform, false);
+                    lg.transform.localPosition = new Vector3(0, tiers[i, 1], 0);
+                    Shapes.Box(lg.transform, new Vector3(tiers[i, 0], 0.55f, tiers[i, 0]), Woods.Leaf(kind, i), Vector3.zero,
+                        new Vector3(Random.Range(-3f, 3f), i * 34f, Random.Range(-3f, 3f)), false);
+                }
+            }
+            return t;
+        }
+
+        static void LeafSlabs(Transform seg, float y, float sz, int n, WoodKind kind, int v)
+        {
+            var lg = new GameObject("Leaves"); lg.AddComponent<Leaf>();
+            lg.transform.SetParent(seg, false);
+            lg.transform.localPosition = new Vector3(0, y, 0);
+            lg.transform.rotation = Quaternion.Euler(0, Random.Range(0f, 360f), 0);
+            for (int k = 0; k < n; k++)
+            {
+                var size = new Vector3(sz * Random.Range(1.1f, 1.5f), sz * 0.32f, sz * Random.Range(0.9f, 1.25f));
+                var p = k == 0 ? Vector3.zero : new Vector3(Random.Range(-0.45f, 0.45f) * sz, Random.Range(-0.15f, 0.35f) * sz, Random.Range(-0.45f, 0.45f) * sz);
+                Shapes.Box(lg.transform, size, Woods.Leaf(kind, v + k), p, new Vector3(Random.Range(-16f, 16f), Random.Range(0f, 180f), Random.Range(-16f, 16f)), false);
+            }
+        }
+
+        public void Shake() { shake = 0.3f; }
+
+        public void Felled()
+        {
+            if (felled) return;
+            felled = true;
+            Invoke("Regrow", 25f);
+        }
+
+        void Regrow()
+        {
+            var p = transform.position;
+            var t = Make(transform.parent, p.x, p.z, kind);
+            t.grow = 0.15f;
+            t.transform.localScale = Vector3.one * t.grow;
+            Destroy(gameObject);
+        }
+
+        void Update()
+        {
+            if (grow < 1f)
+            {
+                grow = Mathf.Min(1f, grow + Time.deltaTime * 0.08f);
+                transform.localScale = Vector3.one * grow;
+            }
+            if (shake > 0 && trunk != null)
+            {
+                shake -= Time.deltaTime;
+                trunk.transform.localRotation = Quaternion.Euler(0, 0, Mathf.Sin(shake * 60f) * shake * 3.5f);
+                if (shake <= 0) trunk.transform.localRotation = Quaternion.identity;
+            }
+        }
+    }
+}
