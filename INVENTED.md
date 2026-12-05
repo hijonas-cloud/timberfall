@@ -21,7 +21,8 @@ You asked me to add ideas of my own and to make sure you can go back on any of t
 | v0.12.0 | Valley map on M, places you find | Valley map | `a716876` |
 | v0.13.0 | Timber! effects: creak, lean, crash, dust, leaves, shake | Timber! effects | `ba9d3c0` |
 | v0.14.0 | Five rare "oddity" trees and the Woodbook (J) | Rare trees and the Woodbook | `6ddfbef` |
-| v0.15.0 | Biscuit the dog | Biscuit the dog | v0.15.0 |
+| v0.15.0 | Biscuit the dog | Biscuit the dog | `c41b3c8` |
+| v0.16.0 | Delivery jobs, Plume's cottage, Bram's woodshed, Wick's lamp shed, two new neighbours | Delivery jobs | v0.16.0 |
 
 ## Details
 
@@ -98,3 +99,21 @@ A cozy game needs a dog. Biscuit is a scruffy ginger dog with floppy ears and a 
 - Every so often, if there's a rare tree you haven't found within about 50 m, Biscuit catches the scent, runs over to it and barks until you come and see.
 - Switch: Extras > Biscuit the dog (hides Biscuit and the blanket).
 - Files: `Scripts/World/Dog.cs` (new), `Scripts/World/WorldBuilder.cs`, `Scripts/Player/Player.cs` (E to say hello or pet), `Scripts/Wood/Faller.cs` (bark), `Scripts/Core/Sfx.cs` (woof).
+
+### v0.16.0: Delivery jobs
+
+Now that you have trucks, I wanted places to drive to. Neighbours ask for wood brought to their door:
+
+| Who | Where | Wants | Pays |
+| --- | --- | --- | --- |
+| Auntie Plume | her new cottage on the north meadow | 5 logs of any wood, or 4 applewood logs | 260 or 220, +10 to 12 rep |
+| Bram | his new woodshed behind the shop | 4 pine logs, or 6 planks (once you own the mill) | 280 or 520, +10 to 15 rep |
+| Tamsin (new) | Whistlecliff Lookout, Rank 1 | 5 windbirch logs, or 4 dense logs (once you own a densifier) | 480 or 520, +20 to 25 rep |
+| Old Wick (new) | a lamp shed deep in Mirelight Bog, Rank 2 | 3 glowcap willow logs | 950, +30 rep |
+
+- One job at a time. It shows on a note under the commissions (with the distance), on the map, and as a glowing ring with a tall beacon at the drop-off.
+- Anything that matches inside the ring counts, on the ground or still in your truck bed, so you can simply drive in and park. Small offcuts and rare oddity wood never count.
+- A new job comes along about half a minute after you finish one. The current job is saved.
+- I added three small buildings for this (Plume's cottage, Bram's woodshed, Wick's lamp shed) and cleared the trees right where they stand.
+- Switch: Extras > Delivery jobs (the buildings stay).
+- Files: `Scripts/World/Deliveries.cs` (new), `Scripts/World/WorldBuilder.cs`, `Scripts/Vehicles/Vehicle.cs` (straps let go of delivered wood), `Scripts/Core/SaveSystem.cs`, `Scripts/UI/Hud.cs` (the note), `Scripts/UI/MapView.cs` (the pin).

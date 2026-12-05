@@ -2,6 +2,8 @@
 
 A 10-minute tour of the demo.
 
+New in v0.16.0: delivery jobs. Watch for the "DELIVERY" note, load Clementine and drive into the glowing ring.
+
 New in v0.15.0: a dog called Biscuit is asleep by your plot gate. Look at Biscuit and press E.
 
 New in v0.14.0: rare trees are hiding in the valley. Press J for the Woodbook and its hints.
@@ -87,5 +89,10 @@ New in v0.15.0:
 40. Walk to the blanket outside your plot gate, look at Biscuit and press E. Walk around, then stand still and watch.
 41. Drive Clementine with Biscuit in the back. Hop out and see Biscuit hop out too.
 42. Explore with Biscuit for a few minutes. When the "caught a scent" note appears, follow.
+
+New in v0.16.0:
+
+43. Play for a minute until a DELIVERY note appears under the commissions. Press M to see where the drop-off is.
+44. Load Clementine with the right wood, drive into the glowing ring, and park. Watch the count go up.
 
 Things that are rough on purpose: carts wobble, loads spill, big logs swing on your grab. That's the lovable jank from the plan.

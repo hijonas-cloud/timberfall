@@ -144,6 +144,13 @@ namespace Timberfall
             return list;
         }
 
+        // a strapped piece that has been taken away (delivered): drop it from the straps
+        public void Forget(WoodPiece p)
+        {
+            if (!straps.Remove(p)) return;
+            if (straps.Count == 0 && strapped) { strapped = false; if (strapVis != null) strapVis.SetActive(false); }
+        }
+
         public int CargoValue() { int s = 0; foreach (var p in Cargo()) s += p.Value(); return s; }
 
         public void ToggleStrap()

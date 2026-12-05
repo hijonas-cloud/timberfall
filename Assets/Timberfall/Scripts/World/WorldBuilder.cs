@@ -53,6 +53,9 @@ namespace Timberfall
             gs.truck = Engine.Create(Engine.Model.Pickup, Terra.At(tx, tz) + Vector3.up * 0.4f, -90f);
             gs.truck.engine.SetBroken(true);
 
+            // delivery drop-offs and the neighbours' buildings (clears a few trees, uses no random numbers)
+            Deliveries.Build(root);
+
             // a few rare trees, picked without touching the random numbers the forest was built from
             Oddities.Seed(new Vector2(tx, tz), 4f);
 
@@ -183,7 +186,7 @@ namespace Timberfall
             return b;
         }
 
-        static void Roof(Transform parent, float w, float d, float y, Material m)
+        public static void Roof(Transform parent, float w, float d, float y, Material m)
         {
             float half = d / 2f, h = d * 0.32f, len = Mathf.Sqrt(half * half + h * h) + 0.25f, a = Mathf.Atan2(h, half) * Mathf.Rad2Deg;
             Shapes.Box(parent, new Vector3(w + 0.5f, 0.22f, len), m, new Vector3(0, y + h / 2f, half / 2f), new Vector3(a, 0, 0), false);

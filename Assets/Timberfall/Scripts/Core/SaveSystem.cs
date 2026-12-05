@@ -39,6 +39,7 @@ namespace Timberfall
             public List<Commission> commissions = new List<Commission>();
             public List<string> flags = new List<string>();
             public List<int> book = new List<int>();
+            public int job = -1, jobCount;
             public string savedAt;
         }
 
@@ -51,6 +52,8 @@ namespace Timberfall
                 strapTool = gs.strapTool, clock = gs.clockMinutes, savedAt = DateTime.Now.ToString("yyyy-MM-dd HH:mm"),
                 flags = new List<string>(gs.flags),
                 book = new List<int>(gs.book),
+                job = Deliveries.I != null ? Deliveries.I.current : -1,
+                jobCount = Deliveries.I != null ? Deliveries.I.count : 0,
                 seeds = new List<int>(gs.seeds),
                 commissions = new List<Commission>(gs.commissions),
             };
@@ -119,6 +122,7 @@ namespace Timberfall
             gs.flags.Clear(); if (d.flags != null) gs.flags.AddRange(d.flags);
             gs.book = new int[Oddities.BookSize];
             if (d.book != null) for (int i = 0; i < d.book.Count && i < gs.book.Length; i++) gs.book[i] = d.book[i];
+            if (Deliveries.I != null && d.job >= 0 && d.job < Deliveries.I.jobs.Length) { Deliveries.I.current = d.job; Deliveries.I.count = d.jobCount; }
             gs.SyncRank();
 
             foreach (var p in new List<WoodPiece>(gs.pieces)) if (p != null) UnityEngine.Object.Destroy(p.gameObject);

@@ -20,6 +20,7 @@ namespace Timberfall
             new Info("juice", "Timber! effects", "Trees creak when they're nearly through, lean, then crash down with dust, falling leaves and a little screen shake. Each axe hit kicks a bit.", "v0.13"),
             new Info("oddities", "Rare trees and the Woodbook", "Five kinds of rare tree hide around the valley, worth far more than plain wood. Walk near one to log it in your Woodbook (J). Switching this takes effect the next time you start the game.", "v0.14"),
             new Info("dog", "Biscuit the dog", "A ginger dog asleep by your plot gate. Say hello and Biscuit follows you, rides in your truck, and sniffs out rare trees you haven't found.", "v0.15"),
+            new Info("deliveries", "Delivery jobs", "Neighbours ask for wood at their door: Plume's cottage, Bram's woodshed, the lookout and the bog. Drive it into the glowing ring. Pays better than selling.", "v0.16"),
         };
 
         static readonly Dictionary<string, bool> cache = new Dictionary<string, bool>();

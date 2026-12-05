@@ -1,5 +1,13 @@
 # Changelog
 
+## v0.16.0 — delivery jobs (2026-12-05)
+
+- Neighbours now ask for wood delivered to their door: Auntie Plume at her new cottage on the north meadow, Bram at his new woodshed behind the shop, Tamsin at Whistlecliff Lookout (Rank 1) and Old Wick at his lamp shed in Mirelight Bog (Rank 2).
+- The current job is pinned under the commissions with how far away it is, marked on the map, and lit up in the world with a glowing ring and a tall beacon.
+- Park inside the ring, or drop the wood there: anything that matches is taken and counted, even straight from your truck bed. Deliveries pay more than selling the same wood, plus rep.
+- Small offcuts and rare oddity wood don't count, so you can't lose a ghost birch by accident.
+- Switch: Esc > Extras > Delivery jobs.
+
 ## v0.15.0 — Biscuit (2026-12-05)
 
 - Biscuit, a ginger dog, is asleep on a blanket outside your plot gate. Look at Biscuit and press E to say hello.

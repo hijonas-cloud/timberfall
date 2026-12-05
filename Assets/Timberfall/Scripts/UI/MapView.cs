@@ -138,6 +138,23 @@ namespace Timberfall
                 GUI.Label(lr, nc, lbl);
             }
 
+            // today's delivery drop-off
+            var dj = Deliveries.I != null ? Deliveries.I.Current : null;
+            if (dj != null)
+            {
+                var sp = Deliveries.I.SpotFor(dj);
+                if (sp != null)
+                {
+                    var c = ToMap(mr, sp.pos.x, sp.pos.z);
+                    float k = 1f + 0.15f * Mathf.Sin(Time.unscaledTime * 4f);
+                    Icons.Draw(new Rect(c.x - 16 * k, c.y - 30 * k, 32 * k, 32 * k), "crate");
+                    var nc = new GUIContent("Deliver: " + sp.name); float nw = lbl.CalcSize(nc).x + 12;
+                    var lr = new Rect(Mathf.Clamp(c.x - nw / 2, mr.x + 4, mr.xMax - nw - 4), c.y + 4, nw, 18);
+                    GUI.DrawTexture(lr, Ui.Round(new Color(1f, 0.93f, 0.75f, 0.95f), new Color(0, 0, 0, 0), 0, new Color(0, 0, 0, 0), 0, 8));
+                    GUI.Label(lr, nc, lbl);
+                }
+            }
+
             // your vehicles
             foreach (var v in gs.Vehicles)
             {

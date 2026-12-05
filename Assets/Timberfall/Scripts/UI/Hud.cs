@@ -495,6 +495,21 @@ namespace Timberfall
                 GUI.Label(new Rect(cr.xMax - 86, cr.y + 32 + i * 24, 70, 22), "+" + c.coins, gsS);
             }
 
+            // delivery note
+            var dj = Deliveries.I != null ? Deliveries.I.Current : null;
+            if (dj != null)
+            {
+                var sp = Deliveries.I.SpotFor(dj);
+                var dr = new Rect(W - 300, cr.yMax + 12, 280, 96);
+                GUI.Box(dr, GUIContent.none, Ui.Get("note"));
+                Icons.Draw(new Rect(dr.xMax - 50, dr.y + 8, 40, 40), "crate");
+                GUI.Label(new Rect(dr.x + 16, dr.y + 12, dr.width - 70, 18), "DELIVERY · " + dj.who.ToUpperInvariant(), Ui.Get("label"));
+                GUI.Label(new Rect(dr.x + 16, dr.y + 30, dr.width - 70, 40), dj.need + " " + dj.what, Ui.Get("tiny"));
+                string far = sp != null && p != null ? " · " + Mathf.RoundToInt(Vector3.Distance(p.transform.position, sp.pos)) + " m" : "";
+                Ui.Pips(new Rect(dr.x + 16, dr.y + 64, dr.width - 32, 8), Deliveries.I.count, dj.need, Ui.Amber);
+                GUI.Label(new Rect(dr.x + 16, dr.y + 74, dr.width - 32, 20), "to " + (sp != null ? sp.name : "?") + far + " · pays " + dj.pay, Ui.Get("tiny"));
+            }
+
             // wind and market banner
             string banner = "";
             if (RoadEvents.I != null && RoadEvents.I.rushT > 0)
