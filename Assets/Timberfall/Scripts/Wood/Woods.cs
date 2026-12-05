@@ -19,15 +19,56 @@ namespace Timberfall
             if (bonus > 0) return Shapes.Mat("#4A2F1D");
             switch (k) { case WoodKind.Pine: return Shapes.Mat("#6B4A2E"); case WoodKind.Birch: return Shapes.Mat("#ECE7DA"); case WoodKind.Willow: return Shapes.Mat("#3F4A44"); default: return Shapes.Mat("#7A4E2D"); }
         }
+        // A cut end, with its growth rings. Each wood has its own colour; the willow's glows teal.
         public static Material Ring(WoodKind k, float bonus)
         {
-            if (bonus > 0) return Shapes.Mat("#B98C5A");
-            if (k == WoodKind.Willow) return Shapes.Glow("#7FE3D0", 1.1f);   // the cut face glows teal
-            return k == WoodKind.Birch ? Shapes.Mat("#F3E6CC") : Shapes.Mat("#E8C79A");
+            if (bonus > 0) return BareEnd(k, bonus, 0);
+            if (k == WoodKind.Willow) return WoodTex.Mat("ring willow", WoodTex.Rings, Shapes.Hex("#7FE3D0"), 0.12f, 1.1f);
+            return WoodTex.Mat("ring " + (int)k, WoodTex.Rings, Shapes.Hex(k == WoodKind.Birch ? "#F3E6CC" : k == WoodKind.Pine ? "#EDCF98" : "#EBC49C"), 0.12f, 0f);
         }
+
+        // ---------- bare wood ----------
+        // Wood that has been through the densifier comes out stripped of its bark, showing the tree's own
+        // wood: rosy applewood, honey pine, creamy windbirch, glowing teal willow. Each densifier tier
+        // squeezes it a shade deeper and glossier, so you can tell a Mk V log from a Mk I at a glance.
+        static readonly string[] BareLight = { "#E6B98C", "#ECCB8A", "#F4E8D0", "#93DFCF" };   // Apple, Pine, Birch, Willow
+        static readonly string[] BareDeep = { "#9E4F2C", "#B36F2A", "#CFA567", "#2E9E88" };
+
+        public static Color BareColor(WoodKind k, float bonus, int odd)
+        {
+            int i = Mathf.Clamp((int)k, 0, BareLight.Length - 1);
+            var c = Color.Lerp(Shapes.Hex(BareLight[i]), Shapes.Hex(BareDeep[i]), 0.2f + 0.5f * Mathf.Clamp01(bonus));
+            // rare wood keeps a hint of what made it special: ghostly white, gold, or the twistwood's russet
+            string o = odd == 1 ? "#F1F3EE" : odd == 2 ? "#F2C95E" : odd == 3 ? "#C98F4E" : null;
+            if (o != null) c = Color.Lerp(c, Shapes.Hex(o), 0.7f);
+            return c;
+        }
+
+        static float BareGlow(WoodKind k, int odd) { return k == WoodKind.Willow ? 0.45f : odd == 2 ? 0.3f : odd == 1 ? 0.12f : 0f; }
+
+        // The four long sides of a bare log, with the grain running along it.
+        public static Material Bare(WoodKind k, float bonus, int odd)
+        {
+            return WoodTex.Mat("bare " + (int)k + " " + Mathf.RoundToInt(bonus * 100f) + " " + odd, WoodTex.Grain,
+                BareColor(k, bonus, odd), 0.25f + 0.3f * Mathf.Clamp01(bonus), BareGlow(k, odd));
+        }
+
+        // The ends of a bare log: a little lighter than the sides, with rings.
+        public static Material BareEnd(WoodKind k, float bonus, int odd)
+        {
+            return WoodTex.Mat("bare end " + (int)k + " " + Mathf.RoundToInt(bonus * 100f) + " " + odd, WoodTex.Rings,
+                Color.Lerp(BareColor(k, bonus, odd), Color.white, 0.22f), 0.2f + 0.3f * Mathf.Clamp01(bonus), k == WoodKind.Willow ? 1f : BareGlow(k, odd));
+        }
+
         public static Material Plank(WoodKind k, float bonus)
         {
-            if (bonus > 0) return Shapes.Mat("#B98C5A");
+            if (bonus > 0)
+            {
+                // dense planks keep their wood's colour too, a shade deeper per tier
+                var c = Color.Lerp(BareColor(k, bonus, 0), Color.white, 0.12f);
+                string hex = "#" + ColorUtility.ToHtmlStringRGB(c);
+                return k == WoodKind.Willow ? Shapes.Glow(hex, 0.4f) : Shapes.Mat(hex, 0f, 0.25f + 0.3f * Mathf.Clamp01(bonus));
+            }
             switch (k) { case WoodKind.Pine: return Shapes.Mat("#E9CE9C"); case WoodKind.Birch: return Shapes.Mat("#F5EAD3"); case WoodKind.Willow: return Shapes.Glow("#A8E8DA", 0.5f); default: return Shapes.Mat("#E8C79A"); }
         }
         public static Material CutMat { get { return Shapes.Mat("#F1D9AE"); } }

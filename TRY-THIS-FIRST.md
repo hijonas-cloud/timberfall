@@ -2,6 +2,8 @@
 
 A 10-minute tour of the demo.
 
+New in v0.16.2: put a log through the densifier. It comes out with the bark off, in its own wood colour.
+
 New in v0.16.1: the crash when a felled tree hit the ground is fixed. Chop a few trees and let them land.
 
 New in v0.16.0: delivery jobs. Watch for the "DELIVERY" note, load Clementine and drive into the glowing ring.
@@ -96,5 +98,9 @@ New in v0.16.0:
 
 43. Play for a minute until a DELIVERY note appears under the commissions. Press M to see where the drop-off is.
 44. Load Clementine with the right wood, drive into the glowing ring, and park. Watch the count go up.
+
+New in v0.16.2:
+
+45. Densify a pine log and a windbirch log and put them side by side: bare honey pine, bare cream birch. Look at the cut ends for the growth rings.
 
 Things that are rough on purpose: carts wobble, loads spill, big logs swing on your grab. That's the lovable jank from the plan.

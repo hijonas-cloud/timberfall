@@ -101,7 +101,7 @@ namespace Timberfall
                 // twistwood: dark spiral bands up the trunk, and the needle tiers wound round further
                 var band = Shapes.Mat("#4A2F1D");
                 for (int k = 0; k < 7; k++)
-                    Shapes.Box(trunk, new Vector3(t.trunk.W * 1.06f, 0.12f, t.trunk.W * 1.06f), band, new Vector3(0, 0.5f + k * 0.62f, 0), new Vector3(18f, k * 52f, 0), false);
+                    Shapes.Box(trunk, new Vector3(t.trunk.W * 1.06f, 0.12f, t.trunk.W * 1.06f), band, new Vector3(0, 0.5f + k * 0.62f, 0), new Vector3(18f, k * 52f, 0), false).name = "Twist band";
                 int n = 0;
                 foreach (var l in t.GetComponentsInChildren<Leaf>()) { l.transform.localRotation = Quaternion.Euler(0, n * 47f, 0) * l.transform.localRotation; n++; }
             }

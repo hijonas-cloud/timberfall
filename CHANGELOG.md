@@ -1,5 +1,13 @@
 # Changelog
 
+## v0.16.2 — bare wood from the densifier (2026-12-05)
+
+- Logs that come out of the densifier now have their bark stripped and show the tree's own wood: rosy applewood, honey pine, creamy windbirch and glowing teal willow, with grain running along the log. Before, every dense log turned the same dark brown.
+- Each densifier tier squeezes the wood a shade deeper and glossier, so a Mk V log looks richer than a Mk I.
+- Rare wood keeps a hint of what made it special when it's densified (ghostly white, gold, or the twistwood's russet, whose spiral bands become spiral grain).
+- Dense planks and anything crafted from them keep their wood's colour too, instead of one brown for all.
+- Every cut end, dense or not, now shows growth rings round a dark centre.
+
 ## v0.16.1 — crash fix: trees hitting the ground (2026-12-05)
 
 - **Fixed: the game could crash when a felled tree hit the ground.** The landing show (dust, leaves, crash sound) was being built while Unity was still in the middle of reporting the collision. Now the tree only notes that it landed, and the show plays a moment later, outside the physics step.

@@ -23,6 +23,7 @@ You asked me to add ideas of my own and to make sure you can go back on any of t
 | v0.14.0 | Five rare "oddity" trees and the Woodbook (J) | Rare trees and the Woodbook | `6ddfbef` |
 | v0.15.0 | Biscuit the dog | Biscuit the dog | `c41b3c8` |
 | v0.16.0 | Delivery jobs, Plume's cottage, Bram's woodshed, Wick's lamp shed, two new neighbours | Delivery jobs | `e2c44a5` |
+| v0.16.2 | Growth rings on every cut end, dense wood a shade deeper per densifier tier | none, ask me | v0.16.2 |
 
 ## Details
 
@@ -117,3 +118,11 @@ Now that you have trucks, I wanted places to drive to. Neighbours ask for wood b
 - I added three small buildings for this (Plume's cottage, Bram's woodshed, Wick's lamp shed) and cleared the trees right where they stand.
 - Switch: Extras > Delivery jobs (the buildings stay).
 - Files: `Scripts/World/Deliveries.cs` (new), `Scripts/World/WorldBuilder.cs`, `Scripts/Vehicles/Vehicle.cs` (straps let go of delivered wood), `Scripts/Core/SaveSystem.cs`, `Scripts/UI/Hud.cs` (the note), `Scripts/UI/MapView.cs` (the pin).
+
+### v0.16.2: Growth rings and densifier shades
+
+You asked for wood that comes out of the densifier to lose its bark and show the colour of its tree. That part is yours. Two touches on top are mine:
+
+- **Growth rings.** Every cut end (on any log, dense or not) shows rings round a dark centre and a couple of drying cracks, painted in code. Undo: ask me and cut ends go back to one flat colour.
+- **Shades per tier.** Each densifier tier makes the bare wood a little deeper and glossier (Mk I honey pine, Mk V amber pine), so you can see how far a log has been squeezed. Undo: ask me and every tier gives the same shade.
+- Files: `Scripts/Wood/WoodTex.cs` (new: the grain and ring pictures), `Scripts/Wood/Woods.cs` (the bare-wood colours), `Scripts/Wood/WoodSegment.cs`, `Scripts/Wood/Oddities.cs`.

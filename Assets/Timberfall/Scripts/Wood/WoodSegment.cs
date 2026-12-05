@@ -48,10 +48,25 @@ namespace Timberfall
             capTop.localPosition = new Vector3(0, L - 0.005f, 0);
             capBot.localPosition = new Vector3(0, 0.005f, 0);
             capTop.localScale = capBot.localScale = new Vector3(W * 0.86f, 0.02f, W * 0.86f);
-            var bark = odd != 0 && bonus <= 0 ? Oddities.Bark(odd) : null;
-            var ring = odd != 0 && bonus <= 0 ? Oddities.Ring(odd) : null;
-            vis.GetComponent<MeshRenderer>().sharedMaterial = bark != null ? bark : Woods.Bark(kind, bonus);
-            capTop.GetComponent<MeshRenderer>().sharedMaterial = capBot.GetComponent<MeshRenderer>().sharedMaterial = ring != null ? ring : Woods.Ring(kind, bonus);
+            Material side, end;
+            if (bonus > 0)
+            {
+                // through the densifier: bark off, the tree's own wood showing (see Woods.Bare)
+                side = Woods.Bare(kind, bonus, odd);
+                end = Woods.BareEnd(kind, bonus, odd);
+                // the twistwood's spiral bands become its spiral grain
+                foreach (Transform ch in transform)
+                    if (ch.name == "Twist band") { var r = ch.GetComponent<MeshRenderer>(); if (r != null) r.sharedMaterial = Shapes.Mat("#" + ColorUtility.ToHtmlStringRGB(Woods.BareColor(kind, bonus, odd) * 0.78f)); }
+            }
+            else
+            {
+                var ob = odd != 0 ? Oddities.Bark(odd) : null;
+                var or = odd != 0 ? Oddities.Ring(odd) : null;
+                side = ob != null ? ob : Woods.Bark(kind, 0f);
+                end = or != null ? or : Woods.Ring(kind, 0f);
+            }
+            vis.GetComponent<MeshRenderer>().sharedMaterial = side;
+            capTop.GetComponent<MeshRenderer>().sharedMaterial = capBot.GetComponent<MeshRenderer>().sharedMaterial = end;
             col.center = vis.localPosition;
             col.size = vis.localScale;
         }
