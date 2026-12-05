@@ -1,5 +1,13 @@
 # Changelog
 
+## v0.10.0 — numbered toolbelt and painted icons (2026-12-05)
+
+- The hotbar is now a toolbelt with six numbered slots. Press **1** axe, **2** bucksaw, **3** pike pole, **4** strap tool, **5** seeds, **6** hooded lantern. The tool shows in your hand, in first and third person.
+- Left click uses whatever is in your hand: the axe chops, the bucksaw saws logs on the ground (2.2 times the axe's speed, but it can't fell standing trees), the pike hooks a log from twice as far away, the strap tool straps the nearest load, seeds plant where you aim (press 5 again to change the seed), and the lantern, held up, lights twice as far at night.
+- Tools you don't own yet sit in the hotbar as a faded picture with a padlock, so you can see what to save for.
+- Every shop item, tool and seed has a real painted picture instead of a coloured block: axes for each tier, the bucksaw, pike, strap, seed pouch, all four seeds, lantern, cap, flannel, charm, hickory handle, mill, workbench, each densifier tier (with gold stars per tier), windbreak, conveyor, plank mat, ox wagon, trailer and a coin. They are drawn by code (`UI/IconArt.cs`), so there are still no image files to import.
+- Changed: the bucksaw and the pike pole now work when they are in your hand, not passively. Holding click to grab still works with any tool, and Q, Z and G still work as before.
+
 ## v0.9.0 — cozy woodshop UI (2026-12-05)
 
 - New look for every screen: wooden frames, parchment panels, rounded amber buttons that press down, and two friendly fonts (Fredoka for titles, Nunito for text, both free under the SIL Open Font License).

@@ -102,6 +102,12 @@ namespace Timberfall
                     s.onNormal.background = Round(Shapes.Hex("#FFF4E0"), Amber, 3, Shapes.Hex("#E3B07E"), 4, 14); s.onNormal.textColor = Ink;
                     s.onHover.background = s.onNormal.background; s.onHover.textColor = Ink;
                     break;
+                case "slot": s = Box(name, Round(Parchment, Shapes.Hex("#8A5A33"), 3, Shapes.Hex("#5A3A24"), 4, 14), 14, 3, 4, new RectOffset(8, 8, 8, 12)); break;
+                case "slotOn": s = Box(name, Round(Shapes.Hex("#FFF4E0"), Amber, 4, Shapes.Hex("#A85E22"), 5, 14), 14, 4, 5, new RectOffset(8, 8, 8, 12)); break;
+                case "badge":
+                    s = Box(name, Round(Ink, clear, 0, clear, 0, 9), 9, 0, 0, new RectOffset(6, 6, 1, 2));
+                    s.normal.textColor = Cream; s.alignment = TextAnchor.MiddleCenter; s.wordWrap = false; s.fontSize = 12; s.font = Display;
+                    break;
                 case "detail": s = Box(name, Round(Shapes.Hex("#F3E6CC"), clear, 0, clear, 0, 14), 14, 0, 0, new RectOffset(14, 14, 14, 14)); break;
                 case "pillDark":
                     s = Box(name, Round(Ink, clear, 0, clear, 0, 16), 16, 0, 0, new RectOffset(16, 16, 7, 7));

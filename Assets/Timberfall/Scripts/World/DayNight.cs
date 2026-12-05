@@ -62,7 +62,12 @@ namespace Timberfall
                     lantern.range = 16f;
                     lantern.shadows = LightShadows.None;
                 }
-                lantern.intensity = Mathf.Lerp(2.2f, 0f, d * 1.4f);
+                // on your belt it glows softly; held up (tool 6) it lights much further
+                bool up = p.LanternHeld;
+                lantern.range = up ? 26f : 13f;
+                lantern.intensity = Mathf.Lerp(up ? 3f : 1.8f, 0f, d * 1.4f);
+                lantern.transform.localPosition = up ? new Vector3(0.5f, 2.2f, 0.6f) : new Vector3(0.45f, 1.3f, 0.3f);
+                foreach (var r in lantern.GetComponentsInChildren<MeshRenderer>()) r.enabled = !up;
                 lantern.enabled = lantern.intensity > 0.05f;
             }
         }

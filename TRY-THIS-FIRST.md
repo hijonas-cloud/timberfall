@@ -2,7 +2,7 @@
 
 A 10-minute tour of the demo.
 
-New in v0.9.0: look at the title menu, press Esc for the pause card, and press E at Fennick's to see the new shop. Screenshots of anything that looks off (text cut off, blurry corners, wrong colours) are very welcome.
+New in v0.10.0: the hotbar is a numbered toolbelt. Press 1 to 6 to change what's in your hand (axe, bucksaw, pike, strap, seeds, lantern), and every item in the shop and hotbar has a painted picture. Screenshots of anything that looks off are very welcome.
 
 1. Press Play, click "Click to start". Scroll the mouse wheel in and out: all the way in is first person.
 2. Walk to the handcart beside you and press **F** to pull it. It already holds three pine logs.
@@ -32,7 +32,7 @@ New in v0.4.0:
 
 New in v0.5.0:
 
-19. Buy the seed pouch, the cap and the pike pole. Run around to watch the cap flop, and grab a log from twice as far away.
+19. Buy the seed pouch, the cap and the pike pole. Run around to watch the cap flop, then press 3 for the pike and click a log to hook it from twice as far away.
 20. Buy a few conveyor sections and line them up into your Densifier's hopper.
 21. With the ox wagon bought, buy the log trailer. Drive and watch it follow you. Press F beside it to unhitch it.
 

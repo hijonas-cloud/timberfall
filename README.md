@@ -20,7 +20,8 @@ The project uses Unity's Built-in renderer, so it opens with no extra packages. 
 | Look, walk, run | Mouse, W A S D, Shift |
 | Zoom first person to third person | Mouse wheel |
 | Jump, crouch | Space, C |
-| Chop where you aim | Left click |
+| Pick a tool: axe, bucksaw, pike, strap, seeds, lantern | 1 to 6 (press 5 again to change the seed) |
+| Use the tool in your hand (chop, saw, hook, strap, plant) | Left click |
 | Grab and carry wood | Click and hold (or hold right click), let go to drop |
 | Pull the handcart | F |
 | Drive the ox wagon, shop | E |

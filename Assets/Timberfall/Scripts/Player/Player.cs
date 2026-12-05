@@ -29,7 +29,54 @@ namespace Timberfall
         public bool Zipping { get { return zip != null; } }
 
         float stepDist;
-        float Reach { get { return gs.Has("pike") ? 9.6f : 4.8f; } }
+        float Reach { get { return tool == TPike ? 9.6f : 4.8f; } }
+
+        // ---------- the toolbelt: number keys 1 to 6 pick what's in your hand ----------
+        public const int TAxe = 0, TSaw = 1, TPike = 2, TStrap = 3, TSeeds = 4, TLantern = 5, ToolCount = 6;
+        public int tool;
+        public float toolPopT;   // how long the hotbar keeps showing the tool's name after you switch
+        readonly Transform[] tpTool = new Transform[ToolCount], fpTool = new Transform[ToolCount];
+        int builtAxeTier = -1;
+        static readonly Btn[] ToolKeys = { Btn.N1, Btn.N2, Btn.N3, Btn.N4, Btn.N5, Btn.N6 };
+
+        public bool ToolOwned(int i)
+        {
+            if (gs == null) return i == TAxe || i == TSeeds;
+            switch (i)
+            {
+                case TSaw: return gs.Has("bucksaw");
+                case TPike: return gs.Has("pike");
+                case TStrap: return gs.strapTool;
+                case TLantern: return gs.Has("lantern");
+                default: return true;
+            }
+        }
+
+        public string ToolName(int i)
+        {
+            switch (i)
+            {
+                case TSaw: return "Bucksaw";
+                case TPike: return "Pike pole";
+                case TStrap: return "Strap tool";
+                case TSeeds: return Woods.Name((WoodKind)SeedSel) + " seeds × " + (gs != null ? gs.seeds[SeedSel] : 0);
+                case TLantern: return "Hooded lantern";
+                default: return gs != null ? GameState.AxeNames[gs.axeTier] : "Axe";
+            }
+        }
+
+        static readonly string[] ToolShop = { "", "a bucksaw (60)", "a pike pole (120)", "a strap tool (40)", "", "a hooded lantern (350, Rank 2)" };
+
+        public void SelectTool(int i)
+        {
+            if (i < 0 || i >= ToolCount) return;
+            if (!ToolOwned(i)) { gs.Toast("No " + ToolShop[i].Split('(')[0].Trim().Substring(2) + " yet. Fennick sells " + ToolShop[i]); Sfx.Play("clunk", 0.4f); return; }
+            if (i == TSeeds && tool == TSeeds) CycleSeed();
+            if (i != tool) { tool = i; swing = -1f; Sfx.Play("tick", 0.7f); }
+            toolPopT = 2f;
+        }
+
+        public bool LanternHeld { get { return tool == TLantern && driving == null; } }
         float SwingLen { get { return gs.Has("hickory") ? 0.3f : 0.38f; } }
         Transform hat, hatBrim, bandana;
         MeshRenderer shirtR;
@@ -63,6 +110,7 @@ namespace Timberfall
             cg.AddComponent<AudioListener>();
             p.BuildFox();
             p.BuildFirstPersonArm();
+            p.BuildTools();
             return p;
         }
 
@@ -91,9 +139,6 @@ namespace Timberfall
                 Shapes.Box(arms[i], new Vector3(0.2f, 0.62f, 0.22f), shirt, new Vector3(0, -0.28f, 0));
                 Shapes.Box(arms[i], new Vector3(0.2f, 0.16f, 0.22f), fur, new Vector3(0, -0.64f, 0));
             }
-            var axe = new GameObject("Axe").transform; axe.SetParent(arms[1], false); axe.localPosition = new Vector3(0, -0.66f, 0.1f);
-            Shapes.Box(axe, new Vector3(0.06f, 0.08f, 0.9f), Shapes.Mat("#A9754A"), new Vector3(0, 0, 0.3f));
-            Shapes.Box(axe, new Vector3(0.08f, 0.3f, 0.22f), Shapes.Mat("#8C979B", 0.5f, 0.5f), new Vector3(0, 0.1f, 0.72f));
             tail = Shapes.Box(fox, new Vector3(0.3f, 0.3f, 0.9f), fur, new Vector3(0, 0.85f, -0.6f)).transform;
             Compat.SetLayerRecursive(fox.gameObject, IgnoreLayer);
         }
@@ -104,10 +149,81 @@ namespace Timberfall
             Shapes.Box(fpArm, new Vector3(0.2f, 0.2f, 0.6f), Shapes.Mat("#B5503A"), new Vector3(0.05f, -0.05f, -0.25f));
             Shapes.Box(fpArm, new Vector3(0.16f, 0.16f, 0.45f), Shapes.Mat("#D9772B"), new Vector3(0, 0, 0.1f));
             Shapes.Box(fpArm, new Vector3(0.18f, 0.18f, 0.18f), Shapes.Mat("#D9772B"), new Vector3(0, 0, 0.34f));
-            var axe = new GameObject("Axe").transform; axe.SetParent(fpArm, false); axe.localPosition = new Vector3(0, 0, 0.34f);
-            Shapes.Box(axe, new Vector3(0.05f, 0.85f, 0.05f), Shapes.Mat("#A9754A"), new Vector3(0, 0.25f, 0));
-            Shapes.Box(axe, new Vector3(0.06f, 0.18f, 0.26f), Shapes.Mat("#8C979B", 0.5f, 0.5f), new Vector3(0, 0.6f, 0.1f));
             Compat.SetLayerRecursive(fpArm.gameObject, IgnoreLayer);
+        }
+
+        // One model per tool, in the fox's right hand (third person) and in the first-person hand.
+        // Models are built along +Y from the hand, with the "front" of the tool facing +Z.
+        void BuildTools()
+        {
+            builtAxeTier = gs != null ? gs.axeTier : 0;
+            var tpRot = Quaternion.AngleAxis(180f, new Vector3(0, 1, 1).normalized);   // +Y forward, +Z up, in the arm's frame
+            for (int i = 0; i < ToolCount; i++)
+            {
+                if (tpTool[i] != null) Destroy(tpTool[i].gameObject);
+                if (fpTool[i] != null) Destroy(fpTool[i].gameObject);
+                var tp = new GameObject("Tool " + i).transform; tp.SetParent(arms[1], false);
+                tp.localPosition = new Vector3(0, -0.66f, 0.05f); tp.localRotation = tpRot;
+                ToolModel(tp, i);
+                var fp = new GameObject("FP tool " + i).transform; fp.SetParent(fpArm, false);
+                fp.localPosition = new Vector3(0, 0, 0.34f);
+                ToolModel(fp, i);
+                tpTool[i] = tp; fpTool[i] = fp;
+            }
+            Compat.SetLayerRecursive(fox.gameObject, IgnoreLayer);
+            Compat.SetLayerRecursive(fpArm.gameObject, IgnoreLayer);
+        }
+
+        void ToolModel(Transform t, int i)
+        {
+            var grey = Shapes.Mat("#6D7177", 0.5f, 0.45f);
+            switch (i)
+            {
+                case TSaw:
+                {
+                    var w = Shapes.Mat("#B07A45");
+                    Shapes.Box(t, new Vector3(0.05f, 0.55f, 0.05f), w, new Vector3(0, 0.2f, 0));
+                    Shapes.Box(t, new Vector3(0.05f, 0.55f, 0.05f), w, new Vector3(0, 0.2f, 0.52f));
+                    Shapes.Box(t, new Vector3(0.04f, 0.04f, 0.52f), w, new Vector3(0, 0.22f, 0.26f));
+                    Shapes.Box(t, new Vector3(0.012f, 0.07f, 0.6f), Shapes.Mat("#B8BFC6", 0.5f, 0.6f), new Vector3(0, -0.04f, 0.26f));
+                    Shapes.Box(t, new Vector3(0.02f, 0.02f, 0.5f), Shapes.Mat("#E8D3A8"), new Vector3(0, 0.46f, 0.26f));
+                    break;
+                }
+                case TPike:
+                    Shapes.Box(t, new Vector3(0.045f, 1.7f, 0.045f), Shapes.Mat("#CFA46C"), new Vector3(0, 0.55f, 0));
+                    Shapes.Box(t, new Vector3(0.06f, 0.1f, 0.06f), grey, new Vector3(0, 1.42f, 0));
+                    Shapes.Box(t, new Vector3(0.035f, 0.2f, 0.035f), Shapes.Mat("#9AA1A8", 0.5f, 0.5f), new Vector3(0, 1.56f, 0));
+                    Shapes.Box(t, new Vector3(0.03f, 0.03f, 0.14f), grey, new Vector3(0, 1.4f, 0.08f));
+                    Shapes.Box(t, new Vector3(0.03f, 0.1f, 0.03f), grey, new Vector3(0, 1.36f, 0.15f));
+                    break;
+                case TStrap:
+                    Shapes.Box(t, new Vector3(0.14f, 0.1f, 0.22f), Shapes.Mat("#E8A838"), new Vector3(0, 0.08f, 0.04f));
+                    Shapes.Box(t, new Vector3(0.03f, 0.03f, 0.2f), grey, new Vector3(0.06f, 0.15f, 0.1f));
+                    Shapes.Box(t, new Vector3(0.18f, 0.04f, 0.18f), Shapes.Mat("#C9772F"), new Vector3(0, 0.16f, 0.2f));
+                    Shapes.Box(t, new Vector3(0.14f, 0.12f, 0.04f), Shapes.Mat("#C9772F"), new Vector3(0, 0.08f, 0.3f));
+                    break;
+                case TSeeds:
+                    Shapes.Box(t, new Vector3(0.17f, 0.17f, 0.15f), Shapes.Mat("#A9754A"), new Vector3(0, 0.1f, 0.04f));
+                    Shapes.Box(t, new Vector3(0.1f, 0.05f, 0.09f), Shapes.Mat("#7A4E2D"), new Vector3(0, 0.2f, 0.04f));
+                    Shapes.Box(t, new Vector3(0.025f, 0.1f, 0.025f), Shapes.Mat("#5E9E45"), new Vector3(0, 0.27f, 0.04f));
+                    Shapes.Box(t, new Vector3(0.09f, 0.02f, 0.05f), Shapes.Mat("#7FBF5A"), new Vector3(0.03f, 0.32f, 0.04f), new Vector3(0, 0, 20), false);
+                    break;
+                case TLantern:
+                    Shapes.Box(t, new Vector3(0.02f, 0.12f, 0.02f), Shapes.Mat("#3E3E44"), new Vector3(0, 0.02f, 0.06f));
+                    Shapes.Box(t, new Vector3(0.16f, 0.2f, 0.16f), Shapes.Glow("#F7C66B", 2f), new Vector3(0, -0.14f, 0.06f));
+                    Shapes.Box(t, new Vector3(0.21f, 0.05f, 0.21f), Shapes.Mat("#3E3E44", 0.5f, 0.3f), new Vector3(0, -0.02f, 0.06f));
+                    Shapes.Box(t, new Vector3(0.19f, 0.03f, 0.19f), Shapes.Mat("#3E3E44", 0.5f, 0.3f), new Vector3(0, -0.25f, 0.06f));
+                    break;
+                default:
+                {
+                    int tier = gs != null ? gs.axeTier : 0;
+                    string head = tier == 0 ? "#8C8F93" : tier == 1 ? "#6D7177" : "#AAB3BC";
+                    Shapes.Box(t, new Vector3(0.05f, 0.85f, 0.05f), Shapes.Mat(gs != null && gs.Has("hickory") ? "#7A4E2D" : "#A9754A"), new Vector3(0, 0.25f, 0));
+                    Shapes.Box(t, new Vector3(0.06f, 0.18f, 0.26f), Shapes.Mat(head, 0.5f, 0.5f), new Vector3(0, 0.6f, 0.1f));
+                    if (tier > 0) Shapes.Box(t, new Vector3(0.064f, 0.2f, 0.04f), Shapes.Mat(tier == 2 ? "#F4F8FA" : "#D3D8DD", 0.6f, 0.7f), new Vector3(0, 0.6f, 0.23f));
+                    break;
+                }
+            }
         }
 
         Vector3 Flat(Vector3 v) { v.y = 0; return v; }
@@ -136,6 +252,9 @@ namespace Timberfall
             if (GameInput.Down(Btn.R) && placing) placeYaw += 90f;
             if (GameInput.Down(Btn.Q) && driving == null && !placing) PlantSeed();
             if (GameInput.Down(Btn.Z)) CycleSeed();
+            if (driving == null && zip == null)
+                for (int i = 0; i < ToolCount; i++) if (GameInput.Down(ToolKeys[i])) SelectTool(i);
+            if (toolPopT > 0) toolPopT -= dt;
             if (GameInput.Down(Btn.P)) { gs.coins += 1000; gs.Toast("Demo shortcut: +1,000 coins"); Sfx.Play("coin"); }
 
             if (zip != null) { RideZip(dt); Prompts(); return; }
@@ -253,9 +372,16 @@ namespace Timberfall
             RaycastHit h;
             if (GameInput.MouseDown(1) && held == null) TryGrab();
             if (GameInput.MouseUp(1) && held != null) Drop();
-            if (GameInput.MouseDown(0))
+            if (GameInput.MouseDown(0) && driving == null)
             {
                 if (held != null) { Drop(); return; }
+                switch (tool)
+                {
+                    case TPike: TryGrab(); if (held != null) gs.Toast("Hooked! Click again to let go"); return;   // the pike hooks on a click
+                    case TStrap: if (NearVehicle() != null) Strap(); else gs.Toast("Stand by a cart or wagon to strap its load"); return;
+                    case TSeeds: PlantSeed(); return;
+                    case TLantern: gs.Toast(DayNight.I != null && DayNight.I.Night ? "You hold the lantern up high" : "The lantern shines brightest at night"); return;
+                }
                 if (Aim(out h) && PieceAt(h) != null) { pressing = true; pressT = 0; pressGrabbed = false; }
                 else Chop();
             }
@@ -286,11 +412,16 @@ namespace Timberfall
             if (seg == null) return;
             var tree = seg.GetComponentInParent<TreeRoot>();
             float power = gs.AxePower;
+            if (tool == TSaw)
+            {
+                // the bucksaw is for logs on the ground: much faster than the axe there, useless on standing trees
+                if (tree != null) { if (gs.toastT <= 0) gs.Toast("The bucksaw is for logs on the ground. Press 1 for the axe"); return; }
+                power = gs.AxePower * 2.2f;
+            }
             if (seg.kind == WoodKind.Willow && gs.axeTier < 2) { power *= 0.15f; if (gs.toastT <= 0) gs.Toast("Glowcap willow barely notices. It needs a steel axe"); }
-            if (tree == null && gs.Has("bucksaw")) power *= 2f;   // the bucksaw makes short work of logs on the ground
             seg.Hit(h.point, power, transform.position);
             FX.Chips(h.point, Woods.Ring(seg.kind, seg.bonus), 8, 5f);
-            Sfx.Play("chop");
+            Sfx.Play(tool == TSaw ? "rasp" : "chop");
             if (tree != null) tree.Shake();
         }
 
@@ -618,6 +749,12 @@ namespace Timberfall
             {
                 var seg = CuttableAt(h);
                 var p = PieceAt(h);
+                if (seg != null && (tool == TPike || tool == TStrap || tool == TSeeds || tool == TLantern || (tool == TSaw && seg.GetComponentInParent<TreeRoot>() != null)))
+                {
+                    tip = tool == TPike && p != null ? "Click to hook it" : tool == TSaw ? "The bucksaw is for logs on the ground · 1 for the axe" : "Press 1 for the axe to chop";
+                    info = p != null ? p.Label() + " · worth about " + p.Value() : Woods.Name(seg.kind) + (seg.branch ? " branch" : " trunk");
+                    return;
+                }
                 if (seg != null)
                 {
                     float y; var cut = seg.CutNear(h.point, out y);
@@ -631,6 +768,8 @@ namespace Timberfall
             if (FlatDist(transform.position, gs.shopPoint) < 3.2f) { tip = "Press E to shop"; info = "Fennick & Bram: tools and machines"; return; }
             if (NearBench()) { tip = "Drop planks on the bench · E changes the recipe"; info = gs.workbench.BenchStatus; return; }
             if (ZipLine.I != null && FlatDist(transform.position, ZipLine.I.boardPoint) < 3f) { tip = "Press E to ride the zip-line down"; info = "Whistlecliff lookout"; return; }
+            if (tool == TSeeds) { tip = "Click to plant a seed · press 5 again for another kind"; info = ToolName(TSeeds); return; }
+            if (tool == TStrap && NearVehicle() == null) { tip = "Stand by a cart or wagon and click to strap the load"; return; }
             if (pulling != null)
             {
                 var c = pulling.Cargo();
@@ -668,6 +807,13 @@ namespace Timberfall
             }
             camT.rotation = rot;
 
+            if (gs != null && (gs.axeTier != builtAxeTier)) BuildTools();
+            for (int i = 0; i < ToolCount; i++)
+            {
+                bool on = i == tool && zip == null;
+                if (tpTool[i] != null && tpTool[i].gameObject.activeSelf != on) tpTool[i].gameObject.SetActive(on);
+                if (fpTool[i] != null && fpTool[i].gameObject.activeSelf != on) fpTool[i].gameObject.SetActive(on);
+            }
             foreach (var r in fox.GetComponentsInChildren<Renderer>()) r.enabled = !fp;
             fpArm.gameObject.SetActive(fp && driving == null);
             fox.rotation = Quaternion.Euler(0, yaw, 0);
@@ -683,7 +829,7 @@ namespace Timberfall
                 armR = k < 0.45f ? -160f * k / 0.45f : -160f + 100f * (k - 0.45f) / 0.55f;
                 fpRot = k < 0.45f ? -70f * k / 0.45f : -70f + 110f * (k - 0.45f) / 0.55f;
             }
-            else armR = held != null ? -80f : walk * 0.7f;
+            else armR = held != null ? -80f : tool == TLantern ? -100f : tool == TPike ? -35f : walk * 0.7f;
             arms[1].localEulerAngles = new Vector3(armR, 0, 0);
             if (zip != null) { arms[0].localEulerAngles = new Vector3(-175f, 0, 0); arms[1].localEulerAngles = new Vector3(-175f, 0, 0); }
             fpArm.localEulerAngles = new Vector3(fpRot, 0, 0);

@@ -24,6 +24,8 @@ namespace Timberfall
             Make("buy", 660, 990, 0.25f, 0.2f, false);
             Make("jump", 300, 520, 0.12f, 0.12f, false);
             Noise("step", 0.07f, 0.22f, 0.15f, 3f);
+            Make("tick", 1100, 800, 0.05f, 0.12f, false);
+            Noise("rasp", 0.22f, 0.3f, 0.55f, 0.8f);
             Noise("whoosh", 1.8f, 0.35f, 0.04f, 0.6f);
             Noise("thud", 0.25f, 0.5f, 0.08f, 2.2f);
             birds = Source(true); birds.clip = Birds(); birds.volume = 0; birds.Play();

@@ -75,7 +75,7 @@ namespace Timberfall
             else Credits();
             GUILayout.EndArea();
             var ver = new GUIStyle(Ui.Get("hint")) { alignment = TextAnchor.MiddleRight };
-            Ui.ShadowLabel(new Rect(W - 520, H - 34, 500, 24), "v0.9.0 · built from blocks, art comes later", ver, new Color(0.2f, 0.12f, 0.05f, 0.6f));
+            Ui.ShadowLabel(new Rect(W - 520, H - 34, 500, 24), "v" + GameState.Version + " · built from blocks, art comes later", ver, new Color(0.2f, 0.12f, 0.05f, 0.6f));
         }
 
         void PlayTab(float w)
@@ -121,9 +121,10 @@ namespace Timberfall
         static readonly string[,] Controls =
         {
             { "Mouse", "look" }, { "W A S D", "walk" }, { "Shift", "run" }, { "Space", "jump" }, { "C", "crouch" },
-            { "Wheel", "zoom between first and third person" }, { "Click", "chop where you aim" }, { "Hold click", "grab loose wood (crouch to steady it)" },
+            { "Wheel", "zoom between first and third person" }, { "1 to 6", "pick a tool: axe, bucksaw, pike, strap, seeds, lantern" },
+            { "Click", "use the tool in your hand (chop, saw, hook, strap, plant)" }, { "Hold click", "grab loose wood (crouch to steady it)" },
             { "E", "use: shop, workbench recipe, drive the wagon, zip-line" }, { "F", "pull the cart, hitch the trailer" }, { "G", "strap the load" },
-            { "T", "tip the load onto the sell conveyor" }, { "R", "turn something you're placing" }, { "Q / Z", "plant a seed / pick the seed type" },
+            { "T", "tip the load onto the sell conveyor" }, { "R", "turn something you're placing" }, { "Q / Z", "plant a seed / pick the seed type (or press 5 twice)" },
             { "Esc", "pause" }, { "P", "demo shortcut: +1,000 coins" },
         };
 
@@ -229,7 +230,7 @@ namespace Timberfall
             // coins on the header
             var coinR = new Rect(r.xMax - 250, r.y + 30, 160, 44);
             GUI.Box(coinR, GUIContent.none, Ui.Get("pillCream"));
-            Ui.Dot(new Vector2(coinR.x + 24, coinR.y + 21), 12, Shapes.Hex("#F2C14E"), Shapes.Hex("#A8741A"));
+            Icons.Draw(new Rect(coinR.x + 8, coinR.y + 6, 30, 30), "coin");
             var cs = new GUIStyle(Ui.Get("h2")) { alignment = TextAnchor.MiddleLeft, wordWrap = false };
             GUI.Label(new Rect(coinR.x + 44, coinR.y + 4, 110, 34), gs.coins.ToString("N0"), cs);
             if (Ui.Button(new Rect(r.xMax - 76, r.y + 28, 48, 48), "X", "btnCream")) CloseShop();
@@ -253,7 +254,7 @@ namespace Timberfall
                 var cr = new Rect((i % cols) * (cw + gap), (i / cols) * (ch + gap), cw, ch);
                 if (GUI.Toggle(cr, pick == i, GUIContent.none, Ui.Get("card")) && pick != i) { pick = i; Sfx.Play("jump", 0.3f); }
                 Ui.Tile(new Rect(cr.x + 10, cr.y + 10, cr.width - 20, 72), Shapes.Hex(m.tile));
-                Ui.Icon(new Rect(cr.x + cr.width / 2 - 22, cr.y + 24, 44, 44), Shapes.Hex(m.icon));
+                Icons.Draw(new Rect(cr.x + cr.width / 2 - 34, cr.y + 12, 68, 68), Icons.ForItem(it.id), 1f, gs.Rank < it.rank);
                 GUI.Label(new Rect(cr.x + 12, cr.y + 88, cr.width - 24, 44), it.name, Ui.Get("h3"));
                 var ps = new GUIStyle(Ui.Get("h3")); ps.normal.textColor = Ui.Gold; ps.wordWrap = false;
                 GUI.Label(new Rect(cr.x + 12, cr.y + 134, 90, 24), it.price.ToString("N0"), ps);
@@ -268,7 +269,7 @@ namespace Timberfall
             {
                 var it = list[pick]; var m = MetaFor(it.id);
                 Ui.Tile(new Rect(dr.x + 14, dr.y + 14, dr.width - 28, 110), Shapes.Hex(m.tile));
-                Ui.Icon(new Rect(dr.center.x - 34, dr.y + 36, 68, 68), Shapes.Hex(m.icon));
+                Icons.Draw(new Rect(dr.center.x - 52, dr.y + 12, 104, 104), Icons.ForItem(it.id));
                 GUI.Label(new Rect(dr.x + 16, dr.y + 136, dr.width - 32, 56), it.name, Ui.Get("h2"));
                 GUI.Label(new Rect(dr.x + 16, dr.y + 190, dr.width - 32, 140), it.desc, Ui.Get("small"));
                 string st = gs.Status(it);
@@ -296,6 +297,50 @@ namespace Timberfall
             Ui.Chip(new Rect(right - w, y, w, 22), text, bg, fg);
         }
 
+        // ---------- hotbar ----------
+        static readonly string[] SlotKeys = { "1", "2", "3", "4", "5", "6" };
+
+        string ToolIcon(int i, GameState gs, Player p)
+        {
+            switch (i)
+            {
+                case Player.TSaw: return "bucksaw";
+                case Player.TPike: return "pike";
+                case Player.TStrap: return "strap";
+                case Player.TSeeds: return Icons.ForSeed((WoodKind)p.SeedSel);
+                case Player.TLantern: return "lantern";
+                default: return "axe" + Mathf.Clamp(gs.axeTier, 0, 2);
+            }
+        }
+
+        void Hotbar(float W, float H, GameState gs, Player p)
+        {
+            int n = Player.ToolCount;
+            float sw = 74, gap = 10, total = n * sw + (n - 1) * gap, sx = W / 2 - total / 2, sy = H - 134;
+            for (int i = 0; i < n; i++)
+            {
+                bool own = p.ToolOwned(i), on = p.tool == i;
+                var sr = new Rect(sx + i * (sw + gap), sy - (on ? 8 : 0), sw, sw);
+                GUI.Box(sr, GUIContent.none, Ui.Get(on ? "slotOn" : "slot"));
+                Icons.Draw(new Rect(sr.x + 8, sr.y + 6, sw - 16, sw - 16), ToolIcon(i, gs, p), 1f, !own);
+                GUI.Box(new Rect(sr.x - 7, sr.y - 9, 26, 26), SlotKeys[i], Ui.Get("key"));
+                if (!own) Icons.Draw(new Rect(sr.xMax - 26, sr.yMax - 30, 22, 22), "lock");
+                if (i == Player.TSeeds)
+                {
+                    var bc = new GUIContent("×" + gs.seeds[p.SeedSel]); float bw = Mathf.Max(24, Ui.Get("badge").CalcSize(bc).x);
+                    GUI.Box(new Rect(sr.xMax - bw + 4, sr.yMax - 24, bw, 20), bc, Ui.Get("badge"));
+                }
+            }
+            // the name of what's in your hand, for a moment after switching
+            if (p.toolPopT > 0)
+            {
+                var col = GUI.color; GUI.color = new Color(1, 1, 1, Mathf.Clamp01(p.toolPopT * 2f));
+                var nc = new GUIContent(p.ToolName(p.tool)); var ns = Ui.Get("pillDark").CalcSize(nc);
+                GUI.Box(new Rect(W / 2 - ns.x / 2, sy - 56, ns.x, 34), nc, Ui.Get("pillDark"));
+                GUI.color = col;
+            }
+        }
+
         // ---------- HUD ----------
         void DrawHud(float W, float H, GameState gs)
         {
@@ -303,7 +348,7 @@ namespace Timberfall
             // coins
             var coinR = new Rect(20, 18, 200, 54);
             GUI.Box(coinR, GUIContent.none, Ui.Get("hud"));
-            Ui.Dot(new Vector2(coinR.x + 30, coinR.y + 25), 15, Shapes.Hex("#F2C14E"), Shapes.Hex("#A8741A"));
+            Icons.Draw(new Rect(coinR.x + 10, coinR.y + 7, 38, 38), "coin");
             GUI.Label(new Rect(coinR.x + 56, coinR.y + 6, 140, 38), gs.coins.ToString("N0"), Ui.Get("coins"));
             // rank
             int rk = gs.Rank;
@@ -391,28 +436,11 @@ namespace Timberfall
                 GUI.color = col;
             }
 
-            // hotbar
-            var slots = new List<string[]>
-            {
-                new[] { GameState.AxeNames[gs.axeTier], gs.axeTier == 0 ? "#B07A45" : gs.axeTier == 1 ? "#8C979B" : "#6E7B80" },
-                new[] { gs.strapTool ? "Strap" : "No strap", gs.strapTool ? "#D9772B" : "#D8C29B" },
-                new[] { p == null ? "Seeds" : Woods.Name((WoodKind)p.SeedSel).Split(' ')[0] + " × " + gs.seeds[p.SeedSel], "#5E9E45" },
-            };
-            if (gs.Has("pike")) slots.Add(new[] { "Pike pole", "#5A3A24" });
-            if (gs.Has("lantern")) slots.Add(new[] { "Lantern", "#F2C14E" });
-            slots.Add(new[] { p == null ? "" : p.FirstPerson ? "1st person" : "3rd person", "#A8754A" });
-            float sw = 92, gap2 = 10, total = slots.Count * sw + (slots.Count - 1) * gap2, sx = W / 2 - total / 2, sy = H - 136;
-            for (int i = 0; i < slots.Count; i++)
-            {
-                var sr = new Rect(sx + i * (sw + gap2), sy, sw, 84);
-                GUI.Box(sr, GUIContent.none, Ui.Get("hud"));
-                Ui.Icon(new Rect(sr.center.x - 15, sr.y + 12, 30, 30), Shapes.Hex(slots[i][1]), i % 2 == 0 ? -8f : 6f);
-                var ls = new GUIStyle(Ui.Get("tiny")) { alignment = TextAnchor.MiddleCenter, wordWrap = false }; ls.normal.textColor = Ui.Ink; ls.fontStyle = FontStyle.Bold;
-                GUI.Label(new Rect(sr.x + 4, sr.y + 50, sr.width - 8, 20), slots[i][0], ls);
-            }
+            // hotbar: the toolbelt, numbered 1 to 6
+            if (p != null) Hotbar(W, H, gs, p);
 
             // key hints
-            string[,] keys = { { "E", "Use" }, { "F", "Pull cart" }, { "G", "Strap" }, { "T", "Tip load" }, { "Q", "Plant" }, { "Esc", "Pause" } };
+            string[,] keys = { { "1-6", "Tools" }, { "E", "Use" }, { "F", "Pull cart" }, { "G", "Strap" }, { "T", "Tip load" }, { "Esc", "Pause" } };
             float kwTotal = 0; for (int i = 0; i < keys.GetLength(0); i++) kwTotal += Ui.KeyWidth(keys[i, 0], keys[i, 1]);
             float kx = W / 2 - kwTotal / 2;
             for (int i = 0; i < keys.GetLength(0); i++) kx += Ui.Key(kx, H - 40, keys[i, 0], keys[i, 1]);
