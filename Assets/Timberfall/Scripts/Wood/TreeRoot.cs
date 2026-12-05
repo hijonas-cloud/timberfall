@@ -88,6 +88,15 @@ namespace Timberfall
             Invoke("Regrow", 25f);
         }
 
+        public void ReplaceWithSapling(float g)
+        {
+            var p = transform.position;
+            var t = Make(transform.parent, p.x, p.z, kind);
+            t.grow = g;
+            t.transform.localScale = Vector3.one * g;
+            Destroy(gameObject);
+        }
+
         void Regrow()
         {
             var p = transform.position;

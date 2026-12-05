@@ -1,0 +1,157 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using UnityEngine;
+
+namespace Timberfall
+{
+    // Saves your progress, machines, vehicles and every loose piece of wood to a JSON file.
+    // Nothing you own is lost between sessions (logs too, not just planks).
+    public static class SaveSystem
+    {
+        public const int Version = 1;
+        public static string FilePath { get { return Path.Combine(Application.persistentDataPath, "timberfall-save.json"); } }
+        public static bool HasSave { get { return File.Exists(FilePath); } }
+
+        [Serializable] public class SegData { public int parent; public float L, W, bonus; public int kind; public bool branch; public Vector3 lp; public Quaternion lr; }
+        [Serializable] public class PieceData { public bool plank; public int kind; public float plankValue, plankBonus, scale = 1f; public Vector3 pos; public Quaternion rot; public List<SegData> segs = new List<SegData>(); }
+        [Serializable] public class MachineData { public int kind, tier; public Vector3 pos; public float yaw; }
+        [Serializable] public class VehicleData { public bool wagon; public Vector3 pos; public Quaternion rot; }
+
+        [Serializable]
+        public class Data
+        {
+            public int version = Version;
+            public int coins, rep, orderIndex, orderCount, axeTier;
+            public bool strapTool;
+            public float clock;
+            public Vector3 playerPos; public float playerYaw;
+            public List<MachineData> machines = new List<MachineData>();
+            public List<VehicleData> vehicles = new List<VehicleData>();
+            public List<PieceData> pieces = new List<PieceData>();
+            public List<Vector3> stumps = new List<Vector3>();
+            public List<string> flags = new List<string>();
+            public string savedAt;
+        }
+
+        public static Data Capture()
+        {
+            var gs = GameState.I;
+            var d = new Data
+            {
+                coins = gs.coins, rep = gs.rep, orderIndex = gs.orderIndex, orderCount = gs.orderCount, axeTier = gs.axeTier,
+                strapTool = gs.strapTool, clock = gs.clockMinutes, savedAt = DateTime.Now.ToString("yyyy-MM-dd HH:mm"),
+                flags = new List<string>(gs.flags),
+            };
+            if (Player.I != null) { d.playerPos = Player.I.transform.position; d.playerYaw = Player.I.Yaw; }
+            foreach (var m in new[] { gs.densifier, gs.mill })
+                if (m != null) d.machines.Add(new MachineData { kind = (int)m.kind, tier = m.tier, pos = m.transform.position, yaw = m.transform.eulerAngles.y });
+            foreach (var v in new[] { gs.cart, gs.wagon })
+                if (v != null) d.vehicles.Add(new VehicleData { wagon = v.isWagon, pos = v.transform.position, rot = v.transform.rotation });
+            foreach (var p in gs.pieces)
+            {
+                if (p == null || p.busy) continue;
+                var pd = new PieceData { plank = p.plank, kind = (int)p.plankKind, plankValue = p.plankValue, plankBonus = p.plankBonus, pos = p.transform.position, rot = p.transform.rotation, scale = p.transform.lossyScale.x };
+                if (!p.plank)
+                {
+                    var segs = new List<WoodSegment>(p.GetComponentsInChildren<WoodSegment>());
+                    foreach (var s in segs)
+                    {
+                        var parentSeg = s.transform.parent != null ? s.transform.parent.GetComponent<WoodSegment>() : null;
+                        pd.segs.Add(new SegData { parent = parentSeg != null ? segs.IndexOf(parentSeg) : -1, L = s.L, W = s.W, bonus = s.bonus, kind = (int)s.kind, branch = s.branch, lp = s.transform.localPosition, lr = s.transform.localRotation });
+                    }
+                }
+                d.pieces.Add(pd);
+            }
+            foreach (var t in UnityEngine.Object.FindObjectsByType<TreeRoot>(FindObjectsSortMode.None))
+                if (t.felled || !t.Grown) d.stumps.Add(t.transform.position);
+            return d;
+        }
+
+        public static void Save()
+        {
+            try
+            {
+                File.WriteAllText(FilePath, JsonUtility.ToJson(Capture(), true));
+                GameState.I.Toast("Game saved");
+            }
+            catch (Exception e) { Debug.LogWarning("Timberfall: save failed: " + e.Message); }
+        }
+
+        public static void Delete() { if (HasSave) File.Delete(FilePath); }
+
+        public static bool Load()
+        {
+            if (!HasSave) return false;
+            Data d;
+            try { d = JsonUtility.FromJson<Data>(File.ReadAllText(FilePath)); }
+            catch (Exception e) { Debug.LogWarning("Timberfall: could not read save: " + e.Message); return false; }
+            if (d == null) return false;
+            Apply(d);
+            return true;
+        }
+
+        static void Apply(Data d)
+        {
+            var gs = GameState.I;
+            gs.coins = d.coins; gs.rep = d.rep; gs.orderIndex = d.orderIndex; gs.orderCount = d.orderCount;
+            gs.axeTier = d.axeTier; gs.strapTool = d.strapTool; gs.clockMinutes = d.clock;
+            gs.flags.Clear(); if (d.flags != null) gs.flags.AddRange(d.flags);
+            gs.SyncRank();
+
+            foreach (var p in new List<WoodPiece>(gs.pieces)) if (p != null) UnityEngine.Object.Destroy(p.gameObject);
+            gs.pieces.Clear();
+
+            foreach (var m in d.machines) Machine.Create((Machine.Kind)m.kind, m.tier, m.pos, m.yaw);
+            foreach (var v in d.vehicles)
+            {
+                if (v.wagon)
+                {
+                    if (gs.wagon == null) gs.wagon = Vehicle.Create(true, v.pos, 0);
+                    gs.wagon.Place(v.pos, v.rot);
+                }
+                else if (gs.cart != null) gs.cart.Place(v.pos, v.rot);
+            }
+
+            foreach (var pd in d.pieces) MakePiece(pd);
+
+            var trees = UnityEngine.Object.FindObjectsByType<TreeRoot>(FindObjectsSortMode.None);
+            foreach (var s in d.stumps)
+                foreach (var t in trees)
+                    if (t != null && Vector3.Distance(t.transform.position, s) < 0.5f) { t.ReplaceWithSapling(0.3f); break; }
+
+            if (Player.I != null && d.playerPos != Vector3.zero) Player.I.SetPose(d.playerPos + Vector3.up * 0.2f, d.playerYaw);
+        }
+
+        static void MakePiece(PieceData pd)
+        {
+            if (pd.plank)
+            {
+                var pk = WoodPiece.MakePlanks(pd.pos, pd.rot, (WoodKind)pd.kind, pd.plankValue, pd.plankBonus);
+                pk.transform.localScale = Vector3.one * pd.scale;
+                return;
+            }
+            if (pd.segs == null || pd.segs.Count == 0) return;
+            var made = new List<WoodSegment>();
+            foreach (var s in pd.segs)
+            {
+                Transform parent = s.parent >= 0 && s.parent < made.Count ? made[s.parent].transform : null;
+                var seg = parent == null
+                    ? WoodSegment.Create(null, pd.pos, pd.rot, s.L, s.W, (WoodKind)s.kind, s.branch, s.bonus)
+                    : WoodSegment.Create(parent, s.lp, s.lr, s.L, s.W, (WoodKind)s.kind, s.branch, s.bonus);
+                if (parent == null) seg.transform.localScale = Vector3.one * pd.scale;
+                made.Add(seg);
+            }
+            made[0].gameObject.AddComponent<WoodPiece>().Init();
+        }
+    }
+
+    // Player options, kept between sessions.
+    public static class Settings
+    {
+        public static float Sensitivity { get { return PlayerPrefs.GetFloat("tf_sens", 1f); } set { PlayerPrefs.SetFloat("tf_sens", value); } }
+        public static float Fov { get { return PlayerPrefs.GetFloat("tf_fov", 70f); } set { PlayerPrefs.SetFloat("tf_fov", value); } }
+        public static float Volume { get { return PlayerPrefs.GetFloat("tf_vol", 0.8f); } set { PlayerPrefs.SetFloat("tf_vol", value); AudioListener.volume = value; } }
+        public static bool InvertY { get { return PlayerPrefs.GetInt("tf_inv", 0) == 1; } set { PlayerPrefs.SetInt("tf_inv", value ? 1 : 0); } }
+    }
+}

@@ -25,6 +25,8 @@ namespace Timberfall
         GameObject ghost; Vector3 ghostPos; bool ghostOK;
 
         public string tip = "", info = "";
+        public float Yaw { get { return yaw; } }
+        public void SetPose(Vector3 p, float y) { Teleport(p); yaw = y; }
         public bool FirstPerson { get { return zoom < 0.6f; } }
         public bool Crouching { get { return crouch; } }
         public WoodPiece Held { get { return held; } }
@@ -107,8 +109,10 @@ namespace Timberfall
             if (!Hud.Playing) { tip = info = ""; return; }
 
             var look = GameInput.Look;
-            yaw += look.x * 2f;
-            pitch = Mathf.Clamp(pitch - look.y * 2f, -70f, 75f);
+            float sens = 2f * Settings.Sensitivity;
+            yaw += look.x * sens;
+            pitch = Mathf.Clamp(pitch - look.y * sens * (Settings.InvertY ? -1f : 1f), -70f, 75f);
+            cam.fieldOfView = Settings.Fov;
             float s = GameInput.Scroll;
             if (s != 0) zoomT = Mathf.Clamp(zoomT - s * (zoomT < 2f ? 0.7f : 1.4f), 0f, 14f);
 

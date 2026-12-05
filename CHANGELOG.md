@@ -1,5 +1,11 @@
 # Changelog
 
+## v0.2.0 — saving, settings, pause menu (2026-12-05)
+
+- Save and load: coins, reputation, orders, tools, machines, carts and wagon, your position, and every loose piece of wood (logs too, not just planks). Felled trees come back as saplings.
+- Autosaves every minute and when you quit. The start card offers Continue or New game.
+- Pause menu (H or Esc): mouse sensitivity, field of view, volume, invert Y, and Save now. Settings are remembered.
+
 ## v0.1.0 — first playable demo (2026-12-05)
 
 - Mossbottom Meadow built from code: rolling ground, dirt road, your fenced plot, the Whistlecliff Ridge gate.

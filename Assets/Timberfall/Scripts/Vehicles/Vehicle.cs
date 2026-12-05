@@ -232,6 +232,13 @@ namespace Timberfall
             if (transform.position.y < -20f) { transform.position = Terra.At(transform.position.x, Terra.RZ(transform.position.x)) + Vector3.up * 2f; Compat.SetVel(rb, Vector3.zero); }
         }
 
+        public void Place(Vector3 pos, Quaternion rot)
+        {
+            transform.SetPositionAndRotation(pos + Vector3.up * 0.2f, rot);
+            rb.position = transform.position; rb.rotation = rot;
+            Compat.SetVel(rb, Vector3.zero); rb.angularVelocity = Vector3.zero;
+        }
+
         public Vector3 SeatPoint { get { return transform.TransformPoint(seatLocal); } }
     }
 }

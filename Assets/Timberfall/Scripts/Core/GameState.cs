@@ -15,6 +15,8 @@ namespace Timberfall
         public Vehicle wagon, cart;
         public Vector3 beltDir = Vector3.forward;
         public readonly List<WoodPiece> pieces = new List<WoodPiece>();
+        public readonly List<string> flags = new List<string>();
+        float autosave = 60f;
         public Vector3 shopPoint, dockPoint;
         public float clockMinutes = 13 * 60;
 
@@ -49,6 +51,11 @@ namespace Timberfall
         void Update()
         {
             if (toastT > 0) toastT -= Time.deltaTime;
+            if (Hud.Started)
+            {
+                autosave -= Time.deltaTime;
+                if (autosave <= 0) { autosave = 60f; SaveSystem.Save(); }
+            }
             clockMinutes += Time.deltaTime * 2f;
             int r = Rank;
             if (r > lastRank)
@@ -58,6 +65,9 @@ namespace Timberfall
                 Sfx.Play("bell");
             }
         }
+
+        public void SyncRank() { lastRank = Rank; }
+        void OnApplicationQuit() { if (Hud.Started) SaveSystem.Save(); }
 
         public void Toast(string s) { toast = s; toastT = 1.8f; }
 
