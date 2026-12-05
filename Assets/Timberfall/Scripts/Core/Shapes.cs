@@ -120,6 +120,19 @@ namespace Timberfall
             return font;
         }
 
+        static Material textMat;
+        // A depth-tested material for 3D text (see Resources/TimberfallText3D.shader).
+        static Material TextMat(Font f)
+        {
+            if (textMat != null) return textMat;
+            var sh = Shader.Find("Timberfall/Text3D");
+            if (sh == null) return f.material;   // fall back to Unity's default if the shader is missing
+            textMat = new Material(sh) { name = "TF sign text" };
+            textMat.mainTexture = f.material.mainTexture;
+            Font.textureRebuilt += rebuilt => { if (rebuilt == f && textMat != null) textMat.mainTexture = f.material.mainTexture; };
+            return textMat;
+        }
+
         // Text that reads from the -Z side of its parent.
         public static TextMesh Text(Transform parent, string s, Vector3 pos, float lineHeight, Color c, float yRot)
         {
@@ -129,7 +142,7 @@ namespace Timberfall
             g.transform.localEulerAngles = new Vector3(0, yRot, 0);
             var t = g.AddComponent<TextMesh>();
             var f = GetFont();
-            if (f != null) { t.font = f; g.GetComponent<MeshRenderer>().sharedMaterial = f.material; }
+            if (f != null) { t.font = f; g.GetComponent<MeshRenderer>().sharedMaterial = TextMat(f); }
             t.text = s;
             t.fontSize = 64;
             t.characterSize = lineHeight / 6.4f;
@@ -152,8 +165,8 @@ namespace Timberfall
             int lines = rows.Length, longest = 1;
             foreach (var r in rows) longest = Mathf.Max(longest, r.Length);
             float lh = Mathf.Min(h / (lines + 0.6f), w / (longest * 0.62f + 0.6f));
-            Text(root.transform, text, new Vector3(0, 0, -0.07f), lh, Hex(fg), 0);
-            Text(root.transform, text, new Vector3(0, 0, 0.07f), lh, Hex(fg), 180);
+            Text(root.transform, text, new Vector3(0, 0, -0.075f), lh, Hex(fg), 0);
+            Text(root.transform, text, new Vector3(0, 0, 0.075f), lh, Hex(fg), 180);
             return root;
         }
 

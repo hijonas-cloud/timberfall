@@ -1,5 +1,10 @@
 # Changelog
 
+## v0.8.1 — sign fix, brighter nights (2026-12-05)
+
+- Fixed: sign text showed through the player, walls and trees, and the two faces of each sign overlapped into mirrored nonsense (like "TIMBER EXCHANGE" printed over its own reflection). Sign text now uses a proper depth-tested material (`Resources/TimberfallText3D.shader`), so you only see the face pointing at you, and things in front hide it.
+- Nights are a soft moonlit blue instead of near-black, and a little shorter (about 9:30 PM to 4:30 AM). The sun never drops below a dim moonlight level.
+
 ## v0.8.0 — co-op groundwork (2026-12-05)
 
 - Every wood piece, machine, vehicle, windbreak, plank mat and conveyor section now has a stable id (`NetId`) that is kept in the save. These are what networked objects will hang on.

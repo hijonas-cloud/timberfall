@@ -8,7 +8,7 @@ namespace Timberfall
     {
         public static DayNight I;
         Light sun, lantern;
-        Color daySky = Shapes.Hex("#F4D6A6"), duskSky = Shapes.Hex("#E39A6B"), nightSky = Shapes.Hex("#1C2A3E");
+        Color daySky = Shapes.Hex("#F4D6A6"), duskSky = Shapes.Hex("#E39A6B"), nightSky = Shapes.Hex("#3A5078");
 
         void Awake() { I = this; }
 
@@ -19,10 +19,11 @@ namespace Timberfall
             {
                 if (GameState.I == null) return 1f;
                 float h = (GameState.I.clockMinutes / 60f) % 24f;
-                return Mathf.Clamp01(Mathf.Min((h - 5f) / 1.5f, (20.5f - h) / 1.5f));
+                return Mathf.Clamp01(Mathf.Min((h - 4.5f) / 1.5f, (21.5f - h) / 1.5f));
             }
         }
         public bool Night { get { return Daylight < 0.35f; } }
+        // Night is a soft moonlit blue, never pitch dark: the game should stay readable and cozy.
 
         void Start() { sun = RenderSettings.sun; }
 
@@ -34,15 +35,15 @@ namespace Timberfall
             float d = Daylight;
             float dusk = Mathf.Clamp01(1f - Mathf.Abs(d - 0.5f) * 2f);   // peaks at sunrise and sunset
             // sun angle: rises in the east at 6, overhead at 13, sets in the west at 20
-            float a = Mathf.Lerp(-10f, 190f, Mathf.InverseLerp(5.5f, 20.5f, h));
+            float a = Mathf.Lerp(-10f, 190f, Mathf.InverseLerp(5f, 21.5f, h));
             sun.transform.rotation = Quaternion.Euler(Mathf.Max(8f, Mathf.Sin(a * Mathf.Deg2Rad) * 60f), a - 90f, 0);
-            sun.intensity = Mathf.Lerp(0.08f, 1.15f, d);
+            sun.intensity = Mathf.Lerp(0.45f, 1.15f, d);
             sun.color = Color.Lerp(Shapes.Hex("#8FA8D8"), Color.Lerp(Shapes.Hex("#FFD39A"), Shapes.Hex("#FF9A5A"), dusk * 0.7f), d);
             var sky = Color.Lerp(Color.Lerp(nightSky, duskSky, dusk), daySky, d * (1f - dusk * 0.6f));
             RenderSettings.fogColor = sky;
-            RenderSettings.ambientSkyColor = Color.Lerp(Shapes.Hex("#2E4466") * 0.6f, Shapes.Hex("#FBE7B5") * 0.85f, d);
-            RenderSettings.ambientEquatorColor = Color.Lerp(Shapes.Hex("#24324A") * 0.5f, Shapes.Hex("#E8D3A8") * 0.7f, d);
-            RenderSettings.ambientGroundColor = Color.Lerp(Shapes.Hex("#1A2430") * 0.5f, Shapes.Hex("#6E8F5E") * 0.6f, d);
+            RenderSettings.ambientSkyColor = Color.Lerp(Shapes.Hex("#8FA6D0") * 0.75f, Shapes.Hex("#FBE7B5") * 0.85f, d);
+            RenderSettings.ambientEquatorColor = Color.Lerp(Shapes.Hex("#6E82A8") * 0.65f, Shapes.Hex("#E8D3A8") * 0.7f, d);
+            RenderSettings.ambientGroundColor = Color.Lerp(Shapes.Hex("#4A5A6E") * 0.6f, Shapes.Hex("#6E8F5E") * 0.6f, d);
             var p = Player.I;
             if (p != null && p.cam != null) p.cam.backgroundColor = sky;
             // the lantern
