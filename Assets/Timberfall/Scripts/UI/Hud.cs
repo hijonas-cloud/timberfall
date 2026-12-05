@@ -148,7 +148,7 @@ namespace Timberfall
             { "Click", "use the tool in your hand (chop, saw, hook, strap, plant)" }, { "Hold click", "grab loose wood (crouch to steady it)" },
             { "E", "use: shop, workbench recipe, drive Clementine or the wagon, zip-line" }, { "Space", "while driving: brake (handbrake slides the back)" }, { "Click", "while driving a truck: horn" }, { "F", "pull the cart, hitch the trailer" }, { "G", "strap the load" },
             { "T", "tip the load onto the sell conveyor" }, { "R", "turn something you're placing" }, { "Q / Z", "plant a seed / pick the seed type (or press 5 twice)" },
-            { "M", "valley map" }, { "J", "Woodbook: woods and rare trees you've found" }, { "Esc", "pause (Extras: switch my additions on or off)" }, { "P", "+1,000 coins, only with Extras > Test shortcuts on" },
+            { "M", "valley map" }, { "J", "Woodbook: woods and rare trees you've found" }, { "Esc", "pause (Extras: switch my additions on or off)" }, { "P", "+1,000 coins (Shift+P: +100 rep), only with Extras > Test shortcuts on" },
         };
 
         void ControlLines()
@@ -344,6 +344,7 @@ namespace Timberfall
             if (st == "Owned") { text = "Owned"; bg = Shapes.Hex("#E2EFD6"); fg = Ui.LeafDark; }
             else if (st == "") { text = "Buy"; bg = Shapes.Hex("#FDE3C4"); fg = Ui.AmberDark; }
             else if (st == "Save up") { text = "Save up"; bg = Shapes.Hex("#F3E6CC"); fg = Ui.InkSoft; }
+            else if (st.StartsWith("Needs 3 emberglass")) { text = "Shards " + gs.Shards + "/3"; bg = Shapes.Hex("#F6DCC8"); fg = Shapes.Hex("#8A3A14"); }
             else { text = st.Replace("Needs ", ""); bg = Shapes.Hex("#E8E2D6"); fg = Shapes.Hex("#5A4A3A"); }
             float w = Ui.ChipWidth(text);
             Ui.Chip(new Rect(right - w, y, w, 22), text, bg, fg);

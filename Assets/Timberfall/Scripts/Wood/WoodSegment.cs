@@ -98,7 +98,8 @@ namespace Timberfall
             }
             float before = c.depth;
             // v0.17: about 7 flint hits through a pine trunk, 5 with iron, 3 with steel, 2 or 3 with the Ridgeforged axe
-            c.depth += power * 0.06f / Mathf.Max(0.08f, W * 0.5f) / (kind == WoodKind.Birch ? 1.4f : 1f);
+            // emberwood is the toughest: about 4 hits through a trunk with the Ridgeforged axe, 3 with the Emberglass
+            c.depth += power * 0.06f / Mathf.Max(0.08f, W * 0.5f) / (kind == WoodKind.Birch ? 1.4f : kind == WoodKind.Ember ? 1.5f : 1f);
             DrawCut(c);
             // nearly through a standing trunk: it groans and leans away from you
             if (before < 0.6f && c.depth >= 0.6f && c.depth < 1f && Features.On("juice"))

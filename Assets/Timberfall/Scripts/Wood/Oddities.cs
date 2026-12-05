@@ -154,8 +154,11 @@ namespace Timberfall
         }
 
         // ---------- the Woodbook ----------
-        // book[] slots: 0-3 pieces sold per wood, 4-7 best price per wood, 8+id oddities felled
-        public const int BookSize = 16;
+        // book[] slots: 0-3 pieces sold per wood, 4-7 best price per wood, 8+id oddities felled,
+        // then two slots per newer wood: 16-17 emberwood sold and best (v0.18), 18-23 kept for later
+        public const int BookSize = 24;
+        public static int SoldSlot(WoodKind k) { int i = (int)k; return i < 4 ? i : 16 + (i - 4) * 2; }
+        public static int BestSlot(WoodKind k) { int i = (int)k; return i < 4 ? 4 + i : 17 + (i - 4) * 2; }
 
         public static void Found(GameState gs, Odd o)
         {
@@ -187,10 +190,11 @@ namespace Timberfall
 
         public static void Sold(GameState gs, WoodPiece p, int pay)
         {
-            int k = (int)p.Kind;
-            if (k < 0 || k >= 4) return;
-            gs.book[k]++;
-            if (pay > gs.book[4 + k]) gs.book[4 + k] = pay;
+            var k = p.Kind;
+            int a = SoldSlot(k), b = BestSlot(k);
+            if ((int)k < 0 || b >= gs.book.Length) return;
+            gs.book[a]++;
+            if (pay > gs.book[b]) gs.book[b] = pay;
         }
     }
 }

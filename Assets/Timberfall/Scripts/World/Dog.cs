@@ -20,6 +20,7 @@ namespace Timberfall
         Vector3 lastPlayer;
         Vehicle riding;
         TreeRoot sniffAt;
+        bool hotTold;
 
         public static Dog Create(Vector3 at)
         {
@@ -168,7 +169,12 @@ namespace Timberfall
             stillT = playerMoving ? 0f : stillT + dt;
             Vector3 target;
             UpdateSniff(dt, gs, pp);
-            if (mode == Mode.Sniff && sniffAt != null)
+            // Cinderpeak's cone is too hot for paws: Biscuit waits by the fire at Cinder Camp (v0.18)
+            bool hot = Volcano.I != null && Volcano.OnCone(pp) && mode != Mode.Sniff;
+            if (hot && !hotTold) { hotTold = true; gs.Toast("Biscuit sits down by the fire at Cinder Camp. Too hot for paws"); }
+            if (!hot && Terra.VolcanoR(pp.x, pp.z) > Terra.R_FOOT + 12f) hotTold = false;
+            if (hot) target = Volcano.DogSpot;
+            else if (mode == Mode.Sniff && sniffAt != null)
             {
                 var tp = sniffAt.transform.position;
                 var back = pp - tp; back.y = 0;
@@ -183,10 +189,10 @@ namespace Timberfall
             var me = transform.position;
             var to = target - me; to.y = 0;
             float dist = to.magnitude;
-            if (Vector3.Distance(me, pp) > 45f && mode != Mode.Sniff)
+            if (Vector3.Distance(me, hot ? target : pp) > 45f && mode != Mode.Sniff)
             {
                 // you zipped or drove off: catch up out of sight
-                var c = pp + new Vector3(1.5f, 0, -1.5f);
+                var c = hot ? target : pp + new Vector3(1.5f, 0, -1.5f);
                 transform.position = Terra.At(c.x, c.z);
                 return;
             }

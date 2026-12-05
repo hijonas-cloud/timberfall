@@ -55,6 +55,19 @@ namespace Timberfall
             Add(at, Vector3.one * size, Shapes.Mat("#D8C6A0"), new Vector3(Random.Range(-1.4f, 1.4f), Random.Range(0.3f, 0.9f), Random.Range(-1.4f, 1.4f)), Random.Range(1.2f, 1.8f), 1, -999f);
         }
 
+        // A big, slow, dark puff that grows as it rises (volcano smoke, a log burning up).
+        public static void Smoke(Vector3 at, float size, string hex)
+        {
+            Add(at, Vector3.one * size, Shapes.Mat(hex), new Vector3(Random.Range(-0.5f, 0.5f), Random.Range(2.2f, 3.2f), Random.Range(-0.5f, 0.5f)), Random.Range(3.5f, 4.5f), 1, -999f);
+        }
+
+        // A glowing spark that floats up, wobbling, and winks out.
+        public static void Ember(Vector3 at)
+        {
+            Add(at + new Vector3(Random.Range(-0.4f, 0.4f), 0, Random.Range(-0.4f, 0.4f)), Vector3.one * Random.Range(0.07f, 0.13f), Shapes.Glow(Random.value < 0.5f ? "#FF8A3D" : "#FFC46B", 2.4f),
+                new Vector3(Random.Range(-0.4f, 0.4f), Random.Range(1.6f, 3.2f), Random.Range(-0.4f, 0.4f)), Random.Range(1.4f, 2.4f), 4, -999f);
+        }
+
         public static void Coin(Vector3 at, Vector3 v, float floorY)
         {
             Add(at, new Vector3(0.28f, 0.05f, 0.28f), Shapes.Mat("#F2C14E", 0.6f, 0.5f), v, 2.4f, 2, floorY);
@@ -81,6 +94,12 @@ namespace Timberfall
                         if (b.t.position.y < gy) { var p = b.t.position; p.y = gy; b.t.position = p; b.floor = 1f; b.t.rotation = Quaternion.Euler(0, Random.Range(0f, 360f), 0); }
                     }
                     b.t.localScale = b.s0 * Mathf.Clamp01(b.life / 0.6f);
+                }
+                else if (b.kind == 4)
+                {
+                    // an ember: drifts up and sideways, flickering smaller
+                    b.t.position += (b.v + new Vector3(Mathf.Sin(b.life * 5f + b.s0.x * 90f), 0, Mathf.Cos(b.life * 4f)) * 0.35f) * dt;
+                    b.t.localScale = b.s0 * Mathf.Clamp01(b.life / b.max * 1.4f) * (0.8f + 0.2f * Mathf.Sin(b.life * 30f));
                 }
                 else if (b.kind == 1)
                 {

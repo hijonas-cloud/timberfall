@@ -59,6 +59,23 @@ namespace Timberfall
                 }
                 LeafSlabs(t.trunk.transform, 4.5f, 2.6f, 2, kind, leafV);
             }
+            else if (kind == WoodKind.Ember)
+            {
+                // emberwood: a squat charcoal trunk split by glowing cracks, branching like a candelabra into a
+                // smouldering crown. The two on Cinderpeak's rim ("heartfire") grow half as big again.
+                bool big = Terra.VolcanoR(x, z) < Terra.R_RIM + 1f;
+                float k = big ? 1.35f : 1f;
+                t.trunk = WoodSegment.Create(g.transform, Vector3.zero, Quaternion.Euler(Random.Range(-5f, 5f), 0, Random.Range(-5f, 5f)), 4.4f * k, 0.84f * k, kind, false, 0);
+                int n = big ? 4 : 3; float r0 = Random.Range(0f, 360f);
+                for (int i = 0; i < n; i++)
+                {
+                    float at = Random.Range(2.5f, 3.5f) * k, L = Random.Range(1.4f, 2f) * k;
+                    var rot = Quaternion.Euler(0, r0 + i * 360f / n + Random.Range(-12f, 12f), 0) * Quaternion.Euler(0, 0, -Random.Range(32f, 48f));
+                    var b = WoodSegment.Create(t.trunk.transform, new Vector3(0, at, 0), rot, L, 0.34f * k, kind, true, 0);
+                    LeafSlabs(b.transform, L + 0.15f, Random.Range(1.2f, 1.6f) * k, 3, kind, leafV + i);
+                }
+                LeafSlabs(t.trunk.transform, 4.6f * k, 1.9f * k, 3, kind, leafV);
+            }
             else if (kind == WoodKind.Birch)
             {
                 t.trunk = WoodSegment.Create(g.transform, Vector3.zero, Quaternion.identity, 6.4f, 0.6f, kind, false, 0);
@@ -86,6 +103,14 @@ namespace Timberfall
                 }
             }
             t.rest = t.trunk.transform.localRotation;
+            return t;
+        }
+
+        // A tree standing exactly at pos (on a ledge or a column, not just on the ground).
+        public static TreeRoot MakeAt(Transform parent, Vector3 pos, WoodKind kind)
+        {
+            var t = Make(parent, pos.x, pos.z, kind);
+            t.transform.position = pos;
             return t;
         }
 
@@ -126,7 +151,9 @@ namespace Timberfall
             shake = 0f;
             var gs = GameState.I;
             if (gs != null && odd != 0) Oddities.Felled(gs, this);
-            if (gs != null)
+            if (gs != null && kind == WoodKind.Ember)
+                gs.Toast("Emberwood drops no seeds. It only grows on Cinderpeak, and slowly");
+            else if (gs != null)
             {
                 int got = gs.AddSeed(kind, gs.Has("charm") ? 2 : 1);
                 if (got > 0) gs.Toast("Picked up " + (got > 1 ? got + " " : "a ") + Woods.Name(kind).ToLowerInvariant() + " seed" + (got > 1 ? "s" : "") + " · Q plants");
@@ -169,7 +196,7 @@ namespace Timberfall
         public void ReplaceWithSapling(float g)
         {
             var p = transform.position;
-            var t = Make(transform.parent, p.x, p.z, kind);
+            var t = MakeAt(transform.parent, p, kind);   // keep the height too: emberwood stands on ledges
             t.grow = g; t.planted = planted;
             t.transform.localScale = Vector3.one * g;
             Destroy(gameObject);
@@ -178,7 +205,7 @@ namespace Timberfall
         void Regrow()
         {
             var p = transform.position;
-            var t = Make(transform.parent, p.x, p.z, kind);
+            var t = MakeAt(transform.parent, p, kind);
             t.grow = 0.15f; t.planted = planted;
             t.transform.localScale = Vector3.one * t.grow;
             Oddities.MaybeRegrowOdd(t);
@@ -189,7 +216,8 @@ namespace Timberfall
         {
             if (grow < 1f)
             {
-                grow = Mathf.Min(1f, grow + Time.deltaTime * 0.0045f);   // about three minutes from seed to a tree worth felling
+                // about three minutes from seed to a tree worth felling; emberwood takes about seven
+                grow = Mathf.Min(1f, grow + Time.deltaTime * (kind == WoodKind.Ember ? 0.002f : 0.0045f));
                 transform.localScale = Vector3.one * grow;
             }
             if (shake > 0 && trunk != null && !felled)

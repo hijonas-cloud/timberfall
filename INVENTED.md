@@ -24,10 +24,17 @@ You asked me to add ideas of my own and to make sure you can go back on any of t
 | v0.15.0 | Biscuit the dog | Biscuit the dog | `c41b3c8` |
 | v0.16.0 | Delivery jobs, Plume's cottage, Bram's woodshed, Wick's lamp shed, two new neighbours | Delivery jobs | `e2c44a5` |
 | v0.16.2 | Growth rings on every cut end, dense wood a shade deeper per densifier tier | none, ask me | `3c5d1ea` |
-| v0.17.0 | Three new ranks (Woodwright, Cinder-walker, Master Woodcutter) and the "Next:" line on the rank card | none, ask me | v0.17.0 |
-| v0.17.0 | The Ridgeforged axe (12,000, Woodwright) | none, ask me | v0.17.0 |
-| v0.17.0 | 1 rep for every 200 coins of wood sold | none, ask me | v0.17.0 |
-| v0.17.0 | Test shortcuts switch (the P coin key is now off unless switched on) | Test shortcuts | v0.17.0 |
+| v0.17.0 | Three new ranks (Woodwright, Cinder-walker, Master Woodcutter) and the "Next:" line on the rank card | none, ask me | `35fde4f` |
+| v0.17.0 | The Ridgeforged axe (12,000, Woodwright) | none, ask me | `35fde4f` |
+| v0.17.0 | 1 rep for every 200 coins of wood sold | none, ask me | `35fde4f` |
+| v0.17.0 | Test shortcuts switch (the P coin key is now off unless switched on) | Test shortcuts | `35fde4f` |
+| v0.18.0 | Cinder Pass at Rank 3, the Cinder basin and Cinder Camp | none, ask me | v0.18.0 |
+| v0.18.0 | Hot scree, the 33-column Cinder Stair, ledge flags and the rope post | none, ask me | v0.18.0 |
+| v0.18.0 | Lava flows and the crater lake (Ashby hauls you out, logs burn up) | none, ask me | v0.18.0 |
+| v0.18.0 | Emberwood (8 times plain wood, no seeds, Ridgeforged axe or better) | none, ask me | v0.18.0 |
+| v0.18.0 | Ashby the badger, the emberglass shards and the Emberglass axe (30,000, Rank 4) | none, ask me | v0.18.0 |
+| v0.18.0 | Ashby's forge order (order 7) and the emberwood delivery job | none, ask me | v0.18.0 |
+| v0.18.0 | Shift+P test shortcut (+100 rep) | Test shortcuts | v0.18.0 |
 
 ## Details
 
@@ -141,3 +148,18 @@ You asked for upgrades that take time to earn. The new prices, the slower choppi
 - **Test shortcuts.** The P key (+1,000 coins) is kept but switched off. Turn it on in Extras when you want to test something quickly.
 - Old saves keep their rank (rep is scaled by 1.5 when an older save loads).
 - Files: `Scripts/Core/GameState.cs` (ranks, prices, axes, orders, sales rep), `Scripts/Machines/Machine.cs` (densifier prices and ranks), `Scripts/Wood/WoodSegment.cs` (chop depth), `Scripts/Wood/TreeRoot.cs` (sapling growth), `Scripts/Wood/Crafting.cs` (commission pay), `Scripts/World/Deliveries.cs` (delivery pay), `Scripts/Player/Player.cs` (replant rep, axe model, P key), `Scripts/UI/Hud.cs` (rank card), `Scripts/UI/IconArt.cs` (two new axe pictures), `Scripts/Core/Features.cs`, `Scripts/Core/SaveSystem.cs`.
+
+### v0.18.0: Cinderpeak
+
+You asked for more places on the map, like a volcano you parkour up to cut trees and then take them down. That's the volcano and the climb. How it plays is my own design, and so is everything around it:
+
+- **Cinder Pass and the Cinder basin.** The east end of the main road used to stop at a rockslide. Now it runs through a pass in the valley wall (a gate that opens at Rank 3, Woodwright) into a new plain of ash, 160 by 240 m, with the volcano in the middle and Cinder Camp where the road ends. The valley you know didn't move: the basin is built after everything else, with its own random numbers.
+- **Hot scree and the Cinder Stair.** The volcano's upper slope is too steep and loose to climb: you slide down it and can't jump while sliding. So the parkour is a set path: 33 basalt columns spiralling up round the cone, with three ledges, three columns standing across a lava flow, and the rim. Every jump was checked in code to be within reach (at most 0.8 m up and about 2.5 m across).
+- **Flags and ropes.** Touching a ledge flag drops a rope to the bottom of the stair, and E at the rope post takes you up to the highest one. I added this so a fall near the top doesn't send you all the way back, which felt more frustrating than hard.
+- **Lava.** Three flows, three pools and a crater lake. Falling in sends you to the camp fire (no penalty beyond the walk). Logs that roll in burn up, so where you fell a tree matters.
+- **Emberwood.** The reason to climb: the most valuable wood (8 times plain wood), only on the volcano (10 trees), only with the Ridgeforged axe or better, no seeds, slow to regrow. Its logs fall off the ledges and tumble down to the foot of the cone, which is the "take them down" part.
+- **Ashby, the shards and the Emberglass axe.** A badger smith at the camp gives tips. Three emberglass shards hidden on the climb (the rim, a pillar off Ledge 3, a pillar in a lava flow) plus Rank 4 unlock a fifth axe, the Emberglass axe (30,000), so there's a long-term goal after the Ridgeforged axe.
+- **Order 7 and a delivery job** for emberwood, so there's a reason to keep going back.
+- **Shift+P** (only with Extras > Test shortcuts on) gives 100 rep, so you can try the volcano without hours of play first.
+- Undo: ask me (for example "open the pass from the start", "no hot scree", "make emberwood worth less"). Reverting the commit removes the whole area.
+- Files: `Scripts/World/Volcano.cs` (new: the layout, building it, lava, flags, ropes, shards, Ashby), `Scripts/World/Terra.cs` (the basin's ground and the cone's shape), `Scripts/World/WorldBuilder.cs`, `Scripts/Player/Player.cs` (scree, lava, the pass, the rope post), `Scripts/Wood/Woods.cs`, `Scripts/Wood/WoodTex.cs` (ember bark), `Scripts/Wood/TreeRoot.cs` (emberwood trees), `Scripts/Wood/WoodPiece.cs` (burning), `Scripts/Wood/WoodSegment.cs`, `Scripts/Wood/Faller.cs`, `Scripts/Wood/Oddities.cs` and `Scripts/UI/WoodbookView.cs` (the Woodbook row), `Scripts/Core/GameState.cs` (axe, order, shards), `Scripts/World/Deliveries.cs`, `Scripts/World/Dog.cs`, `Scripts/World/GateArm.cs`, `Scripts/Vehicles/Vehicle.cs` and `Scripts/Vehicles/Engine.cs` (the pass gate), `Scripts/UI/MapView.cs`, `Scripts/UI/IconArt.cs` (emberwood and shard pictures), `Scripts/UI/Hud.cs` (shard count), `Scripts/Core/FX.cs` (smoke and embers), `Scripts/Core/Sfx.cs` (rumble and sizzle), `Scripts/Core/Features.cs`.

@@ -59,6 +59,13 @@ namespace Timberfall
             // a few rare trees, picked without touching the random numbers the forest was built from
             Oddities.Seed(new Vector2(tx, tz), 4f);
 
+            // Cinderpeak and the Cinder basin, east through Cinder Pass (v0.18). Its own random numbers, so
+            // everything above comes out exactly as before.
+            var keep = Random.state;
+            Random.InitState(20261218);
+            Volcano.Build(root);
+            Random.state = keep;
+
             Player.Create(Terra.At(-6f, -13f) + Vector3.up * 0.3f, 15f);
 
             // Biscuit, asleep on a blanket just outside the plot gate
@@ -67,19 +74,19 @@ namespace Timberfall
             Edges(root);
         }
 
-        // The edge of the world. Both ends of the main road used to run straight off the map, and you could
-        // walk up the valley walls and fall off the edge. Now a rockslide closes each end of the road and
-        // invisible walls stand at the very edge. Uses no random numbers.
+        // The edge of the world. The west end of the main road used to run straight off the map, and you could
+        // walk up the valley walls and fall off the edge. Now a rockslide closes the west end of the road and
+        // invisible walls stand at the very edge, which since v0.18 takes in the Cinder basin to the east (the
+        // east end of the road goes through Cinder Pass to Cinder Camp). Uses no random numbers.
         static void Edges(Transform root)
         {
             var e = new GameObject("World edge").transform; e.SetParent(root, false);
-            float h = Terra.Size / 2f;
-            EdgeWall(e, new Vector3(-h - 1f, 50f, 0), new Vector3(2f, 200f, Terra.Size + 4f));
-            EdgeWall(e, new Vector3(h + 1f, 50f, 0), new Vector3(2f, 200f, Terra.Size + 4f));
-            EdgeWall(e, new Vector3(0, 50f, -h - 1f), new Vector3(Terra.Size + 4f, 200f, 2f));
-            EdgeWall(e, new Vector3(0, 50f, h + 1f), new Vector3(Terra.Size + 4f, 200f, 2f));
+            float w = Terra.MaxX - Terra.MinX, d = Terra.MaxZ - Terra.MinZ, cx = (Terra.MinX + Terra.MaxX) * 0.5f;
+            EdgeWall(e, new Vector3(Terra.MinX - 1f, 50f, 0), new Vector3(2f, 200f, d + 4f));
+            EdgeWall(e, new Vector3(Terra.MaxX + 1f, 50f, 0), new Vector3(2f, 200f, d + 4f));
+            EdgeWall(e, new Vector3(cx, 50f, Terra.MinZ - 1f), new Vector3(w + 4f, 200f, 2f));
+            EdgeWall(e, new Vector3(cx, 50f, Terra.MaxZ + 1f), new Vector3(w + 4f, 200f, 2f));
             Rockslide(e, -116.5f, "ROAD CLOSED\nrockslide · turn back");
-            Rockslide(e, 97f, "ROAD CLOSED\nrockslide · turn back");
         }
 
         static void EdgeWall(Transform parent, Vector3 centre, Vector3 size)
@@ -147,8 +154,10 @@ namespace Timberfall
             for (int i = 0; i < 26; i++)
             {
                 float a = i / 26f * Mathf.PI * 2f, r = 128f + Random.Range(0f, 12f), s = Random.Range(22f, 34f);
+                float turn = Random.Range(0f, 90f);   // (drawn in the same order as ever, so the forest doesn't move)
+                if (Mathf.Cos(a) * r > 95f) continue;   // the Cinder basin lies east now: no backdrop hills there
                 var h = Shapes.Box(sky, Vector3.one * s, Shapes.Mat(i % 2 == 0 ? "#B7BFA0" : "#9FB088"), new Vector3(Mathf.Cos(a) * r, 2f, Mathf.Sin(a) * r));
-                h.transform.rotation = Quaternion.Euler(0, Random.Range(0f, 90f), 0) * Quaternion.Euler(45f, 0, 45f);
+                h.transform.rotation = Quaternion.Euler(0, turn, 0) * Quaternion.Euler(45f, 0, 45f);
             }
         }
 

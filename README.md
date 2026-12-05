@@ -37,7 +37,8 @@ The project uses Unity's Built-in renderer, so it opens with no extra packages. 
 | Woodbook (woods and rare trees you've found) | J |
 | Say hello to Biscuit, pat Biscuit | Look at Biscuit, E |
 | Help / pause (the Extras tab switches my additions on or off) | H or Esc |
-| Test shortcut: +1,000 coins (switch it on first: Esc > Extras > Test shortcuts) | P |
+| Test shortcuts: +1,000 coins, +100 rep (switch them on first: Esc > Extras > Test shortcuts) | P, Shift+P |
+| Climb the rope to the highest Cinder Stair flag you've reached | E at the rope post |
 
 ## How the code is laid out
 
@@ -46,7 +47,7 @@ Everything is built from code at runtime (`WorldBuilder`), so there are no prefa
 | Folder | What's in it |
 | --- | --- |
 | `Scripts/Core` | `GameState` (coins, rep, orders, shop), `GameInput` (old and new Input System), `Shapes` (blocky meshes, materials, signs), `FX`, `Sfx` |
-| `Scripts/World` | `Terra` (valley shape, road, plot and yard pads), `WorldBuilder`, `CommissionBoard`, `Wind`, `Windbreak`, `ZipLine`, `RoadEvents`, `DayNight`, `PlankMat`, `Bootstrap` |
+| `Scripts/World` | `Terra` (valley shape, road, plot and yard pads, the Cinder basin's ground), `Volcano` (Cinderpeak: the stair, lava, camp, shards), `WorldBuilder`, `CommissionBoard`, `Wind`, `Windbreak`, `ZipLine`, `RoadEvents`, `DayNight`, `PlankMat`, `Bootstrap` |
 | `Scripts/Wood` | `TreeRoot`, `WoodSegment` (aimed cuts, splitting), `WoodPiece` (loose physics wood, value), `Crafting` (recipes, goods, commissions) |
 | `Scripts/Player` | `Player`: camera zoom, jump, crouch, chop, grab, carts, placement |
 | `Scripts/Vehicles` | `Vehicle`: handcart, ox wagon and trailer, straps, tipping. `Engine`: Clementine, the flatbed and the tractor (suspension, gears, steering, lights, engine sound) |

@@ -366,7 +366,7 @@ namespace Timberfall
             "lantern", "cap", "flannel", "charm", "hickory", "mill", "bench", "den0", "den1", "den2", "den3", "den4",
             "windbreak", "conveyor", "mat", "wagon", "trailer", "truck", "flatbed", "tractor", "coin", "lock", "gauge",
             "arrow", "cabin", "shop", "flag", "cart",
-            "tree_apple", "tree_pine", "tree_birch", "tree_willow",
+            "tree_apple", "tree_pine", "tree_birch", "tree_willow", "tree_ember", "shard",
             "odd_ghost", "odd_gold", "odd_twist", "odd_hollow", "odd_lantern", "book",
         };
 
@@ -425,6 +425,14 @@ namespace Timberfall
                 case "tree_pine": TreeIcon(c, 1, "#6B4A2E", "#3D7A49", "#2F6B3E"); break;
                 case "tree_birch": TreeIcon(c, 2, "#ECE7DA", "#D9D46A", "#C4CF6A"); break;
                 case "tree_willow": TreeIcon(c, 3, "#3F4A44", "#4FD1B8", "#3AA894"); break;
+                case "tree_ember":
+                    c.Back(); c.Circ(IconCanvas.Glow("#FF8A3D", 0.75f), 50, 40, 44); c.Front();
+                    EmberTree(c);
+                    break;
+                case "shard":
+                    c.Back(); c.Circ(IconCanvas.Glow("#FF7A3D", 0.85f), 50, 50, 42); c.Front();
+                    Shard(c);
+                    break;
                 case "odd_ghost":
                     c.Back(); c.Circ(IconCanvas.Glow("#EAF6FF", 0.9f), 50, 44, 44); c.Front();
                     TreeIcon(c, 2, "#FAFAF4", "#EEF4F8", "#DCE8EE");
@@ -1053,6 +1061,29 @@ namespace Timberfall
                 c.Ell(F("#2A1A0E"), 50, 72, 5.5f, 7.5f);
                 c.Circ(F("#FFF6B0"), 48, 70, 1.4f); c.Circ(F("#FFF6B0"), 52.5f, 70, 1.4f);
             }
+        }
+
+        // emberwood: a squat charcoal trunk with glowing cracks, branching like a candelabra into smouldering crowns
+        static void EmberTree(IconCanvas c)
+        {
+            c.Line(S("#2B2523"), 50, 58, 28, 36, 6); c.Line(S("#2B2523"), 50, 58, 72, 34, 6); c.Line(S("#2B2523"), 50, 56, 50, 28, 6);
+            c.Poly(S("#2B2523"), 41, 88, 59, 88, 56, 50, 44, 50);
+            c.Line(F("#FF8A3D"), 47, 85, 50, 71, 2.4f); c.Line(F("#FFC46B"), 50, 71, 47, 58, 2f); c.Line(F("#FF8A3D"), 54, 82, 55, 66, 1.8f);
+            c.Ell(S("#E0441F", 0.15f), 28, 32, 14, 9); c.Ell(S("#E0441F", 0.15f), 72, 30, 14, 9);
+            c.Ell(S("#FF7A2E", 0.15f), 50, 22, 16, 10);
+            c.Ell(F("#3A302C"), 36, 36, 5, 2.6f); c.Ell(F("#3A302C"), 61, 24, 5, 2.6f); c.Ell(F("#3A302C"), 79, 33, 4, 2.2f);
+            c.Circ(F("#FFD27A"), 24, 29, 2.2f); c.Circ(F("#FFD27A"), 70, 26, 2f); c.Circ(F("#FFD27A"), 46, 18, 2.4f);
+        }
+
+        // an emberglass shard: three glowing crystals
+        static void Shard(IconCanvas c)
+        {
+            c.Ell(F("#2A1A0E", 0.22f), 50, 88, 24, 4);
+            c.Poly(S("#E0441F"), 28, 42, 37, 60, 31, 86, 22, 62);
+            c.Poly(S("#FF8A3D"), 73, 38, 81, 58, 73, 86, 65, 60);
+            c.Poly(S("#FF5A2A", 0.25f), 50, 10, 63, 46, 50, 88, 37, 46);
+            c.Poly(F("#FFC46B", 0.9f), 50, 10, 56, 46, 50, 80);
+            c.Star(F("#FFFFFF"), 62, 24, 5);
         }
 
         static void Book(IconCanvas c)

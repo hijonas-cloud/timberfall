@@ -8,7 +8,7 @@ namespace Timberfall
     public class Sfx : MonoBehaviour
     {
         static Sfx I;
-        AudioSource src, steps, birds, wind;
+        AudioSource src, steps, birds, wind, rumble;
         readonly Dictionary<string, AudioClip> clips = new Dictionary<string, AudioClip>();
         const int Rate = 44100;
 
@@ -38,6 +38,8 @@ namespace Timberfall
             Store("woof", Woof());
             birds = Source(true); birds.clip = Birds(); birds.volume = 0; birds.Play();
             wind = Source(true); wind.clip = WindLoop(); wind.volume = 0; wind.Play();
+            Noise("sizzle", 0.7f, 0.22f, 0.85f, 1.6f);
+            rumble = Source(true); rumble.clip = RumbleLoop(); rumble.volume = 0; rumble.Play();
         }
 
         AudioSource Source(bool loop)
@@ -313,16 +315,45 @@ namespace Timberfall
             return c;
         }
 
+        // Cinderpeak's deep, slow grumble (v0.18): very low noise that swells and settles, looping seamlessly.
+        static AudioClip RumbleLoop()
+        {
+            float len = 8f; int n = Mathf.CeilToInt(len * Rate);
+            var data = new float[n];
+            var rng = new System.Random(13);
+            float y = 0, y2 = 0;
+            for (int i = 0; i < n; i++)
+            {
+                y += ((float)rng.NextDouble() * 2f - 1f - y) * 0.004f;
+                y2 += (y - y2) * 0.01f;
+                float t = (float)i / n;
+                float swell = 0.55f + 0.45f * Mathf.Sin(t * Mathf.PI * 2f * 2f) * Mathf.Sin(t * Mathf.PI * 2f * 3f);
+                data[i] = y2 * 14f * swell;
+            }
+            int fade = Rate / 5;
+            for (int i = 0; i < fade; i++) { float a = (float)i / fade; data[i] = data[i] * a + data[n - fade + i] * (1f - a); }
+            var trimmed = new float[n - fade];
+            System.Array.Copy(data, trimmed, n - fade);
+            for (int i = 0; i < trimmed.Length; i++) trimmed[i] = Mathf.Clamp(trimmed[i], -0.9f, 0.9f);
+            var c = AudioClip.Create("rumble", n - fade, 1, Rate, false);
+            c.SetData(trimmed, 0);
+            return c;
+        }
+
         void Update()
         {
             var p = Player.I;
             bool ridge = p != null && Terra.OnRidge(p.transform.position);
             bool playing = Hud.Started;
             float gust = Wind.I != null ? (Wind.I.Gusting ? Wind.I.Strength : Wind.I.warn > 0 ? 0.25f : 0f) : 0f;
-            float birdsT = playing ? (ridge ? 0.15f : 0.55f) : 0.3f;
+            bool east = p != null && Terra.InEast(p.transform.position);
+            float birdsT = playing ? (ridge ? 0.15f : east ? 0.04f : 0.55f) : 0.3f;
             float windT = playing ? (ridge ? 0.25f + gust * 0.75f : 0.06f) : 0.05f;
             birds.volume = Mathf.MoveTowards(birds.volume, birdsT, Time.unscaledDeltaTime * 0.4f);
             wind.volume = Mathf.MoveTowards(wind.volume, windT, Time.unscaledDeltaTime * 0.8f);
+            float vd = p != null ? new Vector2(p.transform.position.x - Terra.VX, p.transform.position.z - Terra.VZ).magnitude : 999f;
+            float rumbleT = playing ? Mathf.Clamp01(1f - (vd - 20f) / 170f) * 0.6f : 0f;
+            rumble.volume = Mathf.MoveTowards(rumble.volume, rumbleT, Time.unscaledDeltaTime * 0.5f);
         }
 
         public static void Play(string name) { Play(name, 1f); }

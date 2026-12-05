@@ -8,12 +8,12 @@ namespace Timberfall
     public class GameState : MonoBehaviour
     {
         public static GameState I;
-        public const string Version = "0.17.0";
+        public const string Version = "0.18.0";
 
         public int coins = 200, rep, orderIndex, orderCount, axeTier;
         public bool strapTool;
         public Machine densifier, mill, workbench;
-        public int[] seeds = new int[Woods.Count];   // apple, pine, birch, willow
+        public int[] seeds = new int[Woods.SeedKinds];   // apple, pine, birch, willow (emberwood has none)
         public readonly List<Commission> commissions = new List<Commission>();
         public readonly List<Windbreak> windbreaks = new List<Windbreak>();
         public Vehicle wagon, cart, trailer, truck, flatbed, tractor;
@@ -51,6 +51,7 @@ namespace Timberfall
             new Order { who = "MARROW'S RIDGE ORDER", title = "Dense windbirch for the lookout", desc = "dense windbirch pieces sold", need = 4, rep = 110, coins = 1600, test = p => p.Bonus > 0 && p.Kind == WoodKind.Birch },
             new Order { who = "THE LANTERN FESTIVAL", title = "Glowcap willow for the lanterns", desc = "glowcap willow pieces sold", need = 3, rep = 150, coins = 3200, test = p => p.Kind == WoodKind.Willow },
             new Order { who = "AUNTIE PLUME'S ORDER", title = "The rocking chair, at last", desc = "rocking chair sold (workbench, 5 planks)", need = 1, rep = 120, coins = 1400, test = p => p.good && p.recipe == Crafting.RockingChair },
+            new Order { who = "ASHBY'S FORGE ORDER", title = "Emberwood for the great bellows", desc = "emberwood pieces sold (Cinderpeak, Rank 3)", need = 4, rep = 200, coins = 6000, test = p => p.Kind == WoodKind.Ember },
         };
 
         // Slow on purpose (v0.17): each rank takes real work, and each one opens something worth having.
@@ -59,14 +60,16 @@ namespace Timberfall
         public static readonly string[] RankPerk =
         {
             "", "opens Whistlecliff Ridge, the mill and the densifier", "opens Mirelight Bog (bring a lantern) and the steel axe",
-            "the Ridgeforged axe and the Mk III densifier", "the Mk IV densifier", "the Mk V densifier",
+            "opens Cinder Pass to Cinderpeak, the Ridgeforged axe and the Mk III densifier", "the Emberglass axe (bring 3 shards) and the Mk IV densifier", "the Mk V densifier",
         };
         float salesRep;   // a little reputation for every sale: one point per 200 coins of wood
         public int Rank { get { int r = 0; for (int i = 0; i < RankRep.Length; i++) if (rep >= RankRep[i]) r = i; return r; } }
         public Order Current { get { return orderIndex < orders.Length ? orders[orderIndex] : null; } }
 
-        public static readonly string[] AxeNames = { "Flint hatchet", "Iron axe", "Steel axe", "Ridgeforged axe" };
-        static readonly float[] AxePowers = { 1f, 1.6f, 2.4f, 3.4f };
+        public static readonly string[] AxeNames = { "Flint hatchet", "Iron axe", "Steel axe", "Ridgeforged axe", "Emberglass axe" };
+        static readonly float[] AxePowers = { 1f, 1.6f, 2.4f, 3.4f, 5f };
+        // emberglass shards found on Cinderpeak (v0.18): three make an Emberglass axe
+        public int Shards { get { int n = 0; for (int i = 1; i <= 3; i++) if (Has("shard_" + i)) n++; return n; } }
         public float AxePower { get { return AxePowers[Mathf.Clamp(axeTier, 0, AxePowers.Length - 1)]; } }
 
         void Awake() { I = this; NetId.Reset(); FillCommissions(); }
@@ -128,6 +131,7 @@ namespace Timberfall
         // Returns how many seeds actually fit.
         public int AddSeed(WoodKind k, int n)
         {
+            if ((int)k < 0 || (int)k >= seeds.Length) return 0;
             int total = 0; foreach (var n0 in seeds) total += n0;
             int fit = Mathf.Clamp(SeedCap - total, 0, n);
             seeds[(int)k] += fit;
@@ -237,7 +241,8 @@ namespace Timberfall
                             desc = "For your plot. Squeezes wood denser: +" + Mathf.RoundToInt(t.bonus * 100) + "% sell value." + (i > 0 ? " Trades in your old press for 60%." : "") });
                     }
                     items.Add(new Item { id = "steel", name = "Steel axe head", price = 4000, rank = 2, desc = "Bites 2.4 times as deep as flint, and it's the first head that can cut glowcap willow." });
-                    items.Add(new Item { id = "ridge", name = "Ridgeforged axe", price = 12000, rank = 3, desc = "Forged by Bram from ridge iron and quenched in snowmelt. Bites 3.4 times as deep as flint." });
+                    items.Add(new Item { id = "ridge", name = "Ridgeforged axe", price = 12000, rank = 3, desc = "Forged by Bram from ridge iron and quenched in snowmelt. Bites 3.4 times as deep as flint, and it's the first head that can cut emberwood." });
+                    items.Add(new Item { id = "ember", name = "Emberglass axe", price = 30000, rank = 4, desc = "Ashby forges it at Cinder Camp from three emberglass shards you find on Cinderpeak; Fennick takes the order. Bites 5 times as deep as flint." });
                     items.Add(new Item { id = "windbreak", name = "Windbreak panel", price = 300, rank = 1, desc = "Stand it anywhere. Logs, carts and wagons within 7 m ignore ridge gusts. Buy as many as you like." });
                     items.Add(new Item { id = "conveyor", name = "Conveyor section", price = 160, rank = 1, desc = "A 4 m roller conveyor for your plot, like the one at the sell yard. Line them up to feed your machines. Buy as many as you like." });
                     items.Add(new Item { id = "flannel", name = "Bandana and flannel", price = 800, rank = 1, desc = "Ridge outfit with a flapping bandana. Purely for looks." });
@@ -267,6 +272,7 @@ namespace Timberfall
             if (it.id == "iron" && axeTier >= 1) return "Owned";
             if (it.id == "steel" && axeTier >= 2) return "Owned";
             if (it.id == "ridge" && axeTier >= 3) return "Owned";
+            if (it.id == "ember" && axeTier >= 4) return "Owned";
             if (it.id == "mill" && mill != null) return "Owned";
             if (it.id == "bench" && workbench != null) return "Owned";
             if (it.id == "wagon" && wagon != null) return "Owned";
@@ -280,6 +286,7 @@ namespace Timberfall
             if (it.id == "trailer" && wagon == null && tractor == null && flatbed == null && !Has("clementine") && Rank >= it.rank) return "Needs something to tow it";
             if (it.tier >= 0 && densifier != null && densifier.tier >= it.tier) return "Owned";
             if (Rank < it.rank) return it.rank < RankName.Length ? "Needs " + RankName[it.rank] : "Later areas";
+            if (it.id == "ember" && Shards < 3) return "Needs 3 emberglass shards (have " + Shards + ")";
             if (coins < it.price) return "Save up";
             return "";
         }
@@ -297,6 +304,7 @@ namespace Timberfall
                 case "iron": axeTier = Mathf.Max(axeTier, 1); Toast("Iron axe head fitted"); break;
                 case "steel": axeTier = Mathf.Max(axeTier, 2); Toast("Steel axe head fitted"); break;
                 case "ridge": axeTier = Mathf.Max(axeTier, 3); Toast("The Ridgeforged axe is yours. Feel that bite"); break;
+                case "ember": axeTier = Mathf.Max(axeTier, 4); Toast("The Emberglass axe! Its edge glows like the crater"); break;
                 case "wagon":
                     var x = 22f;
                     wagon = Vehicle.Create(true, Terra.At(x, Terra.RZ(x)) + Vector3.up * 0.3f, -Mathf.Atan(Terra.RoadSlope(x)) * Mathf.Rad2Deg);

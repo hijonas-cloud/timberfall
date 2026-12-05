@@ -249,8 +249,9 @@ namespace Timberfall
             float grip = PlankMat.Grip(transform.position);
             if (grip < 1f) { local.x = Mathf.Clamp(local.x, -8f * grip, 8f * grip); local.x *= 0.97f; }
             v = transform.TransformDirection(local);
-            if (!GateArm.BogOpen && transform.position.z < Terra.BOGZ + 3f && v.z < 0) v.z = 2f;
+            if (!GateArm.BogOpen && transform.position.z < Terra.BOGZ + 3f && transform.position.x < Terra.PASS && v.z < 0) v.z = 2f;
             if (gs != null && gs.Rank < 1 && transform.position.x < Terra.GATE + 3f && v.x < 0) v.x = 2f;
+            if (!Terra.CinderOpen && transform.position.x > Terra.PASS - 3f && v.x > 0) v.x = -2f;
             Compat.SetVel(rb, v);
             rb.angularVelocity = av;
             // a gentle hand that rights tipped carts, so jank never costs progress

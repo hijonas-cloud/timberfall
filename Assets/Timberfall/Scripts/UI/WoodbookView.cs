@@ -6,8 +6,8 @@ namespace Timberfall
     // Part of my "Rare trees and the Woodbook" addition (Extras). See INVENTED.md.
     public static class WoodbookView
     {
-        static readonly string[] TreeIcon = { "tree_apple", "tree_pine", "tree_birch", "tree_willow" };
-        static readonly string[] Where = { "All over the meadow", "All over the meadow", "Past the Whistlecliff gate (Rank 1)", "Mirelight Bog (Rank 2)" };
+        static readonly string[] TreeIcon = { "tree_apple", "tree_pine", "tree_birch", "tree_willow", "tree_ember" };
+        static readonly string[] Where = { "All over the meadow", "All over the meadow", "Past the Whistlecliff gate (Rank 1)", "Mirelight Bog (Rank 2)", "Cinderpeak's ledges, past Cinder Pass (Rank 3)" };
 
         public static void Draw(float W, float H, GameState gs)
         {
@@ -16,19 +16,29 @@ namespace Timberfall
             int found = 0; foreach (var o in Oddities.All) if (gs.Has("odd_seen_" + o.key)) found++;
             Ui.Panel(r, "Woodbook", "Every wood you've found · oddities " + found + " of " + Oddities.All.Length + " · J or Esc to close");
 
-            // left: the four woods
+            // left: the woods (emberwood stays a mystery until you've seen one)
             var lr = new Rect(r.x + 32, r.y + 104, 330, h - 144);
             GUI.Box(lr, GUIContent.none, Ui.Get("detail"));
             GUI.Label(new Rect(lr.x + 16, lr.y + 12, lr.width - 32, 20), "WOODS", Ui.Get("label"));
-            float rowH = (lr.height - 44) / 4f;
-            for (int k = 0; k < 4; k++)
+            int rows = TreeIcon.Length;
+            float rowH = (lr.height - 44) / rows, isz = Mathf.Min(64f, rowH - 6f);
+            for (int k = 0; k < rows; k++)
             {
                 var kind = (WoodKind)k;
                 float y = lr.y + 38 + k * rowH;
-                Icons.Draw(new Rect(lr.x + 12, y, 64, 64), TreeIcon[k]);
+                bool known = kind != WoodKind.Ember || gs.Has("seen_ember");
+                Icons.Draw(new Rect(lr.x + 12, y, isz, isz), TreeIcon[k], known ? 1f : 0.9f, !known);
+                if (!known)
+                {
+                    GUI.Label(new Rect(lr.x + 30, y + isz / 2 - 20, 40, 40), "?", Ui.Get("h1"));
+                    GUI.Label(new Rect(lr.x + 86, y + 2, lr.width - 100, 24), "???", Ui.Get("h3"));
+                    GUI.Label(new Rect(lr.x + 86, y + 26, lr.width - 100, 34), "Something smoulders past Cinder Pass, east of the Exchange (Rank 3).", Ui.Get("tiny"));
+                    continue;
+                }
                 GUI.Label(new Rect(lr.x + 86, y + 2, lr.width - 100, 24), Woods.Name(kind) + "  <size=13><color=#A8741A>×" + Woods.Mult(kind).ToString("0.#") + "</color></size>", Ui.Get("h3"));
                 GUI.Label(new Rect(lr.x + 86, y + 26, lr.width - 100, 20), Where[k], Ui.Get("tiny"));
-                string st = gs.book[k] > 0 ? "Sold " + gs.book[k] + " · best " + gs.book[4 + k].ToString("N0") + " coins" : "None sold yet";
+                int sold = gs.book[Oddities.SoldSlot(kind)], best = gs.book[Oddities.BestSlot(kind)];
+                string st = sold > 0 ? "Sold " + sold + " · best " + best.ToString("N0") + " coins" : "None sold yet";
                 GUI.Label(new Rect(lr.x + 86, y + 44, lr.width - 100, 20), st, Ui.Get("small"));
             }
 

@@ -2,6 +2,8 @@
 
 A 10-minute tour of the demo.
 
+New in v0.18.0: Cinderpeak, a volcano east through Cinder Pass (Rank 3). Climb the column stair to the rim and look for emberwood and three emberglass shards.
+
 New in v0.17.0: upgrades take time now. Look under your rank on the top left for what the next rank opens.
 
 New in v0.16.3: bug fixes. Try driving to either end of the main road: a rockslide closes it now.
@@ -106,5 +108,14 @@ New in v0.16.0:
 New in v0.16.2:
 
 45. Densify a pine log and a windbirch log and put them side by side: bare honey pine, bare cream birch. Look at the cut ends for the growth rings.
+
+New in v0.18.0:
+
+46. Reach Rank 3 (Woodwright). To get there quickly for testing, switch on Esc > Extras > Test shortcuts and press Shift+P for +100 rep (P alone gives 1,000 coins). Drive east along the main road past the Timber Exchange. The Cinder Pass gate lifts and the road goes through the valley wall.
+47. Park at Cinder Camp where the road ends. Press E beside Ashby the badger a few times for tips.
+48. Walk up the volcano's lower slope to the rope post and the sign at the foot of the Cinder Stair. Try walking up the dark scree above it: you slide back down.
+49. Jump from column to column. Touch the flag on Ledge 1, then fall off on purpose and press E at the rope post to go straight back up.
+50. With the Ridgeforged axe, chop an emberwood tree from the uphill side and watch it tumble down to the foot of the cone. Keep it out of the lava.
+51. Find the three emberglass shards (Ashby has hints), then look for the Emberglass axe in Fennick's shop at Rank 4.
 
 Things that are rough on purpose: carts wobble, loads spill, big logs swing on your grab. That's the lovable jank from the plan.

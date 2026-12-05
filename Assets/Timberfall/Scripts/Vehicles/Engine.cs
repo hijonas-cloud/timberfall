@@ -436,8 +436,9 @@ namespace Timberfall
             var vel = Compat.GetVel(rb);
             var gs = GameState.I;
             bool pushed = false;
-            if (!GateArm.BogOpen && transform.position.z < Terra.BOGZ + 3f && vel.z < 0) { vel.z = 2f; pushed = true; }
+            if (!GateArm.BogOpen && transform.position.z < Terra.BOGZ + 3f && transform.position.x < Terra.PASS && vel.z < 0) { vel.z = 2f; pushed = true; }
             if (gs != null && gs.Rank < 1 && transform.position.x < Terra.GATE + 3f && vel.x < 0) { vel.x = 2f; pushed = true; }
+            if (!Terra.CinderOpen && transform.position.x > Terra.PASS - 3f && vel.x > 0) { vel.x = -2f; pushed = true; }
             if (pushed) Compat.SetVel(rb, vel);
 
             // a gentle hand that rights a tipped truck, and a reset if it lands on its roof

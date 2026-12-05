@@ -46,11 +46,13 @@ namespace Timberfall
                 new Job { who = "Tamsin", what = "windbirch logs to patch the hut", spot = "lookout", need = 5, pay = 750, rep = 20, rank = 1, test = p => Log(p) && p.Kind == WoodKind.Birch },
                 new Job { who = "Tamsin", what = "dense logs for a new railing", spot = "lookout", need = 4, pay = 1100, rep = 25, rank = 1, test = p => Log(p) && p.Bonus > 0, can = s => s.densifier != null },
                 new Job { who = "Old Wick", what = "glowcap willow logs for new lamps", spot = "bog", need = 3, pay = 1600, rep = 30, rank = 2, test = p => Log(p) && p.Kind == WoodKind.Willow },
+                new Job { who = "Ashby", what = "emberwood logs to stoke the forge", spot = "camp", need = 3, pay = 3000, rep = 40, rank = 3, test = p => Log(p) && p.Kind == WoodKind.Ember },
             };
             d.AddSpot(root, "plume", "Plume's cottage", -34f, 42f, Cottage);
             d.AddSpot(root, "shed", "Bram's woodshed", 8f, -17f, Woodshed);
             d.AddSpot(root, "lookout", "Whistlecliff Lookout", -101f, Terra.RZ(-101f) + 9f, null);
             d.AddSpot(root, "bog", "Wick's lamp shed", Terra.BX + 10f, -97f, LampShed);
+            d.AddSpot(root, "camp", "Ashby's forge", Terra.CampX + 7f, Terra.CampZ + 2f, null);   // the forge itself is built with Cinderpeak
         }
 
         void AddSpot(Transform root, string id, string name, float x, float z, System.Action<Transform, Vector3> building)

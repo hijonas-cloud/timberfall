@@ -1,5 +1,22 @@
 # Changelog
 
+## v0.18.0 — Cinderpeak (2026-12-05)
+
+A new area east of the valley: a smoking volcano you climb by jumping up a stair of stone columns, to cut the most valuable wood in the game.
+
+- **Cinder Pass.** The east end of the main road no longer stops at a rockslide. At Rank 3 (Woodwright) the gate lifts and the road runs on through the valley wall into the Cinder basin, a plain of ash with Cinderpeak in the middle. The haze thins as you come through the pass, so the volcano looms up.
+- **Cinder Camp.** The road ends at a camp with Ashby's forge hut, a fire pit and signposts. Ashby is a badger and a smith: press E beside Ashby for tips. Biscuit waits by the fire while you're on the volcano (too hot for paws).
+- **The Cinder Stair.** The steep upper slope is hot scree: you slide straight down it and can't jump while sliding. The only way up is 33 basalt columns that spiral round the cone, with three ledges to rest on, three columns across a lava flow, and the crater rim at the top. The jumps get a little longer and the columns a little smaller as you climb.
+- **Ropes.** Each ledge flag you touch (and the one on the rim) drops a rope to the rope post at the bottom of the stair. Press E at the post to go straight up to the highest flag you've reached, so a fall only costs the walk back. Each flag gives rep the first time: 5, 10, 15, then 20 for the rim.
+- **Lava.** Three glowing flows run down the cone into pools, and a lava lake fills the crater. Step in and Ashby hauls you out at the camp. A log that rolls into lava burns up.
+- **Emberwood.** A new wood worth 8 times plain wood (glowcap willow is 4.5). It grows only on Cinderpeak: two trees on Ledge 1, three each on Ledges 2 and 3, and two big "heartfire" trees on the rim. It needs the Ridgeforged axe (other axes barely scorch it), and a trunk takes about 4 hits. Chop from the uphill side and the tree falls off the ledge and tumbles down the scree to the foot of the cone, where you load it up. Emberwood drops no seeds and takes about 7 minutes to grow back. It has a Woodbook row (a mystery until you've seen one), its own map colour, charcoal bark with glowing cracks, and comes out of the densifier glowing orange.
+- **Emberglass axe.** Three emberglass shards are hidden on Cinderpeak: one on the far side of the rim, one on a pillar off the third ledge and one on a pillar in a lava flow (+15 rep each). With all three and Rank 4 (Cinder-walker), Fennick takes the order for the Emberglass axe: 30,000 coins, 5 times as deep as flint.
+- **New order and delivery job.** Order 7, Ashby's forge order: sell 4 pieces of emberwood (6,000 coins, 200 rep). Delivery job: 3 emberwood logs to Ashby's forge (3,000 coins, 40 rep).
+- **Map.** Once you've been through the pass, the map widens to show the Cinder basin, with Cinder Pass, Cinder Camp, the Cinder Stair (dotted up the cone) and the rim. The legend shows emberwood once you've seen it.
+- The rockslide at the east end of the road is gone (the west one stays). Nothing you plant grows in the ash.
+- **Test shortcut:** with Esc > Extras > Test shortcuts on, Shift+P gives 100 rep (P still gives 1,000 coins), so you can try new areas without the long climb through the ranks.
+- The valley itself is untouched: every tree, rock and oddity is exactly where it was, and old saves load as before.
+
 ## v0.17.0 — slow and earned (2026-12-05)
 
 Upgrades now take real work. Nothing can be rushed with coins alone: most things also need a rank, and ranks come from orders, deliveries, commissions, rare trees and (a little) from every sale.

@@ -8,7 +8,8 @@ namespace Timberfall
     // serves every kind of tree.
     public static class WoodTex
     {
-        static Texture2D grain, rings;
+        static Texture2D grain, rings, emberBark, emberGlow;
+        static Material emberMat;
         static readonly Dictionary<string, Material> mats = new Dictionary<string, Material>();
 
         public static Texture2D Grain { get { if (grain == null) grain = MakeGrain(); return grain; } }
@@ -32,6 +33,60 @@ namespace Timberfall
             }
             mats[key] = m;
             return m;
+        }
+
+        // Emberwood bark (v0.18): charcoal-black, split by cracks that glow orange from the heat inside.
+        // The cracks are also the material's emission map, so only they light up.
+        public static Material EmberBark
+        {
+            get
+            {
+                if (emberMat != null) return emberMat;
+                MakeEmber();
+                var m = Shapes.Textured(emberBark);
+                m.name = "TF wood ember bark";
+                if (m.HasProperty("_Smoothness")) m.SetFloat("_Smoothness", 0.08f);
+                if (m.HasProperty("_Glossiness")) m.SetFloat("_Glossiness", 0.08f);
+                m.EnableKeyword("_EMISSION");
+                m.globalIlluminationFlags = MaterialGlobalIlluminationFlags.RealtimeEmissive;
+                if (m.HasProperty("_EmissionMap")) m.SetTexture("_EmissionMap", emberGlow);
+                if (m.HasProperty("_EmissionColor")) m.SetColor("_EmissionColor", Color.white * 1.7f);
+                emberMat = m;
+                return m;
+            }
+        }
+
+        static void MakeEmber()
+        {
+            const int w = 32, h = 64;
+            emberBark = new Texture2D(w, h, TextureFormat.RGBA32, true) { name = "TF ember bark", wrapMode = TextureWrapMode.Repeat, filterMode = FilterMode.Bilinear };
+            emberGlow = new Texture2D(w, h, TextureFormat.RGBA32, true) { name = "TF ember glow", wrapMode = TextureWrapMode.Repeat, filterMode = FilterMode.Bilinear };
+            var bark = new Color32[w * h]; var glow = new Color32[w * h];
+            var rng = new System.Random(33);
+            // three cracks wander up the bark, each with a couple of short side splits
+            const int n = 3;
+            var cx = new float[n]; var ph = new float[n];
+            for (int i = 0; i < n; i++) { cx[i] = (i + 0.3f + 0.4f * (float)rng.NextDouble()) * w / n; ph[i] = (float)rng.NextDouble() * 6.28f; }
+            for (int y = 0; y < h; y++)
+                for (int x = 0; x < w; x++)
+                {
+                    float heat = 0f;
+                    for (int i = 0; i < n; i++)
+                    {
+                        float c = cx[i] + Mathf.Sin(y * 0.21f + ph[i]) * 2.2f + Mathf.Sin(y * 0.53f + ph[i] * 2f) * 0.9f;
+                        float dx = Mathf.Abs(x - c) % w; dx = Mathf.Min(dx, w - dx);
+                        heat = Mathf.Max(heat, Mathf.Clamp01(1.3f - dx / 0.9f));
+                        // a side split every so often, angling up and away
+                        float sy = Mathf.Repeat(y + ph[i] * 5f, 21f);
+                        if (sy < 7f) { float sx = c + sy * 0.8f; float d2 = Mathf.Abs(x - sx) % w; d2 = Mathf.Min(d2, w - d2); heat = Mathf.Max(heat, Mathf.Clamp01(1f - d2 / 0.7f) * (1f - sy / 7f)); }
+                    }
+                    float v = 0.13f + 0.05f * (float)rng.NextDouble() + 0.03f * Mathf.Sin(y * 0.9f + x * 0.4f);
+                    var b = Color.Lerp(new Color(v * 1.08f, v * 0.94f, v * 0.9f), Color.Lerp(new Color(1f, 0.42f, 0.12f), new Color(1f, 0.85f, 0.45f), heat * heat), heat);
+                    var g = Color.Lerp(Color.black, Color.Lerp(new Color(1f, 0.35f, 0.08f), new Color(1f, 0.75f, 0.35f), heat), heat);
+                    bark[y * w + x] = b; glow[y * w + x] = g;
+                }
+            emberBark.SetPixels32(bark); emberBark.Apply(true);
+            emberGlow.SetPixels32(glow); emberGlow.Apply(true);
         }
 
         // Grain runs along the texture's height, which on a log's four sides is along its length.

@@ -66,7 +66,8 @@ namespace Timberfall
             for (int i = 0; i <= 5; i++)
             {
                 var p = transform.TransformPoint(0, len * i / 5f, 0);
-                p.y = Terra.H(p.x, p.z) + 0.25f;
+                float gy = Terra.H(p.x, p.z);
+                p.y = p.y - gy > 2f ? p.y - 0.3f : gy + 0.25f;   // landed up on a ledge, not on the ground below it
                 FX.Dust(p, Random.Range(0.7f, 1.1f));
             }
             // a burst of leaves from the crown

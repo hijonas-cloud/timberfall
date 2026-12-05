@@ -5,13 +5,14 @@ namespace Timberfall
     public class GateArm : MonoBehaviour
     {
         public bool bog;   // the Mirelight gate also needs a hooded lantern
+        public bool cinder;   // Cinder Pass opens at Rank 3 (v0.18)
 
         public static bool BogOpen { get { var gs = GameState.I; return gs != null && gs.Rank >= 2 && gs.Has("lantern"); } }
 
         void Update()
         {
             var gs = GameState.I;
-            bool open = bog ? BogOpen : gs != null && gs.Rank >= 1;
+            bool open = bog ? BogOpen : cinder ? Terra.CinderOpen : gs != null && gs.Rank >= 1;
             float want = open ? -80f : 0f;
             var e = transform.localEulerAngles;
             float x = Mathf.DeltaAngle(0, e.x);

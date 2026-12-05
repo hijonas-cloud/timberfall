@@ -30,6 +30,11 @@ namespace Timberfall
         public bool Zipping { get { return zip != null; } }
 
         float stepDist, lastLook;
+        // hot scree (v0.18): what the controller's feet touched in the last move
+        bool footScree, footSolid, footFirm, sliding;
+        Vector3 screeN = Vector3.up, slide;
+        float screeT = 9f;
+        const float ScreeY = 0.69f;   // ground steeper than about 46 degrees on Cinderpeak is loose scree
         float Reach { get { return tool == TPike ? 9.6f : 4.8f; } }
 
         // ---------- the toolbelt: number keys 1 to 6 pick what's in your hand ----------
@@ -284,7 +289,12 @@ namespace Timberfall
                 for (int i = 0; i < ToolCount; i++) if (GameInput.Down(ToolKeys[i])) SelectTool(i);
             if (toolPopT > 0) toolPopT -= dt;
             // the old demo shortcut, now off unless you switch it on (Esc > Extras > Test shortcuts)
-            if (GameInput.Down(Btn.P) && Features.On("shortcuts")) { gs.coins += 1000; gs.Toast("Test shortcut: +1,000 coins"); Sfx.Play("coin"); }
+            // (Shift+P gives 100 rep instead, so new areas can be tried without the long climb through the ranks)
+            if (GameInput.Down(Btn.P) && Features.On("shortcuts"))
+            {
+                if (GameInput.Held(Btn.Shift)) { gs.rep += 100; gs.Toast("Test shortcut: +100 rep (" + GameState.RankName[gs.Rank] + ")"); Sfx.Play("bell"); }
+                else { gs.coins += 1000; gs.Toast("Test shortcut: +1,000 coins"); Sfx.Play("coin"); }
+            }
 
             if (zip != null) { RideZip(dt); Prompts(); return; }
 
@@ -329,9 +339,30 @@ namespace Timberfall
             if (beltPrev != null && cc.isGrounded) move += beltPrev.Dir * beltPrev.speed;
             float h = crouch ? 1.2f : 1.8f;
             if (!Mathf.Approximately(cc.height, h)) { cc.height = h; cc.center = new Vector3(0, h / 2f, 0); }
+            // hot scree: Cinderpeak's steep upper cone is loose and hot. You slide straight down it, can't steer
+            // uphill and can't jump off it, so the only way up is the basalt stair.
+            bool onScree = footScree && !footSolid && !footFirm;
+            footScree = footSolid = footFirm = false;
+            if (onScree)
+            {
+                var down = Vector3.ProjectOnPlane(Vector3.down, screeN).normalized;
+                var dh = Flat(down); if (dh.sqrMagnitude > 0.0001f) dh.Normalize();
+                float up = Vector3.Dot(move, -dh);
+                if (up > 0) move += dh * up;
+                slide = Vector3.MoveTowards(slide, down * 12f, dt * 45f);
+                if (screeT > 0.6f) { Sfx.Play("rasp", 0.7f); if (Volcano.I != null) Volcano.I.ScreeTip(); }
+                screeT = 0f;
+                if (Random.value < dt * 14f) FX.Dust(transform.position + Vector3.up * 0.2f, 0.45f);
+            }
+            else
+            {
+                screeT += dt;
+                slide = Vector3.MoveTowards(slide, Vector3.zero, dt * (cc.isGrounded ? 30f : 4f));
+            }
+            sliding = screeT < 0.25f;
             bool wasGrounded = cc.isGrounded;
             float fallSpeed = vy;
-            cc.Move((move + Vector3.up * vy) * dt);
+            cc.Move((move + slide + Vector3.up * vy) * dt);
             if (cc.isGrounded && !wasGrounded && fallSpeed < -6f) Sfx.Play("thud", 0.6f);
             if (cc.isGrounded && move.sqrMagnitude > 0.5f)
             {
@@ -344,7 +375,14 @@ namespace Timberfall
                 Teleport(new Vector3(Terra.GATE + 1f, transform.position.y, transform.position.z));
                 if (gs.toastT <= 0) gs.Toast("The ridge opens at Rank 1");
             }
-            if (!GateArm.BogOpen && transform.position.z < Terra.BOGZ + 1f)
+            if (!Terra.CinderOpen && transform.position.x > Terra.PASS - 1f)
+            {
+                Teleport(new Vector3(Terra.PASS - 1f, transform.position.y, transform.position.z));
+                if (gs.toastT <= 0) gs.Toast("Cinder Pass opens at Rank 3 (Woodwright)");
+            }
+            // the lava: Ashby hauls you out at the camp
+            if (Volcano.I != null && Volcano.InLava(transform.position, 0.5f)) { slide = Vector3.zero; Volcano.I.Burned(this); return; }
+            if (!GateArm.BogOpen && transform.position.z < Terra.BOGZ + 1f && transform.position.x < Terra.PASS)
             {
                 Teleport(new Vector3(transform.position.x, transform.position.y, Terra.BOGZ + 1f));
                 if (gs.toastT <= 0) gs.Toast(gs.Rank < 2 ? "Mirelight Bog opens to Lantern-bearers (Rank 2)" : "You'll need a hooded lantern from Fennick's");
@@ -356,6 +394,14 @@ namespace Timberfall
 
         void OnControllerColliderHit(ControllerColliderHit hit)
         {
+            if (hit.point.y < transform.position.y + 0.5f)
+            {
+                // what's under your feet: loose scree is only Cinderpeak's own steep ground (the cone and its crater,
+                // not the basin's walls or the pass, which are just too steep to walk up, like the valley's)
+                bool cone = Terra.East != null && hit.collider == Terra.East && Terra.VolcanoR(hit.point.x, hit.point.z) < Terra.R_FOOT;
+                if (cone) { if (hit.normal.y < ScreeY) { footScree = true; screeN = hit.normal; } else footFirm = true; }
+                else if (hit.normal.y > 0.6f) footSolid = true;
+            }
             if (hit.normal.y > 0.5f)
             {
                 var c = hit.collider.GetComponent<Conveyor>();
@@ -368,7 +414,7 @@ namespace Timberfall
 
         void Jump()
         {
-            if (driving != null || !cc.isGrounded) return;
+            if (driving != null || !cc.isGrounded || sliding) return;
             vy = crouch ? 5.5f : 7f;
             Sfx.Play("jump");
         }
@@ -451,6 +497,7 @@ namespace Timberfall
                 power = gs.AxePower * 2.2f;
             }
             if (seg.kind == WoodKind.Willow && gs.axeTier < 2) { power *= 0.15f; if (gs.toastT <= 0) gs.Toast("Glowcap willow barely notices. It needs a steel axe"); }
+            if (seg.kind == WoodKind.Ember && gs.axeTier < 3) { power *= 0.15f; if (gs.toastT <= 0) gs.Toast("Emberwood barely scorches. It needs the Ridgeforged axe"); }
             seg.Hit(h.point, power, transform.position);
             FX.Chips(h.point, Woods.Ring(seg.kind, seg.bonus), 8, 5f);
             Sfx.Play(tool == TSaw ? "rasp" : "chop");
@@ -555,6 +602,7 @@ namespace Timberfall
             if (FlatDist(transform.position, gs.shopPoint) < 3.2f) { Hud.I.OpenShop(); return; }
             if (NearBench()) { gs.Do(Cmd.Recipe(gs.workbench)); return; }
             if (ZipLine.I != null && FlatDist(transform.position, ZipLine.I.boardPoint) < 3f) { StartZip(); return; }
+            if (Volcano.I != null && Volcano.I.TryUse(this)) return;
             if (Dog.I != null && Dog.I.LookedAt(camT)) { Dog.I.Interact(); return; }
             var dv = NearDrivable();
             if (dv != null) EnterVehicle(dv);
@@ -684,8 +732,9 @@ namespace Timberfall
             at = Vector3.zero; why = "";
             var ray = cam.ViewportPointToRay(new Vector3(0.5f, 0.5f, 0));
             RaycastHit h;
-            if (Terra.Ground == null || !Terra.Ground.Raycast(ray, out h, 30f) || FlatDist(h.point, transform.position) > 6f) { why = "Aim at the ground nearby"; return false; }
+            if (!Terra.Raycast(ray, out h, 30f) || FlatDist(h.point, transform.position) > 6f) { why = "Aim at the ground nearby"; return false; }
             at = h.point;
+            if (Terra.InEast(at)) { why = "Nothing you plant grows in the ash out here"; return false; }
             var stump = TreeRoot.StumpNear(at, 1.6f);
             if (stump != null) { at = stump.transform.position; return true; }
             if (Mathf.Abs(at.z - Terra.RZ(at.x)) < 3.2f || Terra.OnLane(at.x, at.z)) { why = "Not on the road"; return false; }
@@ -835,6 +884,7 @@ namespace Timberfall
             if (FlatDist(transform.position, gs.shopPoint) < 3.2f) { tip = "Press E to shop"; info = "Fennick & Bram: tools and machines"; return; }
             if (NearBench()) { tip = "Drop planks on the bench · E changes the recipe"; info = gs.workbench.BenchStatus; return; }
             if (ZipLine.I != null && FlatDist(transform.position, ZipLine.I.boardPoint) < 3f) { tip = "Press E to ride the zip-line down"; info = "Whistlecliff lookout"; return; }
+            if (Volcano.I != null && Volcano.I.Prompt(this, out tip, out info)) return;
             if (Dog.I != null && Dog.I.LookedAt(camT)) { tip = Dog.I.Friend ? "Press E to pet Biscuit" : "Press E to say hello"; info = Dog.I.Friend ? "Biscuit, your dog" : "A sleepy ginger dog on a blanket"; return; }
             if (tool == TSeeds) { tip = "Click to plant a seed · press 5 again for another kind"; info = ToolName(TSeeds); return; }
             if (tool == TStrap && NearVehicle() == null) { tip = "Stand by a cart or wagon and click to strap the load"; return; }

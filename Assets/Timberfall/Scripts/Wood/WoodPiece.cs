@@ -14,7 +14,7 @@ namespace Timberfall
         public float plankValue, plankBonus;
         public bool busy;          // inside a machine or being sold
         public Vehicle strappedTo;
-        float leafTimer = 1.4f;
+        float leafTimer = 1.4f, burnT;
 
         public void Init()
         {
@@ -70,6 +70,12 @@ namespace Timberfall
                 }
             }
             if (!busy && transform.position.y < -20f) { transform.position = Terra.At(Terra.PX, Terra.PZ) + Vector3.up * 3f; Compat.SetVel(rb, Vector3.zero); }
+            // on Cinderpeak a log that rolls into the lava burns up (v0.18)
+            if (!busy && strappedTo == null && rb != null && transform.position.x > 140f)
+            {
+                burnT -= Time.deltaTime;
+                if (burnT <= 0f) { burnT = 0.2f; if (Volcano.InLava(rb.worldCenterOfMass, 0.75f)) Volcano.Burn(this); }
+            }
         }
 
         void OnDestroy() { if (GameState.I != null) GameState.I.pieces.Remove(this); }
