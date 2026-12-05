@@ -11,6 +11,7 @@ namespace Timberfall
         public bool felled;
         public bool planted;   // grown from a seed the player planted (saved separately)
         public float grow = 1f;
+        public int odd;        // an oddity (rare tree), see Oddities; 0 for an ordinary tree
         float shake;
 
         public bool Grown { get { return grow >= 1f; } }
@@ -121,6 +122,7 @@ namespace Timberfall
             lean = Quaternion.identity;
             if (trunk != null) trunk.transform.localRotation = Quaternion.identity;
             var gs = GameState.I;
+            if (gs != null && odd != 0) Oddities.Felled(gs, this);
             if (gs != null)
             {
                 int got = gs.AddSeed(kind, gs.Has("charm") ? 2 : 1);
@@ -176,6 +178,7 @@ namespace Timberfall
             var t = Make(transform.parent, p.x, p.z, kind);
             t.grow = 0.15f; t.planted = planted;
             t.transform.localScale = Vector3.one * t.grow;
+            Oddities.MaybeRegrowOdd(t);
             Destroy(gameObject);
         }
 

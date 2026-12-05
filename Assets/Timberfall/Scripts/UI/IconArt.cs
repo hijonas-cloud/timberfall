@@ -366,6 +366,8 @@ namespace Timberfall
             "lantern", "cap", "flannel", "charm", "hickory", "mill", "bench", "den0", "den1", "den2", "den3", "den4",
             "windbreak", "conveyor", "mat", "wagon", "trailer", "truck", "flatbed", "tractor", "coin", "lock", "gauge",
             "arrow", "cabin", "shop", "flag", "cart",
+            "tree_apple", "tree_pine", "tree_birch", "tree_willow",
+            "odd_ghost", "odd_gold", "odd_twist", "odd_hollow", "odd_lantern", "book",
         };
 
         public static bool Has(string id)
@@ -417,6 +419,28 @@ namespace Timberfall
                 case "shop": Shop(c); break;
                 case "flag": Flag(c); break;
                 case "cart": Cart(c); break;
+                case "tree_apple": TreeIcon(c, 0, "#7A4E2D", "#5E9E45", "#4F8F3A"); break;
+                case "tree_pine": TreeIcon(c, 1, "#6B4A2E", "#3D7A49", "#2F6B3E"); break;
+                case "tree_birch": TreeIcon(c, 2, "#ECE7DA", "#D9D46A", "#C4CF6A"); break;
+                case "tree_willow": TreeIcon(c, 3, "#3F4A44", "#4FD1B8", "#3AA894"); break;
+                case "odd_ghost":
+                    c.Back(); c.Circ(IconCanvas.Glow("#EAF6FF", 0.9f), 50, 44, 44); c.Front();
+                    TreeIcon(c, 2, "#FAFAF4", "#EEF4F8", "#DCE8EE");
+                    c.Star(F("#FFFFFF"), 76, 22, 6); c.Star(F("#FFFFFF"), 24, 30, 4);
+                    break;
+                case "odd_gold":
+                    c.Back(); c.Circ(IconCanvas.Glow("#FFE08A", 0.8f), 50, 40, 42); c.Front();
+                    TreeIcon(c, 0, "#8A5A2B", "#F2C14E", "#E0A23B");
+                    c.Star(F("#FFFFFF"), 70, 20, 7); c.Star(F("#FFF6D0"), 30, 28, 5); c.Star(F("#FFFFFF"), 62, 46, 4);
+                    break;
+                case "odd_twist": TreeIcon(c, 4, "#7A5230", "#3D7A49", "#2F6B3E"); break;
+                case "odd_hollow": TreeIcon(c, 5, "#7A4E2D", "#6FA845", "#5E9E45"); break;
+                case "odd_lantern":
+                    c.Back(); c.Circ(IconCanvas.Glow("#9FF5E0", 1f), 50, 46, 46); c.Front();
+                    TreeIcon(c, 3, "#3F4A44", "#8FF0DA", "#5FD9C0");
+                    c.Circ(F("#FFF6B0"), 20, 34, 3); c.Circ(F("#FFF6B0"), 82, 28, 3.5f); c.Circ(F("#FFF6B0"), 76, 64, 2.5f); c.Circ(F("#FFF6B0"), 26, 70, 2.5f);
+                    break;
+                case "book": Book(c); break;
                 default:
                     if (id.StartsWith("den")) { int t; int.TryParse(id.Substring(3), out t); Densifier(c, Math.Max(0, Math.Min(4, t))); }
                     else Crate(c);
@@ -956,6 +980,61 @@ namespace Timberfall
             c.RRect(S("#B07A45"), 10, 40, 58, 22, 3);
             c.Line(F("#8A5A33"), 10, 48, 68, 48, 1.6f);
             Wheel(c, 38, 66, 15, "#4A3426", "#C9A13B", true);
+        }
+
+        // ---------- trees for the Woodbook ----------
+        // shape: 0 round apple crown, 1 pine, 2 tall birch, 3 droopy willow, 4 twisted pine, 5 apple with a squirrel hole
+        static void TreeIcon(IconCanvas c, int shape, string trunk, string crown, string crown2)
+        {
+            if (shape == 1 || shape == 4)
+            {
+                c.Rect(S(trunk), 45, 62, 10, 26);
+                for (int i = 0; i < 4; i++)
+                {
+                    float y = 20 + i * 14, w = 16 + i * 8, tw = shape == 4 ? (i % 2 == 0 ? 6 : -6) : 0;
+                    c.Poly(S(i % 2 == 0 ? crown : crown2, 0.18f), 50 + tw, y - 8, 50 + w + tw * 0.5f, y + 16, 50 - w + tw * 0.5f, y + 16);
+                }
+                if (shape == 4)
+                    for (int i = 0; i < 3; i++) c.Line(F("#4A2F1D"), 45, 66 + i * 8, 55, 62 + i * 8, 2.4f);
+                return;
+            }
+            if (shape == 2)
+            {
+                c.Rect(S(trunk, 0.12f), 45, 34, 10, 54);
+                for (int i = 0; i < 4; i++) c.Rect(F("#3B2A1C"), i % 2 == 0 ? 45 : 50, 44 + i * 11, 5, 2.5f);
+                c.Ell(S(crown, 0.18f), 50, 30, 20, 26);
+                c.Ell(S(crown2, 0.15f), 44, 40, 11, 12);
+                return;
+            }
+            if (shape == 3)
+            {
+                c.Poly(S(trunk), 44, 88, 56, 88, 58, 44, 46, 44);
+                c.Ell(S(crown, 0.15f), 50, 32, 30, 16);
+                for (int i = 0; i < 6; i++)
+                {
+                    float x = 24 + i * 10.4f;
+                    c.RRect(S(i % 2 == 0 ? crown : crown2, 0.15f), x - 4, 34, 8, 30 + (i % 3) * 8, 4);
+                }
+                return;
+            }
+            c.Poly(S(trunk), 43, 88, 57, 88, 55, 52, 45, 52);
+            c.Line(S(trunk), 50, 58, 64, 46, 5);
+            c.Blob(S(crown, 0.18f), 18, 44, 24, 24, 42, 14, 62, 16, 80, 28, 84, 46, 70, 58, 50, 56, 30, 60);
+            c.Ell(S(crown2, 0.12f), 36, 40, 10, 8); c.Ell(S(crown2, 0.12f), 64, 34, 9, 7);
+            if (shape == 5)
+            {
+                c.Ell(F("#2A1A0E"), 50, 72, 5.5f, 7.5f);
+                c.Circ(F("#FFF6B0"), 48, 70, 1.4f); c.Circ(F("#FFF6B0"), 52.5f, 70, 1.4f);
+            }
+        }
+
+        static void Book(IconCanvas c)
+        {
+            c.RRect(S("#5E8C6A", 0.25f), 20, 16, 60, 70, 6);
+            c.Rect(F("#4F7A5A"), 20, 16, 9, 70);
+            c.RRect(F("#FBF3DF"), 76, 20, 6, 62, 2);
+            c.Blob(S("#F2C14E", 0.2f), 50, 34, 60, 44, 54, 58, 46, 58, 40, 44);
+            c.Line(F("#C9952E"), 50, 38, 50, 64, 2);
         }
 
         static void Crate(IconCanvas c)

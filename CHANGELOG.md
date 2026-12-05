@@ -1,5 +1,13 @@
 # Changelog
 
+## v0.14.0 — rare trees and the Woodbook (2026-12-05)
+
+- Five kinds of rare "oddity" tree are hidden around the valley: the ghost birch (ridge), goldleaf apple, twistwood pine and hollow apple (meadow), and the lantern willow (bog). Each has its own look and sells for 2 to 6 times its plain wood. The hollow apple has a squirrel's stash inside: 120 coins and 3 seeds when it falls.
+- Walk close to one to discover it: its name pops up, you get +10 rep, and it's added to the Woodbook and the map. All five: +50 rep.
+- **Woodbook (J):** a page for each wood with how many pieces you've sold and your best price, and a card for each oddity (a hint until you find it).
+- Rare wood keeps its bark, glow and price through cutting, the densifier, saving and loading.
+- Switch: Esc > Extras > Rare trees and the Woodbook.
+
 ## v0.13.0 — Timber! (2026-12-05)
 
 - Chopping feels heavier. Each axe hit kicks the camera a little and shakes a few leaves out of the crown.

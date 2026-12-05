@@ -94,6 +94,12 @@ namespace Timberfall
                 float s = t.felled ? 0.9f * px : (t.Grown ? 2.1f : 1.3f) * px;
                 s = Mathf.Max(s, 2f);
                 GUI.DrawTexture(new Rect(c.x - s, c.y - s, s * 2, s * 2), t.felled ? Stump() : TreeDot(t.kind));
+                // rare trees you've found get their picture on the map
+                if (t.odd != 0 && !t.felled)
+                {
+                    var o = Oddities.Get(t.odd);
+                    if (o != null && gs.Has("odd_seen_" + o.key)) Icons.Draw(new Rect(c.x - 12, c.y - 22, 24, 24), o.icon);
+                }
             }
 
             // the zip-line, once you've found the lookout

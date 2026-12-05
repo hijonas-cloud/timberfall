@@ -85,7 +85,7 @@ namespace Timberfall
             if (plank || good) return Mathf.Max(1, Mathf.RoundToInt(plankValue * (1f + plankBonus)));
             float v = 0;
             foreach (var s in GetComponentsInChildren<WoodSegment>())
-                v += s.L * (s.W * 0.5f) * (s.W * 0.5f) * Woods.Mult(s.kind) * (1f + s.bonus);
+                v += s.L * (s.W * 0.5f) * (s.W * 0.5f) * Woods.Mult(s.kind) * (1f + s.bonus) * (s.odd != 0 ? Oddities.Mult(s.odd) : 1f);
             return Mathf.Max(1, Mathf.RoundToInt(v * 80f));
         }
 

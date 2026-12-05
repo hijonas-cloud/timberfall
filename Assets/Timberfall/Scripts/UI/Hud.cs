@@ -8,10 +8,10 @@ namespace Timberfall
     public class Hud : MonoBehaviour
     {
         public static Hud I;
-        public static bool Playing { get { return I != null && I.started && !I.shop && !I.help && !I.map; } }
+        public static bool Playing { get { return I != null && I.started && !I.shop && !I.help && !I.map && !I.book; } }
         public static bool Started { get { return I != null && I.started; } }
 
-        bool started, shop, help, map;
+        bool started, shop, help, map, book;
         Vector2 scroll, ctlScroll, extraScroll;
         int menuTab, shopTab, pick = -1;
         static readonly string[] MenuTabs = { "Play", "Settings", "Controls", "Credits" };
@@ -29,6 +29,7 @@ namespace Timberfall
                 if (shop) CloseShop();
                 else if (help) help = false;
                 else if (map) { map = false; Sfx.Play("paper", 0.6f); }
+                else if (book) { book = false; Sfx.Play("paper", 0.6f); }
                 else if (Player.I != null && Player.I.placing) Player.I.CancelPlacing();
                 else if (started) help = !help;
             }
@@ -39,6 +40,12 @@ namespace Timberfall
                 else if (GameState.I != null) GameState.I.Toast("The map is switched off (Pause > Extras)");
             }
             if (map && !Features.On("map")) map = false;
+            if (started && !shop && !help && GameInput.Down(Btn.J))
+            {
+                if (Features.On("oddities")) { book = !book; map = false; Sfx.Play("paper", 0.6f); }
+                else if (GameState.I != null) GameState.I.Toast("The Woodbook is switched off (Pause > Extras)");
+            }
+            if (book && map) book = false;
             if (started && GameState.I != null && Player.I != null) MapView.Tick(GameState.I, Player.I.transform.position);
             bool lockIt = Playing;
             Cursor.lockState = lockIt ? CursorLockMode.Locked : CursorLockMode.None;
@@ -56,8 +63,9 @@ namespace Timberfall
 
             if (!started) { TitleMenu(W, H); return; }
             DrawHud(W, H, gs);
-            if (shop || help || map) GUI.DrawTexture(new Rect(0, 0, W, H), Ui.Round(new Color(0.16f, 0.1f, 0.04f, 0.45f), new Color(0, 0, 0, 0), 0, new Color(0, 0, 0, 0), 0, 2));
+            if (shop || help || map || book) GUI.DrawTexture(new Rect(0, 0, W, H), Ui.Round(new Color(0.16f, 0.1f, 0.04f, 0.45f), new Color(0, 0, 0, 0), 0, new Color(0, 0, 0, 0), 0, 2));
             if (map && !help) MapView.Draw(W, H, gs, Player.I);
+            if (book && !help) WoodbookView.Draw(W, H, gs);
             if (shop) ShopCard(W, H, gs);
             if (help) PauseCard(W, H);
         }
@@ -135,7 +143,7 @@ namespace Timberfall
             { "Click", "use the tool in your hand (chop, saw, hook, strap, plant)" }, { "Hold click", "grab loose wood (crouch to steady it)" },
             { "E", "use: shop, workbench recipe, drive Clementine or the wagon, zip-line" }, { "Space", "while driving: brake (handbrake slides the back)" }, { "Click", "while driving a truck: horn" }, { "F", "pull the cart, hitch the trailer" }, { "G", "strap the load" },
             { "T", "tip the load onto the sell conveyor" }, { "R", "turn something you're placing" }, { "Q / Z", "plant a seed / pick the seed type (or press 5 twice)" },
-            { "M", "valley map" }, { "Esc", "pause (Extras: switch my additions on or off)" }, { "P", "demo shortcut: +1,000 coins" },
+            { "M", "valley map" }, { "J", "Woodbook: woods and rare trees you've found" }, { "Esc", "pause (Extras: switch my additions on or off)" }, { "P", "demo shortcut: +1,000 coins" },
         };
 
         void ControlLines()

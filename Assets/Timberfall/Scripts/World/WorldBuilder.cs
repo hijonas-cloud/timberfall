@@ -53,6 +53,9 @@ namespace Timberfall
             gs.truck = Engine.Create(Engine.Model.Pickup, Terra.At(tx, tz) + Vector3.up * 0.4f, -90f);
             gs.truck.engine.SetBroken(true);
 
+            // a few rare trees, picked without touching the random numbers the forest was built from
+            Oddities.Seed(new Vector2(tx, tz), 4f);
+
             Player.Create(Terra.At(-6f, -13f) + Vector3.up * 0.3f, 15f);
         }
 

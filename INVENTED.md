@@ -19,7 +19,8 @@ You asked me to add ideas of my own and to make sure you can go back on any of t
 | v0.11.0 | Handbrake slide, truck dashboard, self-righting trucks | none, ask me | `9ef63ae` |
 | v0.12.0 | Extras tab with on/off switches | (it's the switches) | `a716876` |
 | v0.12.0 | Valley map on M, places you find | Valley map | `a716876` |
-| v0.13.0 | Timber! effects: creak, lean, crash, dust, leaves, shake | Timber! effects | v0.13.0 |
+| v0.13.0 | Timber! effects: creak, lean, crash, dust, leaves, shake | Timber! effects | `ba9d3c0` |
+| v0.14.0 | Five rare "oddity" trees and the Woodbook (J) | Rare trees and the Woodbook | v0.14.0 |
 
 ## Details
 
@@ -65,3 +66,22 @@ Chopping is what you do most, so I made it feel better:
 
 - Switch: Extras > Timber! effects. Off brings back the old fall exactly.
 - Files: `Scripts/Wood/Faller.cs` (new: the fall and the landing), `Scripts/Wood/WoodSegment.cs` (creak and the cut-through), `Scripts/Wood/TreeRoot.cs` (lean), `Scripts/Player/Player.cs` (screen shake, hit-stop, leaves on each hit), `Scripts/Core/FX.cs` (falling leaves and dust), `Scripts/Core/Sfx.cs` (creak, crack and crash sounds), `Scripts/Core/GameState.cs` and `Scripts/UI/Hud.cs` (the big shout).
+
+### v0.14.0: Rare trees and the Woodbook
+
+I wanted a reason to explore every corner and a little surprise now and then, so a few wild trees are now oddities. Each looks different and sells for a lot more:
+
+| Oddity | Where | Worth |
+| --- | --- | --- |
+| Ghost birch: frost-white bark, silver leaves, faint glow | past the ridge gate | 3 times a windbirch |
+| Goldleaf apple: gold leaves that sparkle | the meadow | 6 times applewood |
+| Twistwood pine: a corkscrew trunk | the meadow | 4 times pine |
+| Hollow apple: a squirrel peeks out of a hole | the meadow | felling it spills a stash of 120 coins and 3 seeds |
+| Lantern willow: fireflies, extra-bright curtains | Mirelight Bog | twice a glowcap willow |
+
+- Walk within about 11 m of one and it's logged: a big shout with its name, +10 rep, and it appears in the **Woodbook** (press **J**) and on the map. Finding all five gives +50 rep.
+- The Woodbook also keeps, for each of the four woods, how many pieces you've sold and your best price.
+- The same trees are odd every time you start (they're picked by a hash of their position, so the forest itself doesn't change). Felled ones grow back as ordinary saplings, and any wild tree that regrows has a small chance of coming back odd.
+- Oddity wood keeps its look and value when cut, densified, saved and loaded.
+- Switch: Extras > Rare trees and the Woodbook (takes effect the next time you start the game).
+- Files: `Scripts/Wood/Oddities.cs` and `Scripts/Wood/OddityMarker.cs` (new), `Scripts/UI/WoodbookView.cs` (new), `Scripts/Wood/TreeRoot.cs`, `Scripts/Wood/WoodSegment.cs`, `Scripts/Wood/WoodPiece.cs` (value), `Scripts/Core/SaveSystem.cs` (oddity wood and Woodbook stats are saved), `Scripts/Core/GameState.cs`, `Scripts/World/WorldBuilder.cs`, `Scripts/UI/Hud.cs`, `Scripts/UI/MapView.cs`, `Scripts/UI/IconArt.cs` (tree and oddity pictures).

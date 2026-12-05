@@ -13,7 +13,7 @@ namespace Timberfall
         public static string FilePath { get { return Path.Combine(Application.persistentDataPath, "timberfall-save.json"); } }
         public static bool HasSave { get { return File.Exists(FilePath); } }
 
-        [Serializable] public class SegData { public int parent; public float L, W, bonus; public int kind; public bool branch; public Vector3 lp; public Quaternion lr; }
+        [Serializable] public class SegData { public int parent; public float L, W, bonus; public int kind, odd; public bool branch; public Vector3 lp; public Quaternion lr; }
         [Serializable] public class PieceData { public int netId; public bool plank, good; public int recipe; public int kind; public float plankValue, plankBonus, scale = 1f; public Vector3 pos; public Quaternion rot; public List<SegData> segs = new List<SegData>(); }
         [Serializable] public class MachineData { public int netId; public int kind, tier, recipe, loadKind; public float loadBonus; public List<float> loaded = new List<float>(); public Vector3 pos; public float yaw; }
         [Serializable] public class TreeData { public int kind; public float grow; public Vector3 pos; }
@@ -38,6 +38,7 @@ namespace Timberfall
             public List<int> seeds = new List<int>();
             public List<Commission> commissions = new List<Commission>();
             public List<string> flags = new List<string>();
+            public List<int> book = new List<int>();
             public string savedAt;
         }
 
@@ -49,6 +50,7 @@ namespace Timberfall
                 coins = gs.coins, rep = gs.rep, orderIndex = gs.orderIndex, orderCount = gs.orderCount, axeTier = gs.axeTier,
                 strapTool = gs.strapTool, clock = gs.clockMinutes, savedAt = DateTime.Now.ToString("yyyy-MM-dd HH:mm"),
                 flags = new List<string>(gs.flags),
+                book = new List<int>(gs.book),
                 seeds = new List<int>(gs.seeds),
                 commissions = new List<Commission>(gs.commissions),
             };
@@ -73,7 +75,7 @@ namespace Timberfall
                     foreach (var s in segs)
                     {
                         var parentSeg = s.transform.parent != null ? s.transform.parent.GetComponent<WoodSegment>() : null;
-                        pd.segs.Add(new SegData { parent = parentSeg != null ? segs.IndexOf(parentSeg) : -1, L = s.L, W = s.W, bonus = s.bonus, kind = (int)s.kind, branch = s.branch, lp = s.transform.localPosition, lr = s.transform.localRotation });
+                        pd.segs.Add(new SegData { parent = parentSeg != null ? segs.IndexOf(parentSeg) : -1, L = s.L, W = s.W, bonus = s.bonus, kind = (int)s.kind, odd = s.odd, branch = s.branch, lp = s.transform.localPosition, lr = s.transform.localRotation });
                     }
                 }
                 d.pieces.Add(pd);
@@ -115,6 +117,8 @@ namespace Timberfall
             gs.coins = d.coins; gs.rep = d.rep; gs.orderIndex = d.orderIndex; gs.orderCount = d.orderCount;
             gs.axeTier = d.axeTier; gs.strapTool = d.strapTool; gs.clockMinutes = d.clock;
             gs.flags.Clear(); if (d.flags != null) gs.flags.AddRange(d.flags);
+            gs.book = new int[Oddities.BookSize];
+            if (d.book != null) for (int i = 0; i < d.book.Count && i < gs.book.Length; i++) gs.book[i] = d.book[i];
             gs.SyncRank();
 
             foreach (var p in new List<WoodPiece>(gs.pieces)) if (p != null) UnityEngine.Object.Destroy(p.gameObject);
@@ -210,6 +214,7 @@ namespace Timberfall
                     ? WoodSegment.Create(null, pd.pos, pd.rot, s.L, s.W, (WoodKind)s.kind, s.branch, s.bonus)
                     : WoodSegment.Create(parent, s.lp, s.lr, s.L, s.W, (WoodKind)s.kind, s.branch, s.bonus);
                 if (parent == null) seg.transform.localScale = Vector3.one * pd.scale;
+                if (s.odd != 0) { seg.odd = s.odd; seg.Build(); }
                 made.Add(seg);
             }
             made[0].gameObject.AddComponent<WoodPiece>().Init();

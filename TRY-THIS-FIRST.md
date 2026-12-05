@@ -2,6 +2,8 @@
 
 A 10-minute tour of the demo.
 
+New in v0.14.0: rare trees are hiding in the valley. Press J for the Woodbook and its hints.
+
 New in v0.13.0: chop a tree with the sound on. It creaks, leans, and crashes down.
 
 New in v0.12.0: press M for a map of the valley. My own additions now have on/off switches in Esc > Extras, and INVENTED.md lists them.
@@ -71,5 +73,11 @@ New in v0.13.0:
 
 35. Chop a big applewood tree with the sound up. Listen for the creak about halfway through, watch it lean, then stand back for the crash.
 36. Switch Esc > Extras > Timber! effects off and fell another, to compare.
+
+New in v0.14.0:
+
+37. Press J and read the hints on the oddity cards. Then go looking: a corkscrew pine, two little eyes in an apple trunk, gold leaves.
+38. Fell the hollow apple when you find it and catch the squirrel's stash.
+39. Sell a piece of oddity wood at the Exchange and compare the price with plain wood. The Woodbook keeps your best price.
 
 Things that are rough on purpose: carts wobble, loads spill, big logs swing on your grab. That's the lovable jank from the plan.

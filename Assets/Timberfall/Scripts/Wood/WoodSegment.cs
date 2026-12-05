@@ -10,6 +10,7 @@ namespace Timberfall
     {
         public float L, W, bonus;
         public WoodKind kind;
+        public int odd;   // wood from an oddity tree (see Oddities): its own bark and a higher price
         public bool branch;
 
         public class Cut { public float h, depth; public Vector3 normal; public GameObject mark; }
@@ -47,8 +48,10 @@ namespace Timberfall
             capTop.localPosition = new Vector3(0, L - 0.005f, 0);
             capBot.localPosition = new Vector3(0, 0.005f, 0);
             capTop.localScale = capBot.localScale = new Vector3(W * 0.86f, 0.02f, W * 0.86f);
-            vis.GetComponent<MeshRenderer>().sharedMaterial = Woods.Bark(kind, bonus);
-            capTop.GetComponent<MeshRenderer>().sharedMaterial = capBot.GetComponent<MeshRenderer>().sharedMaterial = Woods.Ring(kind, bonus);
+            var bark = odd != 0 && bonus <= 0 ? Oddities.Bark(odd) : null;
+            var ring = odd != 0 && bonus <= 0 ? Oddities.Ring(odd) : null;
+            vis.GetComponent<MeshRenderer>().sharedMaterial = bark != null ? bark : Woods.Bark(kind, bonus);
+            capTop.GetComponent<MeshRenderer>().sharedMaterial = capBot.GetComponent<MeshRenderer>().sharedMaterial = ring != null ? ring : Woods.Ring(kind, bonus);
             col.center = vis.localPosition;
             col.size = vis.localScale;
         }
@@ -121,7 +124,7 @@ namespace Timberfall
             topGo.transform.rotation = transform.rotation;
             topGo.transform.localScale = transform.lossyScale;
             var top = topGo.AddComponent<WoodSegment>();
-            top.L = L - h; top.W = W; top.kind = kind; top.branch = branch; top.bonus = bonus;
+            top.L = L - h; top.W = W; top.kind = kind; top.branch = branch; top.bonus = bonus; top.odd = odd;
             top.Build();
 
             // everything attached above the cut goes with the top part

@@ -8,7 +8,7 @@ namespace Timberfall
     public class GameState : MonoBehaviour
     {
         public static GameState I;
-        public const string Version = "0.13.0";
+        public const string Version = "0.14.0";
 
         public int coins = 200, rep, orderIndex, orderCount, axeTier;
         public bool strapTool;
@@ -25,6 +25,7 @@ namespace Timberfall
         public Vector3 beltDir = Vector3.forward;
         public readonly List<WoodPiece> pieces = new List<WoodPiece>();
         public readonly List<string> flags = new List<string>();
+        public int[] book = new int[Oddities.BookSize];   // Woodbook stats: pieces sold and best price per wood, oddities felled
         float autosave = 60f;
         public Vector3 shopPoint, dockPoint;
         public float clockMinutes = 13 * 60;
@@ -156,6 +157,7 @@ namespace Timberfall
             bool rush = RoadEvents.I != null && RoadEvents.I.Rush(p);
             if (rush) pay = Mathf.RoundToInt(pay * (1f + RoadEvents.RushBonus));
             coins += pay;
+            Oddities.Sold(this, p, pay);
             var o = Current;
             if (o != null && o.test(p))
             {
