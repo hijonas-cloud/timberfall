@@ -34,4 +34,9 @@ New in v0.5.0:
 20. Buy a few conveyor sections and line them up into your Densifier's hopper.
 21. With the ox wagon bought, buy the log trailer. Drive and watch it follow you. Press F beside it to unhitch it.
 
+New in v0.6.0:
+
+22. Turn the volume up. Walk from the meadow up to the ridge and listen to the birds fade and the wind rise. Wait for a gust.
+23. Press Esc and try Main menu: the game saves, then Continue brings you right back.
+
 Things that are rough on purpose: carts wobble, loads spill, big logs swing on your grab. That's the lovable jank from the plan.

@@ -90,54 +90,101 @@ namespace Timberfall
             if (help) HelpCard(W, H);
         }
 
+        int menuTab;
+        static readonly string[] Tabs = { "Play", "Controls", "Credits" };
+
+        void Logo(Rect r)
+        {
+            // a little title banner drawn from blocks: a sun, hills and three square trees
+            GUI.DrawTexture(r, Tex2("sky", new Color32(244, 214, 166, 255)));
+            GUI.DrawTexture(new Rect(r.xMax - 90, r.y + 14, 46, 46), Tex2("sun", new Color32(247, 198, 107, 255)));
+            GUI.DrawTexture(new Rect(r.x, r.yMax - 34, r.width, 34), Tex2("hill", new Color32(119, 168, 82, 255)));
+            GUI.DrawTexture(new Rect(r.x + 40, r.yMax - 48, r.width * 0.45f, 20), Tex2("hill2", new Color32(156, 199, 100, 255)));
+            float[] xs = { 30, 70, 110 };
+            for (int i = 0; i < 3; i++)
+            {
+                float h = 46 + i * 10;
+                GUI.DrawTexture(new Rect(r.x + xs[i] + 10, r.yMax - 34 - h * 0.45f, 8, h * 0.45f), Tex2("trunk", new Color32(122, 78, 45, 255)));
+                GUI.DrawTexture(new Rect(r.x + xs[i], r.yMax - 34 - h, 28, h * 0.6f), Tex2(i == 1 ? "leafB" : "leafA", i == 1 ? new Color32(201, 214, 90, 255) : new Color32(92, 140, 70, 255)));
+            }
+            var t = new GUIStyle(title) { fontSize = 48, alignment = TextAnchor.MiddleCenter };
+            var sh = new GUIStyle(t); sh.normal.textColor = new Color32(255, 248, 232, 255);
+            GUI.Label(new Rect(r.x + 2, r.y + 12, r.width, 70), "TIMBERFALL", sh);
+            GUI.Label(new Rect(r.x, r.y + 10, r.width, 70), "TIMBERFALL", t);
+            var sub = new GUIStyle(body) { alignment = TextAnchor.MiddleCenter, fontStyle = FontStyle.Italic };
+            GUI.Label(new Rect(r.x, r.y + 70, r.width, 26), "a cozy lumber tycoon in Hollowmere valley", sub);
+        }
+
+        readonly System.Collections.Generic.Dictionary<string, Texture2D> texCache = new System.Collections.Generic.Dictionary<string, Texture2D>();
+        Texture2D Tex2(string k, Color c)
+        {
+            Texture2D t;
+            if (!texCache.TryGetValue(k, out t)) { t = Tex(c); texCache[k] = t; }
+            return t;
+        }
+
         void StartCard(float W, float H)
         {
-            var r = new Rect(W / 2 - 290, H / 2 - 270, 580, 540);
+            var r = new Rect(W / 2 - 320, H / 2 - 320, 640, 640);
             GUI.Box(r, GUIContent.none, panel);
-            GUILayout.BeginArea(new Rect(r.x + 24, r.y + 18, r.width - 48, r.height - 36));
-            GUILayout.Label("Timberfall", title);
-            GUILayout.Label("Playable demo: your first afternoon in Hollowmere valley.", body);
-            GUILayout.Space(8);
-            GUILayout.Label("• <b>Mouse</b> to look, <b>W A S D</b> to walk, <b>Shift</b> run, <b>Space</b> jump, <b>C</b> crouch", body);
-            GUILayout.Label("• <b>Mouse wheel</b> zooms from first person out to third person", body);
-            GUILayout.Label("• <b>Click</b> a trunk to chop where you aim. <b>Click and hold</b> loose wood to carry it", body);
-            GUILayout.Label("• Load the <b>handcart</b> (<b>F</b> to pull it) and follow the road east to the <b>Timber Exchange</b>. Push wood onto the roller conveyor, or press <b>T</b> beside it to tip the whole load", body);
-            GUILayout.Label("• Press <b>E</b> at Fennick's counter to shop. Place a <b>Densifier</b> or <b>Rattlebox Mill</b> on your plot and drop wood in its hopper", body);
-            GUILayout.Space(12);
-            GUILayout.BeginHorizontal();
-            if (SaveSystem.HasSave)
+            Logo(new Rect(r.x + 16, r.y + 16, r.width - 32, 150));
+            GUILayout.BeginArea(new Rect(r.x + 28, r.y + 178, r.width - 56, r.height - 196));
+            menuTab = GUILayout.Toolbar(menuTab, Tabs, button, GUILayout.Height(36));
+            GUILayout.Space(10);
+            if (menuTab == 0)
             {
-                if (GUILayout.Button("Continue", button, GUILayout.Height(46), GUILayout.Width(170)))
+                GUILayout.Label("Your first season as an apprentice woodcutter. Chop, haul, sell at the Timber Exchange, build up your plot, and earn the reputation to open the ridge.", body);
+                GUILayout.Space(6);
+                if (SaveSystem.HasSave) GUILayout.Label("A saved game was found.", small);
+                GUILayout.Space(8);
+                GUILayout.BeginHorizontal();
+                if (SaveSystem.HasSave)
                 {
-                    started = true;
-                    if (SaveSystem.Load()) GameState.I.Toast("Welcome back");
+                    if (GUILayout.Button("Continue", button, GUILayout.Height(50), GUILayout.Width(180)))
+                    {
+                        started = true;
+                        if (SaveSystem.Load()) GameState.I.Toast("Welcome back");
+                    }
+                    GUILayout.Space(10);
+                    if (GUILayout.Button("New game", button, GUILayout.Height(50), GUILayout.Width(180)))
+                    {
+                        SaveSystem.Delete();
+                        started = true;
+                        GameState.I.Toast("Chop a tree, load the cart, haul it east");
+                    }
                 }
-                GUILayout.Space(10);
-                if (GUILayout.Button("New game", button, GUILayout.Height(46), GUILayout.Width(170)))
+                else if (GUILayout.Button("Start a new game", button, GUILayout.Height(50), GUILayout.Width(220)))
                 {
-                    SaveSystem.Delete();
                     started = true;
                     GameState.I.Toast("Chop a tree, load the cart, haul it east");
                 }
+                GUILayout.EndHorizontal();
+                GUILayout.Space(14);
+                GUILayout.Label("Settings", h2);
+                SettingsRows();
+                GUILayout.FlexibleSpace();
+                GUILayout.BeginHorizontal();
+                GUILayout.Label("Demo shortcut: P adds 1,000 coins. H or Esc pauses.", small);
+                GUILayout.FlexibleSpace();
+                if (GUILayout.Button("Quit", button, GUILayout.Height(34), GUILayout.Width(90))) Application.Quit();
+                GUILayout.EndHorizontal();
             }
-            else if (GUILayout.Button("Click to start", button, GUILayout.Height(46), GUILayout.Width(200)))
+            else if (menuTab == 1) ControlLines();
+            else
             {
-                started = true;
-                GameState.I.Toast("Chop a tree, load the cart, haul it east");
+                GUILayout.Label("Timberfall demo", h2);
+                GUILayout.Label("Game design and direction: you.", body);
+                GUILayout.Label("Code, world and generated sounds: built with Claude, night by night.", body);
+                GUILayout.Label("Everything you see is made from code at runtime: blocky trees, the valley, machines and every sound. No imported art yet.", body);
+                GUILayout.Space(8);
+                GUILayout.Label("Thanks to Fennick, Bram, Marrow and Auntie Plume for their patience.", small);
+                GUILayout.Label("Version history: see CHANGELOG.md in the project folder.", small);
             }
-            GUILayout.EndHorizontal();
-            GUILayout.Space(8);
-            GUILayout.Label("Built from simple shapes to show how the game plays, not final art. Demo shortcut: P adds 1,000 coins. H or Esc shows help.", small);
             GUILayout.EndArea();
         }
 
-        void HelpCard(float W, float H)
+        void ControlLines()
         {
-            float hh = Mathf.Min(H - 20f, 740f);
-            var r = new Rect(W / 2 - 300, H / 2 - hh / 2f, 600, hh);
-            GUI.Box(r, GUIContent.none, panel);
-            GUILayout.BeginArea(new Rect(r.x + 24, r.y + 18, r.width - 48, r.height - 36));
-            GUILayout.Label("How to play", h2);
             string[] lines =
             {
                 "<b>Look</b> mouse · <b>Move</b> W A S D · <b>Run</b> Shift · <b>Jump</b> Space · <b>Crouch</b> C",
@@ -145,7 +192,7 @@ namespace Timberfall
                 "<b>Chop</b> click where you aim. Same spot cuts deeper, a new height starts a new cut",
                 "<b>Grab</b> click and hold loose wood, or hold right click. Crouch to steady it",
                 "<b>Handcart</b> F to pull · <b>Ox wagon</b> E to drive · <b>Strap</b> G · <b>Tip load</b> T by the conveyor",
-                "<b>Shop</b> E at Fennick's counter · <b>Place machine</b> click on your plot, R turns it",
+                "<b>Shop</b> E at Fennick's counter · <b>Place</b> click on your plot, R turns it",
                 "<b>Machines</b> drop wood into the hopper. Densifiers add value, the mill makes planks",
                 "<b>Workbench</b> drop planks on it to craft goods · E beside it changes the recipe",
                 "<b>Commissions</b> sell a matching crafted good for bonus coins and rep (board by Fennick's)",
@@ -153,20 +200,44 @@ namespace Timberfall
                 "<b>Ridge</b> gusts roll loose logs: strap loads, stand windbreaks · zip-line at the lookout (E)",
                 "<b>Demo shortcut</b> P adds 1,000 coins",
             };
-            foreach (var l in lines) GUILayout.Label("• " + l, body);
-            GUILayout.Space(8);
-            GUILayout.Label("Settings", h2);
+            foreach (var l in lines) GUILayout.Label("• " + l, small);
+        }
+
+        void SettingsRows()
+        {
             GUILayout.BeginHorizontal(); GUILayout.Label("Mouse sensitivity", body, GUILayout.Width(170)); Settings.Sensitivity = GUILayout.HorizontalSlider(Settings.Sensitivity, 0.2f, 3f, GUILayout.Width(260)); GUILayout.Label(Settings.Sensitivity.ToString("0.0"), body); GUILayout.EndHorizontal();
             GUILayout.BeginHorizontal(); GUILayout.Label("Field of view", body, GUILayout.Width(170)); Settings.Fov = Mathf.Round(GUILayout.HorizontalSlider(Settings.Fov, 55f, 100f, GUILayout.Width(260))); GUILayout.Label(Settings.Fov.ToString("0"), body); GUILayout.EndHorizontal();
             GUILayout.BeginHorizontal(); GUILayout.Label("Volume", body, GUILayout.Width(170)); Settings.Volume = GUILayout.HorizontalSlider(Settings.Volume, 0f, 1f, GUILayout.Width(260)); GUILayout.Label(Mathf.RoundToInt(Settings.Volume * 100) + "%", body); GUILayout.EndHorizontal();
             Settings.InvertY = GUILayout.Toggle(Settings.InvertY, " Invert mouse Y");
+        }
+
+        void HelpCard(float W, float H)
+        {
+            float hh = Mathf.Min(H - 20f, 700f);
+            var r = new Rect(W / 2 - 320, H / 2 - hh / 2f, 640, hh);
+            GUI.Box(r, GUIContent.none, panel);
+            GUILayout.BeginArea(new Rect(r.x + 24, r.y + 18, r.width - 48, r.height - 36));
+            GUILayout.Label("Paused · how to play", h2);
+            ControlLines();
+            GUILayout.Space(6);
+            GUILayout.Label("Settings", h2);
+            SettingsRows();
             GUILayout.Space(10);
             GUILayout.BeginHorizontal();
-            if (GUILayout.Button("Back to work", button, GUILayout.Height(44), GUILayout.Width(180))) help = false;
-            GUILayout.Space(10);
-            if (GUILayout.Button("Save now", button, GUILayout.Height(44), GUILayout.Width(150))) SaveSystem.Save();
+            if (GUILayout.Button("Back to work", button, GUILayout.Height(44), GUILayout.Width(170))) help = false;
+            GUILayout.Space(8);
+            if (GUILayout.Button("Save now", button, GUILayout.Height(44), GUILayout.Width(120))) SaveSystem.Save();
+            GUILayout.Space(8);
+            if (GUILayout.Button("Main menu", button, GUILayout.Height(44), GUILayout.Width(130)))
+            {
+                SaveSystem.Save();
+                UnityEngine.SceneManagement.SceneManager.LoadScene(UnityEngine.SceneManagement.SceneManager.GetActiveScene().buildIndex >= 0
+                    ? UnityEngine.SceneManagement.SceneManager.GetActiveScene().name : "TimberfallDemo");
+            }
+            GUILayout.Space(8);
+            if (GUILayout.Button("Quit", button, GUILayout.Height(44), GUILayout.Width(80))) { SaveSystem.Save(); Application.Quit(); }
             GUILayout.EndHorizontal();
-            GUILayout.Label("The game also saves every minute and when you quit.", small);
+            GUILayout.Label("The game also saves every minute, when you quit, and when you go back to the main menu.", small);
             GUILayout.EndArea();
         }
 

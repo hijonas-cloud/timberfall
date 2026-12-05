@@ -1,5 +1,12 @@
 # Changelog
 
+## v0.6.0 — sound and menus (2026-12-05)
+
+- Ambient sound: birdsong in the meadow and a wind loop that gets louder on the ridge and swells with each gust. Both fade as you move between areas. Everything is still generated in code, with no audio files.
+- New sounds: footsteps (quicker when running), a whoosh when a gust hits, and a thud when you land from a big jump.
+- New title menu: a TIMBERFALL banner with blocky trees, and Play, Controls and Credits tabs. Settings and a Quit button are right on the Play tab.
+- The pause menu now has Main menu (saves, then goes back to the title) and Quit (saves, then quits), next to Back to work and Save now.
+
 ## v0.5.0 — more store items, log trailer, outfits (2026-12-05)
 
 - Fennick's shop now has 10 more items. Starting tools:

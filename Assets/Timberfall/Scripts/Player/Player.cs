@@ -28,6 +28,7 @@ namespace Timberfall
         ZipLine zip; float zipT;
         public bool Zipping { get { return zip != null; } }
 
+        float stepDist;
         float Reach { get { return gs.Has("pike") ? 9.6f : 4.8f; } }
         float SwingLen { get { return gs.Has("hickory") ? 0.3f : 0.38f; } }
         Transform hat, hatBrim, bandana;
@@ -176,7 +177,16 @@ namespace Timberfall
             if (beltPrev != null && cc.isGrounded) move += beltPrev.Dir * beltPrev.speed;
             float h = crouch ? 1.2f : 1.8f;
             if (!Mathf.Approximately(cc.height, h)) { cc.height = h; cc.center = new Vector3(0, h / 2f, 0); }
+            bool wasGrounded = cc.isGrounded;
+            float fallSpeed = vy;
             cc.Move((move + Vector3.up * vy) * dt);
+            if (cc.isGrounded && !wasGrounded && fallSpeed < -6f) Sfx.Play("thud", 0.6f);
+            if (cc.isGrounded && move.sqrMagnitude > 0.5f)
+            {
+                stepDist += move.magnitude * dt;
+                bool run = GameInput.Held(Btn.Shift);
+                if (stepDist > (run ? 1.9f : 1.5f)) { stepDist = 0; Sfx.Step(run); }
+            }
             if (gs.Rank < 1 && transform.position.x < Terra.GATE + 1f)
             {
                 Teleport(new Vector3(Terra.GATE + 1f, transform.position.y, transform.position.z));

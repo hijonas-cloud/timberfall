@@ -52,7 +52,7 @@ namespace Timberfall
                     gustLen = gust = Random.Range(3.5f, 5.5f);
                     foreach (var t in FindObjectsByType<TreeRoot>(FindObjectsSortMode.None))
                         if (Terra.OnRidge(t.transform.position) && !t.felled) t.Shake();
-                    if (PlayerOnRidge) Sfx.Play("clunk");
+                    if (PlayerOnRidge) Sfx.Play("whoosh");
                 }
             }
             else

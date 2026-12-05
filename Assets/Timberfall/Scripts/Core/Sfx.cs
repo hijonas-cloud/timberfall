@@ -3,50 +3,160 @@ using UnityEngine;
 
 namespace Timberfall
 {
+    // Every sound is generated in code: no audio files to import.
+    // One-shots for actions, plus two ambient loops (meadow birds and ridge wind) that fade with where you are.
     public class Sfx : MonoBehaviour
     {
         static Sfx I;
-        AudioSource src;
+        AudioSource src, steps, birds, wind;
         readonly Dictionary<string, AudioClip> clips = new Dictionary<string, AudioClip>();
+        const int Rate = 44100;
 
         void Awake()
         {
             I = this;
-            src = gameObject.AddComponent<AudioSource>();
-            src.playOnAwake = false;
-            src.spatialBlend = 0f;
+            src = Source(false);
+            steps = Source(false);
             Make("chop", 150, 60, 0.09f, 0.35f, true);
             Make("clunk", 110, 50, 0.22f, 0.5f, false);
             Make("bell", 880, 870, 1.1f, 0.25f, false);
             Make("coin", 1300, 1900, 0.12f, 0.15f, false);
             Make("buy", 660, 990, 0.25f, 0.2f, false);
             Make("jump", 300, 520, 0.12f, 0.12f, false);
+            Noise("step", 0.07f, 0.22f, 0.15f, 3f);
+            Noise("whoosh", 1.8f, 0.35f, 0.04f, 0.6f);
+            Noise("thud", 0.25f, 0.5f, 0.08f, 2.2f);
+            birds = Source(true); birds.clip = Birds(); birds.volume = 0; birds.Play();
+            wind = Source(true); wind.clip = WindLoop(); wind.volume = 0; wind.Play();
+        }
+
+        AudioSource Source(bool loop)
+        {
+            var s = gameObject.AddComponent<AudioSource>();
+            s.playOnAwake = false; s.spatialBlend = 0f; s.loop = loop;
+            return s;
         }
 
         void Make(string name, float f0, float f1, float len, float vol, bool square)
         {
-            int rate = 44100, n = Mathf.CeilToInt(len * rate);
+            int n = Mathf.CeilToInt(len * Rate);
             var data = new float[n];
             float phase = 0;
             for (int i = 0; i < n; i++)
             {
                 float t = (float)i / n;
                 float f = f0 * Mathf.Pow(f1 / f0, t);
-                phase += 2 * Mathf.PI * f / rate;
+                phase += 2 * Mathf.PI * f / Rate;
                 float s = Mathf.Sin(phase);
                 if (square) s = Mathf.Sign(s) * 0.6f;
                 data[i] = s * vol * Mathf.Pow(1f - t, 2f);
             }
-            var c = AudioClip.Create(name, n, 1, rate, false);
+            Store(name, data);
+        }
+
+        // Low-passed noise with an attack/decay shape. smooth is the filter amount (smaller = duller).
+        void Noise(string name, float len, float vol, float smooth, float decay)
+        {
+            int n = Mathf.CeilToInt(len * Rate);
+            var data = new float[n];
+            float y = 0;
+            var rng = new System.Random(name.GetHashCode());
+            for (int i = 0; i < n; i++)
+            {
+                float t = (float)i / n;
+                y += ((float)rng.NextDouble() * 2f - 1f - y) * smooth;
+                float env = decay > 1f ? Mathf.Pow(1f - t, decay) : Mathf.Sin(Mathf.PI * t);
+                data[i] = y * vol * 3f * env;
+            }
+            Store(name, data);
+        }
+
+        void Store(string name, float[] data)
+        {
+            var c = AudioClip.Create(name, data.Length, 1, Rate, false);
             c.SetData(data, 0);
             clips[name] = c;
         }
 
-        public static void Play(string name)
+        static AudioClip Birds()
+        {
+            float len = 9f; int n = Mathf.CeilToInt(len * Rate);
+            var data = new float[n];
+            var rng = new System.Random(7);
+            for (int k = 0; k < 14; k++)
+            {
+                int start = rng.Next(0, n - Rate);
+                float f0 = 2200f + (float)rng.NextDouble() * 1800f;
+                int notes = rng.Next(2, 5);
+                for (int m = 0; m < notes; m++)
+                {
+                    int s0 = start + m * (int)(Rate * 0.13f);
+                    int len2 = (int)(Rate * 0.09f);
+                    float phase = 0, f = f0 * (1f + 0.15f * m);
+                    for (int i = 0; i < len2 && s0 + i < n; i++)
+                    {
+                        float t = (float)i / len2;
+                        phase += 2 * Mathf.PI * f * (1f + 0.25f * Mathf.Sin(t * 9f)) / Rate;
+                        data[s0 + i] += Mathf.Sin(phase) * Mathf.Sin(Mathf.PI * t) * 0.06f;
+                    }
+                }
+            }
+            var c = AudioClip.Create("birds", n, 1, Rate, false);
+            c.SetData(data, 0);
+            return c;
+        }
+
+        static AudioClip WindLoop()
+        {
+            float len = 6f; int n = Mathf.CeilToInt(len * Rate);
+            var data = new float[n];
+            var rng = new System.Random(11);
+            float y = 0;
+            for (int i = 0; i < n; i++)
+            {
+                y += ((float)rng.NextDouble() * 2f - 1f - y) * 0.03f;
+                float t = (float)i / n;
+                float swell = 0.6f + 0.4f * Mathf.Sin(t * Mathf.PI * 2f * 3f);   // whole cycles, so the loop is seamless
+                data[i] = y * 0.9f * swell;
+            }
+            // cross-fade the ends so the noise loops without a click
+            int fade = Rate / 10;
+            for (int i = 0; i < fade; i++) { float a = (float)i / fade; data[i] = data[i] * a + data[n - fade + i] * (1f - a); }
+            var c = AudioClip.Create("wind", n - fade, 1, Rate, false);
+            var trimmed = new float[n - fade];
+            System.Array.Copy(data, trimmed, n - fade);
+            c.SetData(trimmed, 0);
+            return c;
+        }
+
+        void Update()
+        {
+            var p = Player.I;
+            bool ridge = p != null && Terra.OnRidge(p.transform.position);
+            bool playing = Hud.Started;
+            float gust = Wind.I != null ? (Wind.I.Gusting ? Wind.I.Strength : Wind.I.warn > 0 ? 0.25f : 0f) : 0f;
+            float birdsT = playing ? (ridge ? 0.15f : 0.55f) : 0.3f;
+            float windT = playing ? (ridge ? 0.25f + gust * 0.75f : 0.06f) : 0.05f;
+            birds.volume = Mathf.MoveTowards(birds.volume, birdsT, Time.unscaledDeltaTime * 0.4f);
+            wind.volume = Mathf.MoveTowards(wind.volume, windT, Time.unscaledDeltaTime * 0.8f);
+        }
+
+        public static void Play(string name) { Play(name, 1f); }
+
+        public static void Play(string name, float vol)
         {
             if (I == null) return;
             AudioClip c;
-            if (I.clips.TryGetValue(name, out c)) I.src.PlayOneShot(c);
+            if (I.clips.TryGetValue(name, out c)) I.src.PlayOneShot(c, vol);
+        }
+
+        public static void Step(bool run)
+        {
+            if (I == null) return;
+            AudioClip c;
+            if (!I.clips.TryGetValue("step", out c)) return;
+            I.steps.pitch = Random.Range(0.85f, 1.15f) * (run ? 1.1f : 1f);
+            I.steps.PlayOneShot(c, run ? 0.8f : 0.55f);
         }
     }
 }
