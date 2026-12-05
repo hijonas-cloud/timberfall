@@ -17,7 +17,7 @@ namespace Timberfall
         [Serializable] public class PieceData { public int netId; public bool plank, good; public int recipe; public int kind; public float plankValue, plankBonus, scale = 1f; public Vector3 pos; public Quaternion rot; public List<SegData> segs = new List<SegData>(); }
         [Serializable] public class MachineData { public int netId; public int kind, tier, recipe, loadKind; public float loadBonus; public List<float> loaded = new List<float>(); public Vector3 pos; public float yaw; }
         [Serializable] public class TreeData { public int kind; public float grow; public Vector3 pos; }
-        [Serializable] public class VehicleData { public int netId; public bool wagon, trailer, hitched; public Vector3 pos; public Quaternion rot; }
+        [Serializable] public class VehicleData { public int netId; public bool wagon, trailer, hitched; public int ride, towRide; public Vector3 pos; public Quaternion rot; }
 
         [Serializable]
         public class Data
@@ -57,8 +57,8 @@ namespace Timberfall
                 if (m != null) d.machines.Add(new MachineData { netId = NetId.Of(m), kind = (int)m.kind, tier = m.tier, recipe = m.recipe, loadKind = (int)m.loadKind, loadBonus = m.loadBonus, loaded = new List<float>(m.loaded), pos = m.transform.position, yaw = m.transform.eulerAngles.y });
             foreach (var w in gs.windbreaks)
                 if (w != null) d.windbreaks.Add(new MachineData { kind = (int)Machine.Kind.Windbreak, pos = w.transform.position, yaw = w.transform.eulerAngles.y });
-            foreach (var v in new[] { gs.cart, gs.wagon, gs.trailer })
-                if (v != null) d.vehicles.Add(new VehicleData { netId = NetId.Of(v), wagon = v.isWagon, trailer = v.isTrailer, hitched = v.towedBy != null, pos = v.transform.position, rot = v.transform.rotation });
+            foreach (var v in gs.Vehicles)
+                d.vehicles.Add(new VehicleData { netId = NetId.Of(v), wagon = v.isWagon, trailer = v.isTrailer, ride = (int)v.ride, hitched = v.towedBy != null, towRide = v.towedBy != null ? (int)v.towedBy.ride : 0, pos = v.transform.position, rot = v.transform.rotation });
             foreach (var m in gs.mats)
                 if (m != null) d.mats.Add(new MachineData { kind = (int)Machine.Kind.Mat, pos = m.transform.position, yaw = m.transform.eulerAngles.y });
             foreach (var c in gs.conveyors)
@@ -132,20 +132,38 @@ namespace Timberfall
                 if (m.netId > 0) NetId.Assign(mc.gameObject, m.netId);
                 if (mc.kind == Machine.Kind.Workbench) mc.LoadBench(m.recipe, m.loadKind, m.loadBonus, m.loaded);
             }
+            if (gs.truck != null) gs.truck.engine.SetBroken(!gs.Has("clementine"));
             foreach (var v in d.vehicles)
             {
-                if (v.wagon)
+                var r = (Vehicle.Ride)v.ride;
+                if (v.wagon || r == Vehicle.Ride.Wagon)
                 {
                     if (gs.wagon == null) gs.wagon = Vehicle.Create(true, v.pos, 0);
                     gs.wagon.Place(v.pos, v.rot);
                 }
-                else if (v.trailer)
+                else if (v.trailer || r == Vehicle.Ride.Trailer) { }   // placed below, once whatever tows it exists
+                else if (r == Vehicle.Ride.Pickup) { if (gs.truck != null) gs.truck.Place(v.pos, v.rot); }
+                else if (r == Vehicle.Ride.Flatbed)
                 {
-                    if (gs.trailer == null) gs.trailer = Vehicle.Create(false, v.pos, 0, true);
-                    gs.trailer.Place(v.pos, v.rot);
-                    if (v.hitched && gs.wagon != null) gs.trailer.Hitch(gs.wagon);
+                    if (gs.flatbed == null) gs.flatbed = Engine.Create(Engine.Model.Flatbed, v.pos, 0);
+                    gs.flatbed.Place(v.pos, v.rot);
+                }
+                else if (r == Vehicle.Ride.Tractor)
+                {
+                    if (gs.tractor == null) gs.tractor = Engine.Create(Engine.Model.Tractor, v.pos, 0);
+                    gs.tractor.Place(v.pos, v.rot);
                 }
                 else if (gs.cart != null) gs.cart.Place(v.pos, v.rot);
+            }
+            foreach (var v in d.vehicles)
+            {
+                if (!(v.trailer || (Vehicle.Ride)v.ride == Vehicle.Ride.Trailer)) continue;
+                if (gs.trailer == null) gs.trailer = Vehicle.Create(false, v.pos, 0, true);
+                gs.trailer.Place(v.pos, v.rot);
+                if (!v.hitched) continue;
+                var tr = (Vehicle.Ride)v.towRide;
+                var tow = tr == Vehicle.Ride.Pickup ? gs.truck : tr == Vehicle.Ride.Flatbed ? gs.flatbed : tr == Vehicle.Ride.Tractor ? gs.tractor : gs.wagon;
+                if (tow != null) gs.trailer.Hitch(tow);
             }
             if (d.conveyors != null) foreach (var c in d.conveyors) Conveyor.PlaceSection(c.pos, c.yaw);
             if (d.mats != null) foreach (var m in d.mats) PlankMat.Create(m.pos, m.yaw);

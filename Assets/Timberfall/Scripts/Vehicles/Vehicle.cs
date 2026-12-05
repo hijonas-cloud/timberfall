@@ -8,6 +8,11 @@ namespace Timberfall
     // wobbly handling: loads slide and spill on sharp turns unless you strap them.
     public class Vehicle : MonoBehaviour
     {
+        public enum Ride { Cart, Wagon, Trailer, Pickup, Flatbed, Tractor }
+        public Ride ride;
+        public Engine engine;     // set on trucks and the tractor (see Engine.cs), which drive themselves
+        public bool brake;        // Space while driving
+        public Vector3 bedCenter, bedHalf;   // where cargo sits, if not the whole body
         public bool isWagon, isTrailer;
         public Vehicle towedBy;   // a trailer follows the wagon's hitch
         public float hx, hz, top;
@@ -19,11 +24,12 @@ namespace Timberfall
         readonly List<Transform> wheels = new List<Transform>();
         readonly List<WoodPiece> straps = new List<WoodPiece>();
         Transform[] oxLegs;
-        GameObject strapVis;
+        public GameObject strapVis;
         public Vector3 seatLocal;
         bool tipping;
 
-        public string Title { get { return isWagon ? "ox wagon" : isTrailer ? "log trailer" : "handcart"; } }
+        public string Title { get { return engine != null ? engine.title : isWagon ? "ox wagon" : isTrailer ? "log trailer" : "handcart"; } }
+        public bool Drivable { get { return isWagon || engine != null; } }
         public float ForwardSpeed { get { return Vector3.Dot(Compat.GetVel(rb), transform.right); } }
 
         public static Vehicle Create(bool wagon, Vector3 pos, float yaw, bool trailer = false)
@@ -34,6 +40,7 @@ namespace Timberfall
             var v = g.AddComponent<Vehicle>();
             NetId.Assign(g);
             v.isWagon = wagon; v.isTrailer = trailer && !wagon;
+            v.ride = wagon ? Ride.Wagon : v.isTrailer ? Ride.Trailer : Ride.Cart;
             v.rb = g.AddComponent<Rigidbody>();
             v.rb.interpolation = RigidbodyInterpolation.Interpolate;
             var t = g.transform;
@@ -125,7 +132,8 @@ namespace Timberfall
         public List<WoodPiece> Cargo()
         {
             var list = new List<WoodPiece>(straps);
-            var hits = Physics.OverlapBox(transform.TransformPoint(0, top + 1.1f, 0), new Vector3(hx + 0.3f, 1.2f, hz + 0.35f), transform.rotation, ~0, QueryTriggerInteraction.Ignore);
+            bool bed = bedHalf != Vector3.zero;
+            var hits = Physics.OverlapBox(transform.TransformPoint(bed ? bedCenter : new Vector3(0, top + 1.1f, 0)), bed ? bedHalf : new Vector3(hx + 0.3f, 1.2f, hz + 0.35f), transform.rotation, ~0, QueryTriggerInteraction.Ignore);
             foreach (var h in hits)
             {
                 var r = h.attachedRigidbody;
@@ -168,6 +176,7 @@ namespace Timberfall
             var load = Cargo();
             if (load.Count == 0) { GameState.I.Toast("Nothing to tip"); return; }
             ReleaseStraps();
+            if (strapVis != null) strapVis.SetActive(false);
             StartCoroutine(TipRoutine(load, beltStart, beltDir));
             GameState.I.Toast("Tipping the load onto the rollers");
         }
@@ -190,6 +199,7 @@ namespace Timberfall
 
         void FixedUpdate()
         {
+            if (engine != null) return;   // engine vehicles run their own physics
             var v = Compat.GetVel(rb);
             var local = transform.InverseTransformDirection(v);
             local.z *= 0.85f; // wheels resist sliding sideways

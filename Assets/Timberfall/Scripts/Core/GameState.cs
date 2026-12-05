@@ -8,7 +8,7 @@ namespace Timberfall
     public class GameState : MonoBehaviour
     {
         public static GameState I;
-        public const string Version = "0.10.0";
+        public const string Version = "0.11.0";
 
         public int coins = 200, rep, orderIndex, orderCount, axeTier;
         public bool strapTool;
@@ -16,7 +16,8 @@ namespace Timberfall
         public int[] seeds = new int[Woods.Count];   // apple, pine, birch, willow
         public readonly List<Commission> commissions = new List<Commission>();
         public readonly List<Windbreak> windbreaks = new List<Windbreak>();
-        public Vehicle wagon, cart, trailer;
+        public Vehicle wagon, cart, trailer, truck, flatbed, tractor;
+        public IEnumerable<Vehicle> Vehicles { get { foreach (var v in new[] { cart, wagon, trailer, truck, flatbed, tractor }) if (v != null) yield return v; } }
         public readonly List<GameObject> conveyors = new List<GameObject>();
         public readonly List<PlankMat> mats = new List<PlankMat>();
         public bool Has(string f) { return flags.Contains(f); }
@@ -205,7 +206,8 @@ namespace Timberfall
                         new Item { id = "cap", name = "Patched work cap", price = 50, desc = "Your first hat. Flops when you run. Purely for looks." },
                         new Item { id = "bucksaw", name = "Bucksaw", price = 60, desc = "Cuts felled logs on the ground twice as fast, so you can size them for the cart." },
                         new Item { id = "iron", name = "Iron axe head", price = 80, desc = "Chops twice as fast as the borrowed flint hatchet." },
-                        new Item { id = "pike", name = "Pike pole", price = 120, desc = "Hook and grab logs from twice as far away." },
+                        new Item { id = "pike", name = "Pike pole", price = 120, desc = "Press 3 to hold it, then click a log to hook it from twice as far away." },
+                        new Item { id = "clementine", name = "Fix up Clementine", price = 250, desc = "The old orange pickup parked by your plot. Bram patches her tyre and radiator. A real engine: carries about 4 logs and goes three times as fast as the cart." },
                         new Item { id = "mill", name = "Rattlebox Mill", price = 300, desc = "For your plot. Logs dropped in the hopper come out as planks worth 2.5 times as much." },
                         new Item { id = "bench", name = "Joiner's workbench", price = 200, desc = "For your plot. Drop planks on it to craft crates, stools, chairs and tables for the commission board. E changes what it makes." },
                     };
@@ -224,7 +226,9 @@ namespace Timberfall
                     items.Add(new Item { id = "wagon", name = "Ox wagon", price = 1800, rank = 1, desc = "Carries about 9 logs. Press E to drive it. Sways on every turn." });
                     items.Add(new Item { id = "lantern", name = "Hooded lantern", price = 350, rank = 2, desc = "Lights up around you after dark. With it, Lantern-bearers may pass the Mirelight Bog gate." });
                     items.Add(new Item { id = "mat", name = "Plank road mat", price = 80, rank = 2, desc = "Lay it on the bog mud. Carts and wagons near it don't sink. Buy as many as you like." });
-                    items.Add(new Item { id = "trailer", name = "Log trailer", price = 1400, rank = 1, desc = "Hitches behind the ox wagon for a second load. Snakes on downhill turns. F beside it hitches or unhitches." });
+                    items.Add(new Item { id = "trailer", name = "Log trailer", price = 1400, rank = 1, desc = "Hitches behind the ox wagon, Clementine, the tractor or the flatbed for a second load. Snakes on downhill turns. F beside it hitches or unhitches." });
+                    items.Add(new Item { id = "tractor", name = "Mud tractor", price = 2600, rank = 2, desc = "Chugs through bog mud without sinking and tows the log trailer. A small rack on the back. Slow but unstoppable." });
+                    items.Add(new Item { id = "flatbed", name = "Bramble flatbed truck", price = 4800, rank = 2, desc = "A big teal truck with a stake bed for about 10 logs. Fast and bouncy: strap the load before the bumps." });
                 }
                 return items;
             }
@@ -239,10 +243,13 @@ namespace Timberfall
             if (it.id == "bench" && workbench != null) return "Owned";
             if (it.id == "wagon" && wagon != null) return "Owned";
             if (it.id == "trailer" && trailer != null) return "Owned";
+            if (it.id == "clementine" && Has("clementine")) return "Owned";
+            if (it.id == "tractor" && tractor != null) return "Owned";
+            if (it.id == "flatbed" && flatbed != null) return "Owned";
             if (it.id == "lantern" && Has("lantern")) return "Owned";
             if (it.id == "pouch" || it.id == "cap" || it.id == "bucksaw" || it.id == "pike" || it.id == "flannel" || it.id == "charm" || it.id == "hickory")
                 if (Has(it.id)) return "Owned";
-            if (it.id == "trailer" && wagon == null && Rank >= it.rank) return "Needs the ox wagon";
+            if (it.id == "trailer" && wagon == null && tractor == null && !Has("clementine") && Rank >= it.rank) return "Needs something to tow it";
             if (it.tier >= 0 && densifier != null && densifier.tier >= it.tier) return "Owned";
             if (Rank < it.rank) return it.rank < RankName.Length ? "Needs " + RankName[it.rank] : "Later areas";
             if (coins < it.price) return "Save up";
@@ -278,10 +285,27 @@ namespace Timberfall
                     if (Player.I != null) Player.I.RefreshOutfit();
                     break;
                 case "trailer":
-                    trailer = Vehicle.Create(false, wagon.transform.TransformPoint(-6.2f, 0.3f, 0), wagon.transform.eulerAngles.y, true);
-                    trailer.Hitch(wagon);
-                    Toast("Log trailer hitched to your wagon");
+                {
+                    var tow = wagon != null ? wagon : tractor != null ? tractor : truck;
+                    trailer = Vehicle.Create(false, tow.transform.TransformPoint(-tow.hx - 3.7f, 0.3f, 0), tow.transform.eulerAngles.y, true);
+                    trailer.Hitch(tow);
+                    Toast("Log trailer hitched to your " + tow.Title);
                     break;
+                }
+                case "clementine":
+                    flags.Add("clementine");
+                    if (truck != null) truck.engine.Repair();
+                    Toast("Clementine coughs, sputters and purrs. Press E beside her to drive");
+                    break;
+                case "tractor":
+                case "flatbed":
+                {
+                    float vx = it.id == "tractor" ? 33f : 6f;
+                    var veh = Engine.Create(it.id == "tractor" ? Engine.Model.Tractor : Engine.Model.Flatbed, Terra.At(vx, Terra.RZ(vx)) + Vector3.up * 0.4f, -Mathf.Atan(Terra.RoadSlope(vx)) * Mathf.Rad2Deg);
+                    if (it.id == "tractor") tractor = veh; else flatbed = veh;
+                    Toast("Your " + veh.Title + " is waiting on the road" + (it.id == "tractor" ? " by the shop" : " west of the shop"));
+                    break;
+                }
                 default:
                     if (densifier != null)
                     {

@@ -1,5 +1,19 @@
 # Changelog
 
+## v0.11.0 — real engines: Clementine, a flatbed and a mud tractor (2026-12-05)
+
+- Clementine, an old orange pickup, is broken down on the lane beside your plot with a flat tyre and a steaming radiator. Fix her up at Fennick's for 250 coins and she's yours from the very start of the game.
+- Engine vehicles drive like cars instead of being pushed: W and S for gas and reverse, A and D to steer, Space for the brake (a quick handbrake slide at speed), click for the horn, E to hop in and out. She cranks a few times before the engine catches.
+- Each one has a three-gear (or two-gear) automatic gearbox with a clunk on each shift, sprung suspension on every wheel, body roll in corners, headlights and tail lights that come on at dusk, exhaust puffs and an engine hum that rises with the revs.
+- A dashboard replaces the toolbelt while you drive: a speedometer needle, km/h, the gear and a rev bar.
+- Two more vehicles from Rank 2, on Fennick's Hauling tab:
+  - Mud tractor, 2600: slow (about 30 km/h) but it never sinks in bog mud, and it tows the log trailer.
+  - Bramble flatbed truck, 4800: big stake bed for about 10 logs, the fastest thing in the valley (about 60 km/h), and bouncy, so strap the load.
+- The log trailer now hitches behind any of them (ox wagon, Clementine, the tractor or the flatbed). Press F beside it.
+- Straps (G) and tipping onto the sell conveyor (T) work on the truck beds like on the carts.
+- If a truck ends up on its roof, it rolls itself back onto its wheels after a couple of seconds.
+- Saves keep every vehicle, where it is, and which one the trailer is hitched to. Older saves load fine.
+
 ## v0.10.0 — numbered toolbelt and painted icons (2026-12-05)
 
 - The hotbar is now a toolbelt with six numbered slots. Press **1** axe, **2** bucksaw, **3** pike pole, **4** strap tool, **5** seeds, **6** hooded lantern. The tool shows in your hand, in first and third person.

@@ -123,7 +123,7 @@ namespace Timberfall
             { "Mouse", "look" }, { "W A S D", "walk" }, { "Shift", "run" }, { "Space", "jump" }, { "C", "crouch" },
             { "Wheel", "zoom between first and third person" }, { "1 to 6", "pick a tool: axe, bucksaw, pike, strap, seeds, lantern" },
             { "Click", "use the tool in your hand (chop, saw, hook, strap, plant)" }, { "Hold click", "grab loose wood (crouch to steady it)" },
-            { "E", "use: shop, workbench recipe, drive the wagon, zip-line" }, { "F", "pull the cart, hitch the trailer" }, { "G", "strap the load" },
+            { "E", "use: shop, workbench recipe, drive Clementine or the wagon, zip-line" }, { "Space", "while driving: brake (handbrake slides the back)" }, { "Click", "while driving a truck: horn" }, { "F", "pull the cart, hitch the trailer" }, { "G", "strap the load" },
             { "T", "tip the load onto the sell conveyor" }, { "R", "turn something you're placing" }, { "Q / Z", "plant a seed / pick the seed type (or press 5 twice)" },
             { "Esc", "pause" }, { "P", "demo shortcut: +1,000 coins" },
         };
@@ -208,6 +208,9 @@ namespace Timberfall
                 case "strap": return new Meta(2, "#F6DFC6", "#D9772B");
                 case "wagon": return new Meta(2, "#F6DFC6", "#B5503A");
                 case "trailer": return new Meta(2, "#DCEBCF", "#5E8C6A");
+                case "clementine": return new Meta(2, "#FBE3CC", "#E0702A");
+                case "tractor": return new Meta(2, "#DCEBCF", "#4F8F3A");
+                case "flatbed": return new Meta(2, "#D6EAE8", "#3F8F8A");
                 case "windbreak": return new Meta(2, "#F1DCC0", "#A8754A");
                 case "mat": return new Meta(2, "#E3DCCB", "#8A6A48");
                 case "mill": return new Meta(1, "#F1DCC0", "#7A4E2D");
@@ -341,6 +344,31 @@ namespace Timberfall
             }
         }
 
+        // ---------- truck dashboard ----------
+        static Texture2D needle;
+        void Dashboard(float W, float H, Engine e)
+        {
+            var r = new Rect(W / 2 - 180, H - 160, 360, 112);
+            GUI.Box(r, GUIContent.none, Ui.Get("hud"));
+            var dial = new Rect(r.x + 12, r.y + 8, 96, 96);
+            Icons.Draw(dial, "gauge");
+            float k = Mathf.Clamp01(e.Kmh / 60f);
+            if (needle == null) needle = Ui.Round(Shapes.Hex("#C0392B"), new Color(0, 0, 0, 0), 0, new Color(0, 0, 0, 0), 0, 2);
+            var m0 = GUI.matrix;
+            GUIUtility.RotateAroundPivot(135f + 270f * k, dial.center);
+            GUI.DrawTexture(new Rect(dial.center.x - 4, dial.center.y - 2.5f, 38, 5), needle);
+            GUI.matrix = m0;
+            var big = new GUIStyle(Ui.Get("coins")) { fontSize = 40 };
+            GUI.Label(new Rect(r.x + 122, r.y + 10, 110, 50), e.Kmh.ToString(), big);
+            GUI.Label(new Rect(r.x + 124, r.y + 58, 110, 20), "km/h", Ui.Get("small"));
+            GUI.Label(new Rect(r.x + 236, r.y + 14, 110, 20), "GEAR", Ui.Get("label"));
+            var gs2 = new GUIStyle(Ui.Get("key")) { fontSize = 26 };
+            GUI.Box(new Rect(r.x + 236, r.y + 36, 46, 44), e.GearName, gs2);
+            GUI.Label(new Rect(r.x + 292, r.y + 14, 60, 20), "REVS", Ui.Get("label"));
+            Ui.Bar(new Rect(r.x + 292, r.y + 44, 52, 12), e.rpm, e.rpm > 0.85f ? Shapes.Hex("#C0392B") : Ui.Amber);
+            GUI.Label(new Rect(r.x + 124, r.y + 80, 230, 22), e.running ? (e.title == "Clementine" ? "Clementine is purring" : "Engine running") : e.Cranking ? "Starting up..." : "Engine off", Ui.Get("tiny"));
+        }
+
         // ---------- HUD ----------
         void DrawHud(float W, float H, GameState gs)
         {
@@ -436,11 +464,14 @@ namespace Timberfall
                 GUI.color = col;
             }
 
-            // hotbar: the toolbelt, numbered 1 to 6
-            if (p != null) Hotbar(W, H, gs, p);
+            // hotbar: the toolbelt, numbered 1 to 6; while driving a truck, its dashboard instead
+            if (p != null && p.driving != null && p.driving.engine != null) Dashboard(W, H, p.driving.engine);
+            else if (p != null) Hotbar(W, H, gs, p);
 
             // key hints
-            string[,] keys = { { "1-6", "Tools" }, { "E", "Use" }, { "F", "Pull cart" }, { "G", "Strap" }, { "T", "Tip load" }, { "Esc", "Pause" } };
+            string[,] keys = p != null && p.driving != null && p.driving.engine != null
+                ? new string[,] { { "W S", "Drive" }, { "A D", "Steer" }, { "Space", "Brake" }, { "Click", "Horn" }, { "G", "Strap" }, { "T", "Tip" }, { "E", "Hop out" } }
+                : new string[,] { { "1-6", "Tools" }, { "E", "Use" }, { "F", "Pull cart" }, { "G", "Strap" }, { "T", "Tip load" }, { "Esc", "Pause" } };
             float kwTotal = 0; for (int i = 0; i < keys.GetLength(0); i++) kwTotal += Ui.KeyWidth(keys[i, 0], keys[i, 1]);
             float kx = W / 2 - kwTotal / 2;
             for (int i = 0; i < keys.GetLength(0); i++) kx += Ui.Key(kx, H - 40, keys[i, 0], keys[i, 1]);

@@ -28,6 +28,9 @@ namespace Timberfall
             Noise("rasp", 0.22f, 0.3f, 0.55f, 0.8f);
             Noise("whoosh", 1.8f, 0.35f, 0.04f, 0.6f);
             Noise("thud", 0.25f, 0.5f, 0.08f, 2.2f);
+            Store("engine", EngineLoop());
+            Store("crank", Crank());
+            Store("horn", Horn());
             birds = Source(true); birds.clip = Birds(); birds.volume = 0; birds.Play();
             wind = Source(true); wind.clip = WindLoop(); wind.volume = 0; wind.Play();
         }
@@ -78,6 +81,78 @@ namespace Timberfall
             var c = AudioClip.Create(name, data.Length, 1, Rate, false);
             c.SetData(data, 0);
             clips[name] = c;
+        }
+
+        // A putt-putt engine note that loops seamlessly: 30 cycles of 75 Hz with 15 cylinder pulses.
+        // Vehicles play it on their own AudioSource and bend the pitch with the revs.
+        static float[] EngineLoop()
+        {
+            int n = Mathf.RoundToInt(0.4f * Rate);
+            var data = new float[n];
+            var rng = new System.Random(5);
+            var amp = new float[15];
+            for (int k = 0; k < amp.Length; k++) amp[k] = 0.75f + 0.25f * (float)rng.NextDouble();
+            float peak = 0f;
+            for (int i = 0; i < n; i++)
+            {
+                float t = (float)i / Rate;
+                float s = 0f;
+                for (int h = 1; h <= 7; h++) s += Mathf.Sin(2 * Mathf.PI * h * 75f * t + h * 0.7f) / h * (h % 2 == 1 ? 1f : 0.55f);
+                float ph = 37.5f * t;
+                int pulse = Mathf.FloorToInt(ph) % amp.Length;
+                float env = 0.45f + 0.55f * amp[pulse] * Mathf.Pow(0.5f - 0.5f * Mathf.Cos(2 * Mathf.PI * ph), 3f);
+                data[i] = s * env;
+                peak = Mathf.Max(peak, Mathf.Abs(data[i]));
+            }
+            for (int i = 0; i < n; i++) data[i] *= 0.5f / peak;
+            return data;
+        }
+
+        // The starter motor grinding three times, then the engine catching.
+        static float[] Crank()
+        {
+            int n = Mathf.RoundToInt(0.95f * Rate);
+            var data = new float[n];
+            var rng = new System.Random(9);
+            float y = 0f, phase = 0f;
+            for (int i = 0; i < n; i++)
+            {
+                float t = (float)i / Rate;
+                y += ((float)rng.NextDouble() * 2f - 1f - y) * 0.2f;
+                float s = 0f;
+                if (t < 0.62f)
+                {
+                    float burst = Mathf.Pow(Mathf.Max(0f, Mathf.Sin(Mathf.PI * (t / 0.62f) * 3f)), 0.6f);
+                    phase += 2 * Mathf.PI * 32f / Rate;
+                    s = (Mathf.Sign(Mathf.Sin(phase)) * 0.5f + y * 1.4f) * burst * 0.45f;
+                }
+                else
+                {
+                    float u = (t - 0.62f) / 0.33f;
+                    phase += 2 * Mathf.PI * Mathf.Lerp(55f, 85f, u) / Rate;
+                    s = (Mathf.Sin(phase) + 0.5f * Mathf.Sin(phase * 2f) + 0.3f * Mathf.Sin(phase * 3f) + y * 0.6f) * 0.4f * Mathf.Sin(Mathf.PI * Mathf.Min(1f, u * 1.3f));
+                }
+                data[i] = s;
+            }
+            return data;
+        }
+
+        // A friendly two-note "meep meep".
+        static float[] Horn()
+        {
+            int n = Mathf.RoundToInt(0.42f * Rate);
+            var data = new float[n];
+            for (int i = 0; i < n; i++)
+            {
+                float t = (float)i / Rate;
+                bool on = t < 0.17f || (t > 0.23f && t < 0.4f);
+                if (!on) continue;
+                float local = t < 0.2f ? t : t - 0.23f;
+                float env = Mathf.Clamp01(local / 0.01f) * Mathf.Clamp01((0.17f - local) / 0.03f);
+                float s = (float)System.Math.Tanh(3f * Mathf.Sin(2 * Mathf.PI * 392f * t)) + 0.8f * (float)System.Math.Tanh(3f * Mathf.Sin(2 * Mathf.PI * 494f * t));
+                data[i] = s * 0.16f * env;
+            }
+            return data;
         }
 
         static AudioClip Birds()
@@ -144,6 +219,12 @@ namespace Timberfall
         }
 
         public static void Play(string name) { Play(name, 1f); }
+
+        public static AudioClip Clip(string name)
+        {
+            AudioClip c;
+            return I != null && I.clips.TryGetValue(name, out c) ? c : null;
+        }
 
         public static void Play(string name, float vol)
         {

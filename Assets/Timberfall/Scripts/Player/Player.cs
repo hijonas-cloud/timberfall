@@ -28,7 +28,7 @@ namespace Timberfall
         ZipLine zip; float zipT;
         public bool Zipping { get { return zip != null; } }
 
-        float stepDist;
+        float stepDist, lastLook;
         float Reach { get { return tool == TPike ? 9.6f : 4.8f; } }
 
         // ---------- the toolbelt: number keys 1 to 6 pick what's in your hand ----------
@@ -259,10 +259,13 @@ namespace Timberfall
 
             if (zip != null) { RideZip(dt); Prompts(); return; }
 
+            if (look.sqrMagnitude > 0.0004f) lastLook = Time.time;
             if (driving != null)
             {
                 driving.throttle = (GameInput.Held(Btn.W) || GameInput.Held(Btn.Up) ? 1 : 0) - (GameInput.Held(Btn.S) || GameInput.Held(Btn.Down) ? 1 : 0);
                 driving.steer = (GameInput.Held(Btn.D) || GameInput.Held(Btn.Right) ? 1 : 0) - (GameInput.Held(Btn.A) || GameInput.Held(Btn.Left) ? 1 : 0);
+                driving.brake = GameInput.Held(Btn.Space);
+                if (driving.engine != null && GameInput.MouseDown(0)) driving.engine.Honk();
             }
             else Move(dt);
 
@@ -472,13 +475,41 @@ namespace Timberfall
             if (driving != null) return driving;
             if (pulling != null) return pulling;
             Vehicle best = null; float bd = 999;
-            foreach (var v in new[] { gs.cart, gs.wagon, gs.trailer })
+            foreach (var v in gs.Vehicles)
             {
-                if (v == null) continue;
                 float d = FlatDist(v.transform.position, transform.position);
                 if (d < v.hx + 3f && d < bd) { best = v; bd = d; }
             }
             return best;
+        }
+
+        // The nearest thing you can drive: the ox wagon, Clementine, the flatbed or the tractor.
+        Vehicle NearDrivable()
+        {
+            Vehicle best = null; float bd = 999;
+            foreach (var v in gs.Vehicles)
+            {
+                if (!v.Drivable) continue;
+                float d = FlatDist(v.transform.position, transform.position);
+                if (d < v.hx + 2.4f && d < bd) { best = v; bd = d; }
+            }
+            return best;
+        }
+
+        void EnterVehicle(Vehicle v)
+        {
+            if (v.engine != null && !v.engine.working) { gs.Toast("Clementine won't start. Bram can fix her up (250 at Fennick's)"); Sfx.Play("clunk", 0.5f); return; }
+            if (pulling != null) { pulling.puller = null; pulling = null; }
+            Drop();
+            driving = v; v.driver = this;
+            cc.enabled = false; crouch = false;
+            if (v.engine != null)
+            {
+                v.engine.StartUp();
+                if (zoomT > 1.5f) zoomT = Mathf.Max(zoomT, 9f);
+                gs.Toast("W/S drive, A/D steer, Space brakes, click honks, E hops out");
+            }
+            else gs.Toast("Driving: W/S go, A/D steer, E hop off");
         }
 
         void Use()
@@ -488,25 +519,20 @@ namespace Timberfall
             if (FlatDist(transform.position, gs.shopPoint) < 3.2f) { Hud.I.OpenShop(); return; }
             if (NearBench()) { gs.Do(Cmd.Recipe(gs.workbench)); return; }
             if (ZipLine.I != null && FlatDist(transform.position, ZipLine.I.boardPoint) < 3f) { StartZip(); return; }
-            if (gs.wagon != null && FlatDist(gs.wagon.transform.position, transform.position) < 4.5f)
-            {
-                if (pulling != null) { pulling.puller = null; pulling = null; }
-                Drop();
-                driving = gs.wagon; driving.driver = this;
-                cc.enabled = false;
-                gs.Toast("Driving: W/S go, A/D steer, E hop off");
-            }
+            var dv = NearDrivable();
+            if (dv != null) EnterVehicle(dv);
         }
 
         void ExitWagon()
         {
             var v = driving;
-            v.driver = null; v.throttle = 0; v.steer = 0;
+            if (v.engine != null) v.engine.Shutdown();
+            v.driver = null; v.throttle = 0; v.steer = 0; v.brake = false;
             driving = null;
-            var p = v.transform.TransformPoint(0, 0, v.hz + 1.8f);
+            var p = v.transform.TransformPoint(v.engine != null ? v.seatLocal.x : 0, 0, v.hz + 1.8f);
             transform.position = Terra.At(p.x, p.z) + Vector3.up * 0.2f;
             cc.enabled = true;
-            gs.Toast("Hopped off the wagon");
+            gs.Toast(v.engine != null ? "Hopped out of " + (v.ride == Vehicle.Ride.Pickup ? "Clementine" : "the " + v.Title) : "Hopped off the wagon");
         }
 
         void TogglePull()
@@ -516,8 +542,12 @@ namespace Timberfall
             var tr = gs.trailer;
             if (tr != null && FlatDist(tr.transform.position, transform.position) < 4.5f)
             {
-                if (tr.towedBy != null) { tr.Hitch(null); foreach (var a in tr.Colliders) foreach (var b in gs.wagon.Colliders) Physics.IgnoreCollision(a, b, false); gs.Toast("Trailer unhitched. F again to hitch or pull it"); return; }
-                if (gs.wagon != null && FlatDist(gs.wagon.transform.TransformPoint(-gs.wagon.hx, 0, 0), tr.transform.position) < 6f) { tr.Hitch(gs.wagon); gs.Toast("Trailer hitched to the wagon"); return; }
+                if (tr.towedBy != null) { var was = tr.towedBy; tr.Hitch(null); foreach (var a in tr.Colliders) foreach (var b in was.Colliders) Physics.IgnoreCollision(a, b, false); gs.Toast("Trailer unhitched. F again to hitch or pull it"); return; }
+                foreach (var tow in new[] { gs.wagon, gs.truck, gs.tractor, gs.flatbed })
+                {
+                    if (tow == null || (tow.engine != null && !tow.engine.working)) continue;
+                    if (FlatDist(tow.transform.TransformPoint(-tow.hx, 0, 0), tr.transform.position) < 6f) { tr.Hitch(tow); gs.Toast("Trailer hitched to the " + tow.Title); return; }
+                }
                 pulling = tr; pulling.puller = this; gs.Toast("Pulling the log trailer by hand. Heavy!"); return;
             }
             if (gs.cart != null && FlatDist(gs.cart.transform.position, transform.position) < 4.5f) { pulling = gs.cart; pulling.puller = this; gs.Toast("Pulling the handcart"); }
@@ -740,8 +770,8 @@ namespace Timberfall
             if (driving != null)
             {
                 var c = driving.Cargo();
-                tip = "W/S go · A/D steer · E hop off · G strap";
-                info = c.Count > 0 ? c.Count + " on the wagon, about " + driving.CargoValue() + " coins" : "Empty wagon";
+                tip = driving.engine != null ? (driving.engine.Cranking ? "Starting up..." : "W/S drive · A/D steer · Space brake · click horn · E hop out") : "W/S go · A/D steer · E hop off · G strap";
+                info = c.Count > 0 ? c.Count + " in the " + (driving.engine != null ? "back" : "wagon") + ", about " + driving.CargoValue() + " coins" : driving.engine != null ? "Nothing in the back yet" : "Empty wagon";
                 return;
             }
             RaycastHit h;
@@ -778,20 +808,43 @@ namespace Timberfall
                 return;
             }
             var nv = NearVehicle();
+            if (nv != null && nv.engine != null) { tip = nv.engine.working ? "Press E to drive " + (nv.ride == Vehicle.Ride.Pickup ? "Clementine" : "the " + nv.Title) : "Clementine won't start · Fennick & Bram can fix her (250)"; return; }
             if (nv != null) tip = nv.isWagon ? "Press E to drive the ox wagon"
                 : nv.isTrailer ? (nv.towedBy != null ? "Press F to unhitch the trailer" : "Press F to hitch it (back it up to the wagon) or pull it")
                 : "Press F to pull the handcart";
         }
 
         // ---------- camera and body animation ----------
+        bool CamCast(Vector3 from, Vector3 dir, float dist, out RaycastHit hit)
+        {
+            hit = default(RaycastHit);
+            if (driving == null) return Physics.SphereCast(from, 0.25f, dir, out hit, dist, Mask, QueryTriggerInteraction.Ignore);
+            float best = float.MaxValue; bool ok = false;
+            foreach (var h in Physics.SphereCastAll(from, 0.25f, dir, dist, Mask, QueryTriggerInteraction.Ignore))
+            {
+                var r = h.collider.attachedRigidbody;
+                if (r == driving.rb || h.collider.transform.IsChildOf(driving.transform)) continue;
+                if (r != null && r.GetComponent<WoodPiece>() != null) continue;
+                if (driving.towedBy == null && gs.trailer != null && gs.trailer.towedBy == driving && r == gs.trailer.rb) continue;
+                if (h.distance < best) { best = h.distance; hit = h; ok = true; }
+            }
+            return ok;
+        }
+
         void LateUpdate()
         {
             float dt = Time.deltaTime;
             if (driving != null) transform.position = driving.SeatPoint;
-            float eye = driving != null ? 0.95f : crouch ? 1.15f : 1.65f;
+            float eye = driving != null ? (driving.engine != null ? 1.45f : 0.95f) : crouch ? 1.15f : 1.65f;
             zoom = Mathf.Lerp(zoom, zoomT, Mathf.Min(1f, dt * 10f));
             bool fp = FirstPerson;
             head = transform.position + Vector3.up * (eye + (fp ? Mathf.Sin(bob) * 0.04f : 0f));
+            if (driving != null && driving.engine != null && Time.time - lastLook > 1.2f && Mathf.Abs(driving.engine.Speed) > 2f)
+            {
+                var f = driving.transform.right; f.y = 0;
+                float heading = Mathf.Atan2(f.x, f.z) * Mathf.Rad2Deg + (driving.engine.Speed < 0 ? 180f : 0f);
+                yaw = Mathf.LerpAngle(yaw, heading, dt * 1.6f);
+            }
             var rot = Quaternion.Euler(pitch, yaw, 0);
             if (fp) camT.position = head;
             else
@@ -799,7 +852,7 @@ namespace Timberfall
                 var desired = head - rot * Vector3.forward * zoom + rot * Vector3.right * Mathf.Min(1f, zoom * 0.12f);
                 var d = desired - head;
                 RaycastHit h;
-                if (Physics.SphereCast(head, 0.25f, d.normalized, out h, d.magnitude, Mask, QueryTriggerInteraction.Ignore))
+                if (CamCast(head, d.normalized, d.magnitude, out h))
                     desired = head + d.normalized * Mathf.Max(0.3f, h.distance - 0.1f);
                 float gy = Terra.H(desired.x, desired.z) + 0.4f;
                 if (desired.y < gy) desired.y = gy;
@@ -817,7 +870,7 @@ namespace Timberfall
             foreach (var r in fox.GetComponentsInChildren<Renderer>()) r.enabled = !fp;
             fpArm.gameObject.SetActive(fp && driving == null);
             fox.rotation = Quaternion.Euler(0, yaw, 0);
-            fox.localScale = new Vector3(1, crouch && driving == null ? 0.72f : 1f, 1);
+            fox.localScale = driving != null && driving.engine != null ? Vector3.one * 0.85f : new Vector3(1, crouch && driving == null ? 0.72f : 1f, 1);
             float walk = driving != null ? 0 : Mathf.Sin(bob) * 35f;
             legs[0].localEulerAngles = new Vector3(driving != null ? -80f : walk, 0, 0);
             legs[1].localEulerAngles = new Vector3(driving != null ? -80f : -walk, 0, 0);

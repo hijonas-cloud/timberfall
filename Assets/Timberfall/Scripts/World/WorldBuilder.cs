@@ -46,6 +46,13 @@ namespace Timberfall
                 log.gameObject.AddComponent<WoodPiece>().Init();
             }
 
+            // Clementine, the old pickup, broken down beside the plot lane until Bram fixes her up
+            float tx = Terra.LX + 4.4f, tz = Terra.RZ(Terra.LX) - 9f;
+            foreach (var t in Object.FindObjectsByType<TreeRoot>(FindObjectsSortMode.None))
+                if (new Vector2(t.transform.position.x - tx, t.transform.position.z - tz).magnitude < 4f) Object.Destroy(t.gameObject);
+            gs.truck = Engine.Create(Engine.Model.Pickup, Terra.At(tx, tz) + Vector3.up * 0.4f, -90f);
+            gs.truck.engine.SetBroken(true);
+
             Player.Create(Terra.At(-6f, -13f) + Vector3.up * 0.3f, 15f);
         }
 

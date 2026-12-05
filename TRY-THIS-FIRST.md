@@ -2,7 +2,9 @@
 
 A 10-minute tour of the demo.
 
-New in v0.10.0: the hotbar is a numbered toolbelt. Press 1 to 6 to change what's in your hand (axe, bucksaw, pike, strap, seeds, lantern), and every item in the shop and hotbar has a painted picture. Screenshots of anything that looks off are very welcome.
+New in v0.11.0: Clementine, an old orange pickup with a real engine, is broken down beside your plot. Fix her at Fennick's for 250 and drive with W, S, A, D and Space. From Rank 2 there's a flatbed truck and a mud tractor too. Screenshots of anything that looks off are very welcome.
+
+New in v0.10.0: the hotbar is a numbered toolbelt. Press 1 to 6 to change what's in your hand (axe, bucksaw, pike, strap, seeds, lantern), and every item in the shop and hotbar has a painted picture.
 
 1. Press Play, click "Click to start". Scroll the mouse wheel in and out: all the way in is first person.
 2. Walk to the handcart beside you and press **F** to pull it. It already holds three pine logs.
@@ -46,5 +48,13 @@ New in v0.7.0:
 24. Stay out past 8 PM on the game clock and watch dusk turn to night. The glowcap willow behind the bog gate glows in the dark.
 25. Reach Rank 2 (press P for coins and finish orders), then buy the hooded lantern and the steel axe head. Take the causeway south from beside the Timber Exchange road. The gate lifts.
 26. Drive the wagon into the mud and feel it bog down. Then lay a few plank road mats and drive over them.
+
+New in v0.11.0:
+
+27. Walk out of your plot gate to the lane and find Clementine with her flat tyre. Press E beside her to hear the bad news.
+28. Press P for coins, buy "Fix up Clementine" (250) on the Hauling tab, then press E beside her. Listen to her crank, then drive with W and S, steer with A and D, and brake with Space. Click for the horn.
+29. Load a few logs onto her bed, strap them with G, and drive to the Timber Exchange. Back up to the conveyor and press T.
+30. Take a corner fast and tap Space for a handbrake slide. Drive at dusk to see the headlights.
+31. At Rank 2, buy the mud tractor, hitch the log trailer behind it (F beside the trailer), and drive it into the bog mud.
 
 Things that are rough on purpose: carts wobble, loads spill, big logs swing on your grab. That's the lovable jank from the plan.

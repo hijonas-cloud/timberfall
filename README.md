@@ -24,7 +24,9 @@ The project uses Unity's Built-in renderer, so it opens with no extra packages. 
 | Use the tool in your hand (chop, saw, hook, strap, plant) | Left click |
 | Grab and carry wood | Click and hold (or hold right click), let go to drop |
 | Pull the handcart | F |
-| Drive the ox wagon, shop | E |
+| Get in or out of a vehicle (ox wagon, Clementine, tractor, flatbed), open the shop | E |
+| Drive an engine vehicle: gas and reverse, steer, brake | W and S, A and D, Space |
+| Horn while driving | Left click |
 | Strap the load | G (needs the strap tool) |
 | Tip the load onto the sell conveyor | T |
 | Turn a machine while placing | R |
@@ -44,7 +46,7 @@ Everything is built from code at runtime (`WorldBuilder`), so there are no prefa
 | `Scripts/World` | `Terra` (valley shape, road, plot and yard pads), `WorldBuilder`, `CommissionBoard`, `Wind`, `Windbreak`, `ZipLine`, `RoadEvents`, `DayNight`, `PlankMat`, `Bootstrap` |
 | `Scripts/Wood` | `TreeRoot`, `WoodSegment` (aimed cuts, splitting), `WoodPiece` (loose physics wood, value), `Crafting` (recipes, goods, commissions) |
 | `Scripts/Player` | `Player`: camera zoom, jump, crouch, chop, grab, carts, placement |
-| `Scripts/Vehicles` | `Vehicle`: handcart and ox wagon, straps, tipping |
+| `Scripts/Vehicles` | `Vehicle`: handcart, ox wagon and trailer, straps, tipping. `Engine`: Clementine, the flatbed and the tractor (suspension, gears, steering, lights, engine sound) |
 | `Scripts/Machines` | `Conveyor`, `TallyMill` (sell machine), `Machine` (Densifier tiers, Rattlebox Mill, workbench) |
 | `Scripts/UI` | `Hud`: HUD, shop, help |
 | `Scripts/Net` | `NetId` (stable ids), `Commands` (the command layer co-op will use). See `docs/COOP-PLAN.md` |

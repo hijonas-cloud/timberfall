@@ -364,7 +364,7 @@ namespace Timberfall
         {
             "axe0", "axe1", "axe2", "bucksaw", "pike", "strap", "pouch", "seed_apple", "seed_pine", "seed_birch", "seed_willow",
             "lantern", "cap", "flannel", "charm", "hickory", "mill", "bench", "den0", "den1", "den2", "den3", "den4",
-            "windbreak", "conveyor", "mat", "wagon", "trailer", "truck", "flatbed", "tractor", "coin", "lock",
+            "windbreak", "conveyor", "mat", "wagon", "trailer", "truck", "flatbed", "tractor", "coin", "lock", "gauge",
         };
 
         public static bool Has(string id)
@@ -410,6 +410,7 @@ namespace Timberfall
                 case "tractor": Tractor(c); break;
                 case "coin": Coin(c); break;
                 case "lock": Lock(c); break;
+                case "gauge": Gauge(c); break;
                 default:
                     if (id.StartsWith("den")) { int t; int.TryParse(id.Substring(3), out t); Densifier(c, Math.Max(0, Math.Min(4, t))); }
                     else Crate(c);
@@ -876,6 +877,23 @@ namespace Timberfall
             c.Line(S("#9AA1A8"), 37, 42, 37, 50, 6); c.Line(S("#9AA1A8"), 63, 42, 63, 50, 6);
             c.RRect(S("#C9A13B", 0.25f), 28, 48, 44, 34, 6);
             c.Circ(F("#5A3A24"), 50, 61, 4.5f); c.Line(F("#5A3A24"), 50, 63, 50, 72, 3.5f);
+        }
+
+        // A speedometer face: the needle is drawn on top by the HUD. 0 at 135 degrees, full at 405.
+        static void Gauge(IconCanvas c)
+        {
+            c.Circ(S("#5A3A24", 0.2f), 50, 50, 46);
+            c.Circ(IconCanvas.V("#FFFAF0", "#F1E2C4"), 50, 50, 40);
+            c.Arc(F("#5E9E45"), 50, 50, 33, 135, 315, 5);
+            c.Arc(F("#E0A23B"), 50, 50, 33, 315, 360, 5);
+            c.Arc(F("#C0392B"), 50, 50, 33, 360, 405, 5);
+            for (int i = 0; i <= 12; i++)
+            {
+                double a = (135 + i * 22.5) * Math.PI / 180; float ca = (float)Math.Cos(a), sa = (float)Math.Sin(a);
+                float r0 = i % 2 == 0 ? 22 : 25;
+                c.Line(F("#3B2A1C"), 50 + ca * r0, 50 + sa * r0, 50 + ca * 28, 50 + sa * 28, i % 2 == 0 ? 2.4f : 1.4f);
+            }
+            c.Circ(S("#3B2A1C"), 50, 50, 5);
         }
 
         static void Crate(IconCanvas c)
