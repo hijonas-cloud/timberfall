@@ -1,0 +1,38 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace Timberfall
+{
+    // The things I added on my own (INVENTED.md lists each one, the version and the files).
+    // Every one of them can be switched off in Pause > Extras. The choice is kept on this computer,
+    // not in the save, and everything starts switched on.
+    public static class Features
+    {
+        public class Info
+        {
+            public readonly string id, name, desc, ver;
+            public Info(string id, string name, string desc, string ver) { this.id = id; this.name = name; this.desc = desc; this.ver = ver; }
+        }
+
+        public static readonly Info[] All =
+        {
+            new Info("map", "Valley map", "Press M for a hand-drawn map: you, your vehicles, every tree, and the places you've found so far.", "v0.12"),
+        };
+
+        static readonly Dictionary<string, bool> cache = new Dictionary<string, bool>();
+
+        public static bool On(string id)
+        {
+            bool on;
+            if (!cache.TryGetValue(id, out on)) { on = PlayerPrefs.GetInt("tf_feat_" + id, 1) == 1; cache[id] = on; }
+            return on;
+        }
+
+        public static void Set(string id, bool on)
+        {
+            cache[id] = on;
+            PlayerPrefs.SetInt("tf_feat_" + id, on ? 1 : 0);
+            PlayerPrefs.Save();
+        }
+    }
+}

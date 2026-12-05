@@ -233,7 +233,13 @@ namespace Timberfall
         {
             if (gs == null) return;
             float dt = Time.deltaTime;
-            if (!Hud.Playing) { tip = info = ""; return; }
+            if (!Hud.Playing)
+            {
+                tip = info = "";
+                // let go of the pedals while a menu or the map is open, so the truck doesn't drive off on its own
+                if (driving != null) { driving.throttle = 0; driving.steer = 0; driving.brake = false; }
+                return;
+            }
 
             var look = GameInput.Look;
             float sens = 2f * Settings.Sensitivity;

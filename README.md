@@ -33,7 +33,8 @@ The project uses Unity's Built-in renderer, so it opens with no extra packages. 
 | Change the workbench recipe | E beside the bench |
 | Plant a seed, pick seed type | Q, Z |
 | Ride the zip-line | E at the lookout tower |
-| Help / pause | H or Esc |
+| Valley map | M |
+| Help / pause (the Extras tab switches my additions on or off) | H or Esc |
 | Demo shortcut: +1,000 coins | P |
 
 ## How the code is laid out
@@ -48,8 +49,10 @@ Everything is built from code at runtime (`WorldBuilder`), so there are no prefa
 | `Scripts/Player` | `Player`: camera zoom, jump, crouch, chop, grab, carts, placement |
 | `Scripts/Vehicles` | `Vehicle`: handcart, ox wagon and trailer, straps, tipping. `Engine`: Clementine, the flatbed and the tractor (suspension, gears, steering, lights, engine sound) |
 | `Scripts/Machines` | `Conveyor`, `TallyMill` (sell machine), `Machine` (Densifier tiers, Rattlebox Mill, workbench) |
-| `Scripts/UI` | `Hud`: HUD, shop, help |
+| `Scripts/UI` | `Hud`: HUD, shop, pause and Extras tabs. `MapView`: the valley map. `IconArt` and `Icons`: the painted pictures |
 | `Scripts/Net` | `NetId` (stable ids), `Commands` (the command layer co-op will use). See `docs/COOP-PLAN.md` |
 | `Editor` | `TimberfallSetup`: creates the demo scene and the Timberfall menu |
 
 See `CHANGELOG.md` for what changed in each version and `TRY-THIS-FIRST.md` for a quick tour.
+
+Ideas I added on my own are listed in `INVENTED.md`, with how to switch each one off or undo it.

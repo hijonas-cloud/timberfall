@@ -1,5 +1,13 @@
 # Changelog
 
+## v0.12.0 — valley map and the Extras switches (2026-12-05)
+
+- New file `INVENTED.md`: a list of every idea I added on my own (not just what you asked for), with the version, the files it touched, and how to switch it off or undo it.
+- New **Extras** tab in the pause menu (Esc): an On/Off switch for each of my additions from now on. Switches are remembered on your computer.
+- **Valley map (M):** a hand-drawn parchment map of Hollowmere Valley, painted from the real terrain with hill shading and contour lines. It shows you as an arrow turned the way you look, every tree coloured by wood (stumps too), your vehicles, the roads, your plot and the Exchange. The ridge gate, the lookout and the bog gate show as "?" until you've been near them, and you get a "Found ..." note when you do. Esc or M closes it.
+- Fixed: opening the pause menu or the shop while holding W in a truck left the pedal held down, so the truck drove off on its own. Menus now let go of the pedals.
+- The Controls list in the pause menu scrolls, so the longer list fits.
+
 ## v0.11.0 — real engines: Clementine, a flatbed and a mud tractor (2026-12-05)
 
 - Clementine, an old orange pickup, is broken down on the lane beside your plot with a flat tyre and a steaming radiator. Fix her up at Fennick's for 250 coins and she's yours from the very start of the game.

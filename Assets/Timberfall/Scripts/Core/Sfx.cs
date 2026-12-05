@@ -28,6 +28,7 @@ namespace Timberfall
             Noise("rasp", 0.22f, 0.3f, 0.55f, 0.8f);
             Noise("whoosh", 1.8f, 0.35f, 0.04f, 0.6f);
             Noise("thud", 0.25f, 0.5f, 0.08f, 2.2f);
+            Noise("paper", 0.28f, 0.2f, 0.7f, 0.9f);
             Store("engine", EngineLoop());
             Store("crank", Crank());
             Store("horn", Horn());

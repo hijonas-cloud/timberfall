@@ -365,6 +365,7 @@ namespace Timberfall
             "axe0", "axe1", "axe2", "bucksaw", "pike", "strap", "pouch", "seed_apple", "seed_pine", "seed_birch", "seed_willow",
             "lantern", "cap", "flannel", "charm", "hickory", "mill", "bench", "den0", "den1", "den2", "den3", "den4",
             "windbreak", "conveyor", "mat", "wagon", "trailer", "truck", "flatbed", "tractor", "coin", "lock", "gauge",
+            "arrow", "cabin", "shop", "flag", "cart",
         };
 
         public static bool Has(string id)
@@ -411,6 +412,11 @@ namespace Timberfall
                 case "coin": Coin(c); break;
                 case "lock": Lock(c); break;
                 case "gauge": Gauge(c); break;
+                case "arrow": Arrow(c); break;
+                case "cabin": Cabin(c); break;
+                case "shop": Shop(c); break;
+                case "flag": Flag(c); break;
+                case "cart": Cart(c); break;
                 default:
                     if (id.StartsWith("den")) { int t; int.TryParse(id.Substring(3), out t); Densifier(c, Math.Max(0, Math.Min(4, t))); }
                     else Crate(c);
@@ -894,6 +900,62 @@ namespace Timberfall
                 c.Line(F("#3B2A1C"), 50 + ca * r0, 50 + sa * r0, 50 + ca * 28, 50 + sa * 28, i % 2 == 0 ? 2.4f : 1.4f);
             }
             c.Circ(S("#3B2A1C"), 50, 50, 5);
+        }
+
+        // ---------- map markers ----------
+        // you, pointing up: the map turns it to the way you're facing
+        static void Arrow(IconCanvas c)
+        {
+            c.Poly(S("#E0702A", 0.2f), 50, 10, 82, 84, 50, 68, 18, 84);
+            c.Poly(F("#FFFFFF", 0.4f), 50, 18, 50, 64, 26, 78);
+        }
+
+        static void Cabin(IconCanvas c)
+        {
+            c.Rect(S("#B07A45"), 22, 46, 56, 38);
+            for (int i = 0; i < 4; i++) c.Line(F("#7A4E2D"), 22, 53 + i * 8, 78, 53 + i * 8, 1.8f);
+            c.Rect(S("#7A4E2D"), 64, 22, 8, 18);
+            c.Poly(S("#5E8C6A", 0.25f), 12, 52, 50, 18, 88, 52);
+            c.Rect(S("#5A3A24"), 44, 62, 13, 22);
+            c.Rect(F("#F7C66B"), 27, 58, 11, 10);
+            c.Line(F("#7A4E2D"), 32.5f, 58, 32.5f, 68, 1.4f);
+        }
+
+        static void Shop(IconCanvas c)
+        {
+            c.Circ(S("#C9CDC8", 0.15f), 76, 30, 13);
+            for (int i = 0; i < 12; i++) { double a = i * Math.PI / 6; c.Circ(F("#9AA1A8"), 76 + (float)Math.Cos(a) * 13, 30 + (float)Math.Sin(a) * 13, 2.2f); }
+            c.Circ(F("#7A8288"), 76, 30, 3);
+            c.Rect(S("#9C6B3E"), 18, 40, 60, 44);
+            c.Poly(S("#7A4E2D"), 12, 42, 48, 18, 84, 42);
+            for (int i = 0; i < 6; i++)
+            {
+                float x0 = 14 + i * 11.4f;
+                c.Rect(F(i % 2 == 0 ? "#C0392B" : "#FFF8EC"), x0, 42, 11.4f, 12);
+                c.Ell(F(i % 2 == 0 ? "#C0392B" : "#FFF8EC"), x0 + 5.7f, 54, 5.7f, 4);
+            }
+            c.Rect(S("#5A3A24"), 26, 62, 14, 22);
+            c.Rect(F("#F7C66B"), 48, 62, 22, 12);
+            c.Line(F("#9C6B3E"), 59, 62, 59, 74, 1.6f);
+        }
+
+        static void Flag(IconCanvas c)
+        {
+            c.Ell(F("#2A1A0E", 0.22f), 36, 86, 14, 4);
+            c.Line(S("#5A3A24"), 36, 12, 36, 86, 5);
+            c.Blob(S("#E0663A"), 38, 16, 60, 18, 80, 26, 62, 34, 40, 40);
+            c.Circ(S("#F2C14E"), 36, 12, 4.5f);
+        }
+
+        static void Cart(IconCanvas c)
+        {
+            c.Line(S("#7A4E2D"), 62, 54, 92, 38, 4);
+            c.RRect(S("#9C6B3E"), 14, 26, 46, 13, 6);
+            c.Ell(S("#E8C79A"), 60, 32.5f, 5, 6.5f);
+            c.Circ(F("#B07A45"), 60, 32.5f, 2);
+            c.RRect(S("#B07A45"), 10, 40, 58, 22, 3);
+            c.Line(F("#8A5A33"), 10, 48, 68, 48, 1.6f);
+            Wheel(c, 38, 66, 15, "#4A3426", "#C9A13B", true);
         }
 
         static void Crate(IconCanvas c)

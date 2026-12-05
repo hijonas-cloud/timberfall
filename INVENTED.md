@@ -1,0 +1,54 @@
+# What I invented
+
+You asked me to add ideas of my own and to make sure you can go back on any of them. This page lists every one: what it is, which version added it, which files it touched, and how to undo it. Things you asked for directly (the numbered hotbar, the painted icons, a real car with an engine) aren't listed, only the parts I decided on myself.
+
+## How to undo something
+
+- **Switch it off in the game.** Most of these have an on/off switch: press **Esc**, then open the **Extras** tab. The switch is remembered on your computer, and you can turn it back on any time.
+- **Take it out of the code.** Every version is one commit on GitHub whose message starts with its number (for example `v0.12.0: ...`). `git revert <commit>` removes that whole version. If you'd rather remove only one part of a version, tell me which and I'll do it.
+- **Change it.** Tell me what you'd like different ("make the map smaller", "the tractor should be cheaper") and I'll change it in the next version.
+
+## The list
+
+| Version | What | Switch in Extras | Commit |
+| --- | --- | --- | --- |
+| v0.10.0 | Bucksaw and pike work only while they're in your hand | none, ask me | `c1121b2` |
+| v0.11.0 | Clementine's story: she starts broken down by your plot | none, ask me | `9ef63ae` |
+| v0.11.0 | The Bramble flatbed truck (4800, Rank 2) | none, ask me | `9ef63ae` |
+| v0.11.0 | The mud tractor (2600, Rank 2) | none, ask me | `9ef63ae` |
+| v0.11.0 | Handbrake slide, truck dashboard, self-righting trucks | none, ask me | `9ef63ae` |
+| v0.12.0 | Extras tab with on/off switches | (it's the switches) | v0.12.0 |
+| v0.12.0 | Valley map on M, places you find | Valley map | v0.12.0 |
+
+## Details
+
+### v0.10.0: tools work from your hand
+
+Before, owning the bucksaw made all your chopping faster and owning the pike made your reach longer, all the time. With the numbered toolbelt I made them proper tools instead: the bucksaw saws logs on the ground (2.2 times the axe) but can't fell a standing tree, and the pike hooks logs from twice as far, both only while they're in your hand.
+
+- Files: `Scripts/Player/Player.cs` (`Hit`, `Reach`, `Mouse`).
+- To undo: ask me to make the bucksaw and pike passive again. Reverting the whole commit would also remove the hotbar and icons you asked for.
+
+### v0.11.0: Clementine, the flatbed and the tractor
+
+You asked for a real car with an engine, maybe the first one or one you buy. I made it a story: Clementine, an old orange pickup, is broken down on the lane beside your plot with a flat tyre and steam coming out. Bram (of Fennick & Bram) fixes her for 250, so you can have her early. I also added two bigger engine vehicles for later, and a few driving extras.
+
+- Clementine (pickup): about 4 logs, up to about 56 km/h, three gears.
+- Bramble flatbed truck, 4800 at Rank 2: about 10 logs, about 60 km/h, bouncy.
+- Mud tractor, 2600 at Rank 2: about 30 km/h, never sinks in bog mud, tows the log trailer.
+- Extras: Space at speed does a handbrake slide; a dashboard (speed, gear, revs) replaces the toolbelt while driving; a truck that lands on its roof rolls back onto its wheels after a couple of seconds.
+- Files: `Scripts/Vehicles/Engine.cs` (new), `Scripts/Vehicles/Vehicle.cs`, `Scripts/World/WorldBuilder.cs` (Clementine's spot), `Scripts/Core/GameState.cs` (shop items), `Scripts/Core/SaveSystem.cs`, `Scripts/Player/Player.cs`, `Scripts/UI/Hud.cs` (dashboard), `Scripts/Core/Sfx.cs` (engine, crank, horn).
+- To undo: ask me. For example "Clementine should work from the start" or "remove the flatbed". Reverting the commit removes every engine vehicle.
+
+### v0.12.0: Extras switches
+
+A new **Extras** tab in the pause menu lists everything from v0.12.0 on, each with an On/Off button.
+
+- Files: `Scripts/Core/Features.cs` (new: the list of switches), `Scripts/UI/Hud.cs` (the tab).
+
+### v0.12.0: Valley map
+
+Press **M** for a hand-drawn map of Hollowmere Valley, drawn from the real terrain with contour lines and hill shading. It shows you (an arrow turned the way you're looking), every tree coloured by wood type, stumps, your vehicles, and the places you know. Places off the beaten track (the ridge gate, the lookout, the bog gate) show as "?" until you've been near them, and a toast tells you when you find one. Driving stops while the map is open.
+
+- Switch: Extras > Valley map.
+- Files: `Scripts/UI/MapView.cs` (new), `Scripts/UI/Hud.cs`, `Scripts/UI/IconArt.cs` (arrow, cabin, shop, flag and handcart pictures), `Scripts/Core/Sfx.cs` (paper sound).

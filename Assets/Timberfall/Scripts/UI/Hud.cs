@@ -8,11 +8,11 @@ namespace Timberfall
     public class Hud : MonoBehaviour
     {
         public static Hud I;
-        public static bool Playing { get { return I != null && I.started && !I.shop && !I.help; } }
+        public static bool Playing { get { return I != null && I.started && !I.shop && !I.help && !I.map; } }
         public static bool Started { get { return I != null && I.started; } }
 
-        bool started, shop, help;
-        Vector2 scroll;
+        bool started, shop, help, map;
+        Vector2 scroll, ctlScroll, extraScroll;
         int menuTab, shopTab, pick = -1;
         static readonly string[] MenuTabs = { "Play", "Settings", "Controls", "Credits" };
         static readonly string[] ShopTabs = { "Tools", "Machines", "Hauling", "Style" };
@@ -27,10 +27,19 @@ namespace Timberfall
             if (GameInput.Down(Btn.Esc))
             {
                 if (shop) CloseShop();
+                else if (help) help = false;
+                else if (map) { map = false; Sfx.Play("paper", 0.6f); }
                 else if (Player.I != null && Player.I.placing) Player.I.CancelPlacing();
                 else if (started) help = !help;
             }
             if (started && !shop && GameInput.Down(Btn.H)) help = !help;
+            if (started && !shop && !help && GameInput.Down(Btn.M))
+            {
+                if (Features.On("map")) { map = !map; Sfx.Play("paper", 0.6f); }
+                else if (GameState.I != null) GameState.I.Toast("The map is switched off (Pause > Extras)");
+            }
+            if (map && !Features.On("map")) map = false;
+            if (started && GameState.I != null && Player.I != null) MapView.Tick(GameState.I, Player.I.transform.position);
             bool lockIt = Playing;
             Cursor.lockState = lockIt ? CursorLockMode.Locked : CursorLockMode.None;
             Cursor.visible = !lockIt;
@@ -47,7 +56,8 @@ namespace Timberfall
 
             if (!started) { TitleMenu(W, H); return; }
             DrawHud(W, H, gs);
-            if (shop || help) GUI.DrawTexture(new Rect(0, 0, W, H), Ui.Round(new Color(0.16f, 0.1f, 0.04f, 0.45f), new Color(0, 0, 0, 0), 0, new Color(0, 0, 0, 0), 0, 2));
+            if (shop || help || map) GUI.DrawTexture(new Rect(0, 0, W, H), Ui.Round(new Color(0.16f, 0.1f, 0.04f, 0.45f), new Color(0, 0, 0, 0), 0, new Color(0, 0, 0, 0), 0, 2));
+            if (map && !help) MapView.Draw(W, H, gs, Player.I);
             if (shop) ShopCard(W, H, gs);
             if (help) PauseCard(W, H);
         }
@@ -125,11 +135,12 @@ namespace Timberfall
             { "Click", "use the tool in your hand (chop, saw, hook, strap, plant)" }, { "Hold click", "grab loose wood (crouch to steady it)" },
             { "E", "use: shop, workbench recipe, drive Clementine or the wagon, zip-line" }, { "Space", "while driving: brake (handbrake slides the back)" }, { "Click", "while driving a truck: horn" }, { "F", "pull the cart, hitch the trailer" }, { "G", "strap the load" },
             { "T", "tip the load onto the sell conveyor" }, { "R", "turn something you're placing" }, { "Q / Z", "plant a seed / pick the seed type (or press 5 twice)" },
-            { "Esc", "pause" }, { "P", "demo shortcut: +1,000 coins" },
+            { "M", "valley map" }, { "Esc", "pause (Extras: switch my additions on or off)" }, { "P", "demo shortcut: +1,000 coins" },
         };
 
         void ControlLines()
         {
+            ctlScroll = GUILayout.BeginScrollView(ctlScroll);
             var ks = Ui.Get("key");
             for (int i = 0; i < Controls.GetLength(0); i++)
             {
@@ -140,6 +151,29 @@ namespace Timberfall
                 GUILayout.EndHorizontal();
                 GUILayout.Space(2);
             }
+            GUILayout.EndScrollView();
+        }
+
+        // Extras: my own additions (INVENTED.md), each with an on/off switch
+        void ExtrasRows(float w)
+        {
+            GUILayout.Label("Things I added on my own. Switch any of them off here, any time. INVENTED.md in the project folder lists them all.", Ui.Get("small"));
+            GUILayout.Space(8);
+            extraScroll = GUILayout.BeginScrollView(extraScroll);
+            foreach (var f in Features.All)
+            {
+                bool on = Features.On(f.id);
+                GUILayout.BeginHorizontal();
+                if (Ui.Button(GUILayoutUtility.GetRect(84, 40, GUILayout.Width(84)), on ? "On" : "Off", on ? "btnGreen" : "btnCream")) { Features.Set(f.id, !on); Sfx.Play("tick"); }
+                GUILayout.Space(12);
+                GUILayout.BeginVertical();
+                GUILayout.Label(f.name + "  <size=12><color=#A0522D>" + f.ver + "</color></size>", Ui.Get("h3"));
+                GUILayout.Label(f.desc, Ui.Get("small"));
+                GUILayout.EndVertical();
+                GUILayout.EndHorizontal();
+                GUILayout.Space(10);
+            }
+            GUILayout.EndScrollView();
         }
 
         void Slider(string label, ref float v, float min, float max, string shown)
@@ -172,11 +206,11 @@ namespace Timberfall
             var r = new Rect(W / 2 - 330, H / 2 - h / 2, 660, h);
             Ui.Panel(r, "Paused", "Take a breather. The valley will wait.");
             var inner = new Rect(r.x + 36, r.y + 112, r.width - 72, r.height - 150);
-            string[] tabs = { "Settings", "Controls" };
-            for (int i = 0; i < 2; i++)
+            string[] tabs = { "Settings", "Controls", "Extras" };
+            for (int i = 0; i < tabs.Length; i++)
                 if (GUI.Button(new Rect(inner.x + i * 150, inner.y, 140, 38), tabs[i], Ui.Get(pauseTab == i ? "tabOn" : "tabOff"))) pauseTab = i;
             GUILayout.BeginArea(new Rect(inner.x, inner.y + 52, inner.width, inner.height - 120));
-            if (pauseTab == 0) SettingsRows(inner.width); else ControlLines();
+            if (pauseTab == 0) SettingsRows(inner.width); else if (pauseTab == 1) ControlLines(); else ExtrasRows(inner.width);
             GUILayout.EndArea();
             float by = r.yMax - 92, bx = inner.x;
             if (Ui.Button(new Rect(bx, by, 190, 52), "Back to work")) help = false;
@@ -471,6 +505,7 @@ namespace Timberfall
             // key hints
             string[,] keys = p != null && p.driving != null && p.driving.engine != null
                 ? new string[,] { { "W S", "Drive" }, { "A D", "Steer" }, { "Space", "Brake" }, { "Click", "Horn" }, { "G", "Strap" }, { "T", "Tip" }, { "E", "Hop out" } }
+                : Features.On("map") ? new string[,] { { "1-6", "Tools" }, { "E", "Use" }, { "F", "Pull cart" }, { "G", "Strap" }, { "T", "Tip load" }, { "M", "Map" }, { "Esc", "Pause" } }
                 : new string[,] { { "1-6", "Tools" }, { "E", "Use" }, { "F", "Pull cart" }, { "G", "Strap" }, { "T", "Tip load" }, { "Esc", "Pause" } };
             float kwTotal = 0; for (int i = 0; i < keys.GetLength(0); i++) kwTotal += Ui.KeyWidth(keys[i, 0], keys[i, 1]);
             float kx = W / 2 - kwTotal / 2;

@@ -2,6 +2,8 @@
 
 A 10-minute tour of the demo.
 
+New in v0.12.0: press M for a map of the valley. My own additions now have on/off switches in Esc > Extras, and INVENTED.md lists them.
+
 New in v0.11.0: Clementine, an old orange pickup with a real engine, is broken down beside your plot. Fix her at Fennick's for 250 and drive with W, S, A, D and Space. From Rank 2 there's a flatbed truck and a mud tractor too. Screenshots of anything that looks off are very welcome.
 
 New in v0.10.0: the hotbar is a numbered toolbelt. Press 1 to 6 to change what's in your hand (axe, bucksaw, pike, strap, seeds, lantern), and every item in the shop and hotbar has a painted picture.
@@ -56,5 +58,11 @@ New in v0.11.0:
 29. Load a few logs onto her bed, strap them with G, and drive to the Timber Exchange. Back up to the conveyor and press T.
 30. Take a corner fast and tap Space for a handbrake slide. Drive at dusk to see the headlights.
 31. At Rank 2, buy the mud tractor, hitch the log trailer behind it (F beside the trailer), and drive it into the bog mud.
+
+New in v0.12.0:
+
+32. Press M. Find yourself (the orange arrow), Clementine, the cart, and the trees by colour. Press M again to close it.
+33. Walk or drive west to the Whistlecliff gate and watch for "Found Whistlecliff gate". Open the map: the "?" became a flag.
+34. Press Esc and open the Extras tab. Switch the map off, try M, then switch it back on.
 
 Things that are rough on purpose: carts wobble, loads spill, big logs swing on your grab. That's the lovable jank from the plan.
