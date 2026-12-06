@@ -2,6 +2,8 @@
 
 A 10-minute tour of the demo.
 
+New in v0.20.0: the goals ledger. Press L, and look under your rank card for the goal you're working on.
+
 New in v0.19.0: a secret. There is a hidden place somewhere on the north hill. (Spoiler below in the numbered steps.)
 
 New in v0.18.0: Cinderpeak, a volcano east through Cinder Pass (Rank 3). Climb the column stair to the rim and look for emberwood and three emberglass shards.
@@ -127,5 +129,12 @@ New in v0.19.0 (spoilers):
 54. Try chopping the starbloom. Then press E at the shrine at the back to read it.
 55. Bring an applewood log through the crack and drop it in the stone basin. Watch its lantern light. (All five need emberwood from Cinderpeak, so that's a long-term goal.)
 56. Come back at night for the fireflies and the starlight.
+
+New in v0.20.0:
+
+57. Press L to open the goals ledger. Each card is one goal with a bronze, silver and gold step. The last card stays a "?" until you find the secret.
+58. Close it and look under your rank card at the top left: that's the goal you're working on. Fell a tree and watch the count go up.
+59. Open the ledger again and click another goal to pin it to the HUD. Click it again to unpin.
+60. Fill a cart, tip the whole load onto the sell conveyor (T) and see how many pieces counted for "Big haul".
 
 Things that are rough on purpose: carts wobble, loads spill, big logs swing on your grab. That's the lovable jank from the plan.

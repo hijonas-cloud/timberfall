@@ -775,6 +775,7 @@ namespace Timberfall
             Transform parent = stump != null ? stump.transform.parent : null;
             if (stump != null) Destroy(stump.gameObject);
             TreeRoot.Plant(parent, at, k, 0.12f, plot || stump == null);
+            gs.Count(Ledger.Planted);
             FX.Puff(at + Vector3.up * 0.3f, "#8DBE6A");
             Sfx.Play("coin");
             if (plot) gs.Toast("Planted in your grove. It's yours to harvest");

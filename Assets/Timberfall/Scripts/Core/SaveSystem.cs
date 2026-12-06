@@ -39,6 +39,8 @@ namespace Timberfall
             public List<Commission> commissions = new List<Commission>();
             public List<string> flags = new List<string>();
             public List<int> book = new List<int>();
+            public List<int> tally = new List<int>();   // v0.20: the goals ledger's lifetime counts
+            public string pin = "";
             public int job = -1, jobCount;
             public string savedAt;
         }
@@ -52,6 +54,7 @@ namespace Timberfall
                 strapTool = gs.strapTool, clock = gs.clockMinutes, savedAt = DateTime.Now.ToString("yyyy-MM-dd HH:mm"),
                 flags = new List<string>(gs.flags),
                 book = new List<int>(gs.book),
+                tally = new List<int>(gs.tally), pin = gs.ledgerPin,
                 job = Deliveries.I != null ? Deliveries.I.current : -1,
                 jobCount = Deliveries.I != null ? Deliveries.I.count : 0,
                 seeds = new List<int>(gs.seeds),
@@ -141,6 +144,9 @@ namespace Timberfall
             gs.flags.Clear(); if (d.flags != null) gs.flags.AddRange(d.flags);
             gs.book = new int[Oddities.BookSize];
             if (d.book != null) for (int i = 0; i < d.book.Count && i < gs.book.Length; i++) gs.book[i] = d.book[i];
+            gs.tally = new int[Ledger.TallySize];
+            if (d.tally != null) for (int i = 0; i < d.tally.Count && i < gs.tally.Length; i++) gs.tally[i] = Mathf.Max(0, d.tally[i]);
+            gs.ledgerPin = d.pin ?? "";
             if (Deliveries.I != null && d.job >= 0 && d.job < Deliveries.I.jobs.Length) { Deliveries.I.current = d.job; Deliveries.I.count = d.jobCount; }
             gs.SyncRank();
 

@@ -35,6 +35,7 @@ The project uses Unity's Built-in renderer, so it opens with no extra packages. 
 | Ride the zip-line | E at the lookout tower |
 | Valley map | M |
 | Woodbook (woods and rare trees you've found) | J |
+| Goals ledger (long goals with bronze, silver and gold medals; click one to pin it) | L |
 | Say hello to Biscuit, pat Biscuit | Look at Biscuit, E |
 | Help / pause (the Extras tab switches my additions on or off) | H or Esc |
 | Test shortcuts: +1,000 coins, +100 rep (switch them on first: Esc > Extras > Test shortcuts) | P, Shift+P |
@@ -47,13 +48,13 @@ Everything is built from code at runtime (`WorldBuilder`), so there are no prefa
 
 | Folder | What's in it |
 | --- | --- |
-| `Scripts/Core` | `GameState` (coins, rep, orders, shop), `GameInput` (old and new Input System), `Shapes` (blocky meshes, materials, signs), `FX`, `Sfx` |
+| `Scripts/Core` | `GameState` (coins, rep, orders, shop), `Ledger` (the goals ledger), `GameInput` (old and new Input System), `Shapes` (blocky meshes, materials, signs), `FX`, `Sfx` |
 | `Scripts/World` | `Terra` (valley shape, road, plot and yard pads, the Cinder basin's ground), `Volcano` (Cinderpeak: the stair, lava, camp, shards), `Hollow` (Starfall Hollow: the secret glade and its shrine), `WorldBuilder`, `CommissionBoard`, `Wind`, `Windbreak`, `ZipLine`, `RoadEvents`, `DayNight`, `PlankMat`, `Bootstrap` |
 | `Scripts/Wood` | `TreeRoot`, `WoodSegment` (aimed cuts, splitting), `WoodPiece` (loose physics wood, value), `Crafting` (recipes, goods, commissions) |
 | `Scripts/Player` | `Player`: camera zoom, jump, crouch, chop, grab, carts, placement |
 | `Scripts/Vehicles` | `Vehicle`: handcart, ox wagon and trailer, straps, tipping. `Engine`: Clementine, the flatbed and the tractor (suspension, gears, steering, lights, engine sound) |
 | `Scripts/Machines` | `Conveyor`, `TallyMill` (sell machine), `Machine` (Densifier tiers, Rattlebox Mill, workbench) |
-| `Scripts/UI` | `Hud`: HUD, shop, pause and Extras tabs. `MapView`: the valley map. `IconArt` and `Icons`: the painted pictures |
+| `Scripts/UI` | `Hud`: HUD, shop, pause and Extras tabs. `MapView`: the valley map. `WoodbookView` and `LedgerView`: the Woodbook and the goals ledger. `IconArt` and `Icons`: the painted pictures |
 | `Scripts/Net` | `NetId` (stable ids), `Commands` (the command layer co-op will use). See `docs/COOP-PLAN.md` |
 | `Editor` | `TimberfallSetup`: creates the demo scene and the Timberfall menu |
 

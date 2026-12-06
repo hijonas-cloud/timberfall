@@ -8,10 +8,10 @@ namespace Timberfall
     public class Hud : MonoBehaviour
     {
         public static Hud I;
-        public static bool Playing { get { return I != null && I.started && !I.shop && !I.help && !I.map && !I.book; } }
+        public static bool Playing { get { return I != null && I.started && !I.shop && !I.help && !I.map && !I.book && !I.ledger; } }
         public static bool Started { get { return I != null && I.started; } }
 
-        bool started, shop, help, map, book;
+        bool started, shop, help, map, book, ledger;
         Vector2 scroll, ctlScroll, extraScroll;
         int menuTab, shopTab, pick = -1;
         static readonly string[] MenuTabs = { "Play", "Settings", "Controls", "Credits" };
@@ -35,23 +35,31 @@ namespace Timberfall
                 else if (help) help = false;
                 else if (map) { map = false; Sfx.Play("paper", 0.6f); }
                 else if (book) { book = false; Sfx.Play("paper", 0.6f); }
+                else if (ledger) { ledger = false; Sfx.Play("paper", 0.6f); }
                 else if (Player.I != null && Player.I.placing) Player.I.CancelPlacing();
                 else if (started) help = !help;
             }
             if (started && !shop && GameInput.Down(Btn.H)) help = !help;
             if (started && !shop && !help && GameInput.Down(Btn.M))
             {
-                if (Features.On("map")) { map = !map; Sfx.Play("paper", 0.6f); }
+                if (Features.On("map")) { map = !map; if (map) ledger = false; Sfx.Play("paper", 0.6f); }
                 else if (GameState.I != null) GameState.I.Toast("The map is switched off (Pause > Extras)");
             }
             if (map && !Features.On("map")) map = false;
             if (started && !shop && !help && GameInput.Down(Btn.J))
             {
-                if (Features.On("oddities")) { book = !book; map = false; Sfx.Play("paper", 0.6f); }
+                if (Features.On("oddities")) { book = !book; map = false; ledger = false; Sfx.Play("paper", 0.6f); }
                 else if (GameState.I != null) GameState.I.Toast("The Woodbook is switched off (Pause > Extras)");
             }
             if (book && map) book = false;
+            if (started && !shop && !help && GameInput.Down(Btn.L))
+            {
+                if (Features.On("ledger")) { ledger = !ledger; map = false; book = false; Sfx.Play("paper", 0.6f); }
+                else if (GameState.I != null) GameState.I.Toast("The goals ledger is switched off (Pause > Extras)");
+            }
+            if (ledger && !Features.On("ledger")) ledger = false;
             if (started && GameState.I != null && Player.I != null) MapView.Tick(GameState.I, Player.I.transform.position);
+            if (started && GameState.I != null) Ledger.Tick(GameState.I);
             bool lockIt = Playing;
             Cursor.lockState = lockIt ? CursorLockMode.Locked : CursorLockMode.None;
             Cursor.visible = !lockIt;
@@ -68,9 +76,10 @@ namespace Timberfall
 
             if (!started) { TitleMenu(W, H); return; }
             DrawHud(W, H, gs);
-            if (shop || help || map || book) GUI.DrawTexture(new Rect(0, 0, W, H), Ui.Round(new Color(0.16f, 0.1f, 0.04f, 0.45f), new Color(0, 0, 0, 0), 0, new Color(0, 0, 0, 0), 0, 2));
+            if (shop || help || map || book || ledger) GUI.DrawTexture(new Rect(0, 0, W, H), Ui.Round(new Color(0.16f, 0.1f, 0.04f, 0.45f), new Color(0, 0, 0, 0), 0, new Color(0, 0, 0, 0), 0, 2));
             if (map && !help) MapView.Draw(W, H, gs, Player.I);
             if (book && !help) WoodbookView.Draw(W, H, gs);
+            if (ledger && !help) LedgerView.Draw(W, H, gs);
             if (shop) ShopCard(W, H, gs);
             if (help) PauseCard(W, H);
         }
@@ -148,7 +157,7 @@ namespace Timberfall
             { "Click", "use the tool in your hand (chop, saw, hook, strap, plant)" }, { "Hold click", "grab loose wood (crouch to steady it)" },
             { "E", "use: shop, workbench recipe, drive Clementine or the wagon, zip-line" }, { "Space", "while driving: brake (handbrake slides the back)" }, { "Click", "while driving a truck: horn" }, { "F", "pull the cart, hitch the trailer" }, { "G", "strap the load" },
             { "T", "tip the load onto the sell conveyor" }, { "R", "turn something you're placing" }, { "Q / Z", "plant a seed / pick the seed type (or press 5 twice)" },
-            { "M", "valley map" }, { "J", "Woodbook: woods and rare trees you've found" }, { "Esc", "pause (Extras: switch my additions on or off)" }, { "P", "+1,000 coins (Shift+P: +100 rep), only with Extras > Test shortcuts on" },
+            { "M", "valley map" }, { "J", "Woodbook: woods and rare trees you've found" }, { "L", "goals ledger: long goals with bronze, silver and gold medals" }, { "Esc", "pause (Extras: switch my additions on or off)" }, { "P", "+1,000 coins (Shift+P: +100 rep), only with Extras > Test shortcuts on" },
         };
 
         void ControlLines()
@@ -447,6 +456,35 @@ namespace Timberfall
             GUI.matrix = m0; GUI.color = col;
         }
 
+        // the goals ledger's goal you're working on: the pinned one, or the one you're closest to
+        void GoalCard(Rect gr, GameState gs)
+        {
+            int step; var t = Ledger.Current(gs, out step);
+            if (t == null || step < 0) return;
+            var s = t.steps[step];
+            GUI.Box(gr, GUIContent.none, Ui.Get("hud"));
+            if (Ledger.StampT > 0)
+            {
+                // a warm glow for a moment after a medal
+                var col = GUI.color; GUI.color = new Color(1, 1, 1, Mathf.Clamp01(Ledger.StampT) * (0.6f + 0.4f * Mathf.Sin(Time.unscaledTime * 9f)));
+                GUI.Box(gr, GUIContent.none, Ui.Get("slotOn"));
+                GUI.color = col;
+            }
+            Icons.Draw(new Rect(gr.x + 10, gr.y + 14, 42, 42), t.icon);
+            float tx = gr.x + 60, tw = gr.width - 72;
+            var ls = new GUIStyle(Ui.Get("label")) { wordWrap = false, clipping = TextClipping.Clip };
+            GUI.Label(new Rect(tx, gr.y + 8, tw - 56, 18), (gs.ledgerPin == t.id ? "PINNED · " : "GOAL · ") + t.name.ToUpperInvariant(), ls);
+            Ui.Dot(new Vector2(gr.xMax - 44, gr.y + 17), 7, Shapes.Hex(Ledger.MedalHex[step]), Shapes.Hex(Ledger.MedalEdge[step]));
+            GUI.Box(new Rect(gr.xMax - 32, gr.y + 6, 24, 24), "L", Ui.Get("key"));
+            LedgerView.Fit(new Rect(tx, gr.y + 26, tw, 22), s.text, Ui.Get("small"), Ui.Get("tiny"));
+            int have = Ledger.Have(gs, s);
+            string num = s.need > 1 ? Mathf.Min(have, s.need).ToString("N0") + " / " + s.need.ToString("N0") : "not yet";
+            var ns = new GUIStyle(Ui.Get("tiny")) { alignment = TextAnchor.MiddleRight, wordWrap = false };
+            float nw = ns.CalcSize(new GUIContent(num)).x + 8;
+            Ui.Bar(new Rect(tx, gr.y + 52, tw - nw, 10), Ledger.Frac(gs, s), Shapes.Hex(Ledger.MedalHex[step]));
+            GUI.Label(new Rect(tx + tw - nw, gr.y + 46, nw, 20), num, ns);
+        }
+
         void DrawHud(float W, float H, GameState gs)
         {
             var p = Player.I;
@@ -471,6 +509,7 @@ namespace Timberfall
                 var ns = new GUIStyle(Ui.Get("tiny")) { wordWrap = false, clipping = TextClipping.Clip };
                 GUI.Label(new Rect(rankR.x + 14, rankR.y + 56, rankR.width - 28, 20), "Next: " + GameState.RankName[rk + 1] + ", " + GameState.RankPerk[rk + 1], ns);
             }
+            if (Features.On("ledger")) GoalCard(new Rect(20, rankR.yMax + 10, 300, 72), gs);
 
             // clock
             string clock = DayNight.I != null ? DayNight.I.Clock : "";

@@ -1,5 +1,32 @@
 # Changelog
 
+## v0.20.0 — the goals ledger (2026-12-06)
+
+Long goals for the whole game, so there's always something to work towards between one rank and the next.
+
+- **Goals ledger (press L).** 13 goals, each in three steps: bronze, silver and gold.
+
+  | Goal | Bronze | Silver | Gold |
+  | --- | --- | --- | --- |
+  | Timber! (trees felled) | 10 | 60 | 250 |
+  | Coin by coin (coins earned from wood: sales, orders, commissions, deliveries) | 2,000 | 25,000 | 150,000 |
+  | Big haul (pieces sold in one go, one right after another) | 5 | 10 | 18 |
+  | Every grain (kinds of wood sold) | 2 | 4 | all 6 |
+  | Prize piece (one piece sold for) | 200 | 1,500 | 6,000 |
+  | Green thumb (seeds planted) | 5 | 25 | 100 |
+  | Dense and proud (dense pieces sold, from Journeyman) | 10 | 60 | 250 |
+  | Joiner (commissions filled, from Journeyman) | 2 | 10 | 30 |
+  | Good neighbour (delivery jobs finished) | 3 | 12 | 40 |
+  | Valley walker (places found on the map) | 2 | 4 | all 7 |
+  | Odd one out (rare trees found) | 1 | 3 | all 5 |
+  | Cinderpeak (from Woodwright) | first ledge | the rim | all 3 shards |
+  | ??? | a page that stays blank until you find a certain secret | | |
+
+- **Rewards.** Each step pays the moment it's done. Bronze: 50 to 200 coins and 3 rep. Silver: 400 to 800 coins and 8 rep. Gold: 1,500 to 4,000 coins, 15 rep and a "Gold medal!" shout. Filling every page pays 10,000 coins and 100 rep. The rewards are small on purpose: about 340 rep across all 39 steps, most of it from gold steps, so the ranks still take real work.
+- **Your goal on the HUD.** A small card under the rank card shows the goal you're working on and how far along you are. It picks the step you're closest to finishing and stays with it until that step is done, so it doesn't jump around with every sale. Click a goal in the ledger to pin it to the HUD instead (click again to unpin). The card glows for a moment when you win a medal.
+- **Old saves.** Goals the game could already tell (kinds of wood sold and the best price, from the Woodbook; places found; rare trees; Cinderpeak flags and shards; the secret) count straight away, and pay out the first time you load. Counts the game didn't keep before (trees felled, coins earned, seeds planted, loads, dense pieces, commissions, deliveries) start from zero.
+- The ledger has its own switch in Esc > Extras ("Goals ledger"). Switching it off hides the ledger and the HUD card and stops the payouts.
+
 ## v0.19.0 — Starfall Hollow, a secret (2026-12-06)
 
 A secret place on the north hill, for the players who go looking.

@@ -8,7 +8,7 @@ namespace Timberfall
     public class GameState : MonoBehaviour
     {
         public static GameState I;
-        public const string Version = "0.19.0";
+        public const string Version = "0.20.0";
 
         public int coins = 200, rep, orderIndex, orderCount, axeTier;
         public bool strapTool;
@@ -26,6 +26,9 @@ namespace Timberfall
         public readonly List<WoodPiece> pieces = new List<WoodPiece>();
         public readonly List<string> flags = new List<string>();
         public int[] book = new int[Oddities.BookSize];   // Woodbook stats: pieces sold and best price per wood, oddities felled
+        public int[] tally = new int[Ledger.TallySize];   // lifetime counts for the goals ledger (v0.20): trees felled, coins earned...
+        public string ledgerPin = "";                      // the ledger goal pinned to the HUD, or ""
+        float lastSaleT = -99f; int saleRun;               // pieces sold one right after another, for the "Big haul" goal
         float autosave = 60f;
         public Vector3 shopPoint, dockPoint;
         public float clockMinutes = 13 * 60;
@@ -160,6 +163,12 @@ namespace Timberfall
         }
 
         public void SyncRank() { lastRank = Rank; }
+
+        // adds to one of the goals ledger's lifetime counts (Ledger.Felled, Ledger.Earned...)
+        public void Count(int slot, int n = 1)
+        {
+            if (slot >= 0 && slot < tally.Length) tally[slot] = (int)Math.Min(int.MaxValue, (long)tally[slot] + n);
+        }
         void OnApplicationQuit() { if (Hud.Started) SaveSystem.Save(); }
 
         public void Toast(string s) { toast = s; toastT = 1.8f; }
@@ -172,6 +181,12 @@ namespace Timberfall
             if (rush) pay = Mathf.RoundToInt(pay * (1f + RoadEvents.RushBonus));
             coins += pay;
             Oddities.Sold(this, p, pay);
+            // the goals ledger's counts
+            saleRun = Time.time - lastSaleT < Ledger.RunGap ? saleRun + 1 : 1;
+            lastSaleT = Time.time;
+            if (saleRun > tally[Ledger.BestRun]) tally[Ledger.BestRun] = saleRun;
+            if (p.Bonus > 0) Count(Ledger.DenseSold);
+            int earned = pay;
             salesRep += pay / 200f;
             int gotRep = Mathf.FloorToInt(salesRep);
             if (gotRep > 0) { rep += gotRep; salesRep -= gotRep; }
@@ -182,6 +197,7 @@ namespace Timberfall
                 if (orderCount >= o.need)
                 {
                     coins += o.coins; rep += o.rep; orderIndex++; orderCount = 0;
+                    earned += o.coins;
                     Invoke("OrderDone", 0.9f);
                     lastDone = o;
                 }
@@ -194,12 +210,14 @@ namespace Timberfall
                     var c = commissions[i];
                     if (!c.Matches(p)) continue;
                     coins += c.coins; rep += c.rep; pay += c.coins;
+                    earned += c.coins; Count(Ledger.Commissions);
                     extra = "  ·  commission filled! +" + c.rep + " rep";
                     commissions.RemoveAt(i);
                     commissions.Insert(i, Commission.Random(Rank));
                     break;
                 }
             }
+            Count(Ledger.Earned, earned);
             Toast("+" + pay + " coins" + (rush ? " (market rush!)" : "") + (gotRep > 0 && extra == "" ? " · +" + gotRep + " rep" : "") + extra);
             Sfx.Play("bell");
             return pay;

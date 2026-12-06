@@ -177,6 +177,7 @@ namespace Timberfall
             // snapping the stump straight (or wobbling it) pushed into the falling log
             shake = 0f;
             var gs = GameState.I;
+            if (gs != null) gs.Count(Ledger.Felled);
             if (gs != null && odd != 0) Oddities.Felled(gs, this);
             if (gs != null && kind == WoodKind.Ember)
                 gs.Toast("Emberwood drops no seeds. It only grows on Cinderpeak, and slowly");

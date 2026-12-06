@@ -22,6 +22,7 @@ namespace Timberfall
             new Info("oddities", "Rare trees and the Woodbook", "Five kinds of rare tree hide around the valley, worth far more than plain wood. Walk near one to log it in your Woodbook (J). Switching this takes effect the next time you start the game.", "v0.14"),
             new Info("dog", "Biscuit the dog", "A ginger dog asleep by your plot gate. Say hello and Biscuit follows you, rides in your truck, and sniffs out rare trees you haven't found.", "v0.15"),
             new Info("deliveries", "Delivery jobs", "Neighbours ask for wood at their door: Plume's cottage, Bram's woodshed, the lookout and the bog. Drive it into the glowing ring. Pays better than selling.", "v0.16"),
+            new Info("ledger", "Goals ledger", "Press L for long goals in three steps each, bronze, silver and gold: felling, selling, planting, hauling, exploring. Each step pays a few coins and a little rep, and the HUD shows the goal you're working on.", "v0.20"),
             new Info("shortcuts", "Test shortcuts", "P gives 1,000 coins and Shift+P 100 rep. Off unless you switch it on, so upgrades are earned. Handy for trying things out quickly.", "v0.17", false),
         };
 

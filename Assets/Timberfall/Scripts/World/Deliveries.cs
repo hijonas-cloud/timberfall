@@ -130,6 +130,7 @@ namespace Timberfall
             if (count >= job.need)
             {
                 gs.coins += job.pay; gs.rep += job.rep;
+                gs.Count(Ledger.Delivered); gs.Count(Ledger.Earned, job.pay);
                 gs.Shout("Delivered!");
                 gs.Toast(job.who + " pays " + job.pay + " coins · +" + job.rep + " rep");
                 Sfx.Play("buy");

@@ -35,10 +35,12 @@ You asked me to add ideas of my own and to make sure you can go back on any of t
 | v0.18.0 | Ashby the badger, the emberglass shards and the Emberglass axe (30,000, Rank 4) | none, ask me | `c1b848f` |
 | v0.18.0 | Ashby's forge order (order 7) and the emberwood delivery job | none, ask me | `c1b848f` |
 | v0.18.0 | Shift+P test shortcut (+100 rep) | Test shortcuts | `c1b848f` |
-| v0.19.0 | Starfall Hollow: a secret crater glade on the north hill, behind vines | none, ask me | v0.19.0 |
-| v0.19.0 | The starbloom tree (10 times plain wood, one only, no seeds) | none, ask me | v0.19.0 |
-| v0.19.0 | The Five Lanterns shrine, its rewards and Starfall's blessing | none, ask me | v0.19.0 |
-| v0.19.0 | The clues: Biscuit's scent, fireflies, the chime, the Woodbook rumour | none, ask me | v0.19.0 |
+| v0.19.0 | Starfall Hollow: a secret crater glade on the north hill, behind vines | none, ask me | `f753e19` |
+| v0.19.0 | The starbloom tree (10 times plain wood, one only, no seeds) | none, ask me | `f753e19` |
+| v0.19.0 | The Five Lanterns shrine, its rewards and Starfall's blessing | none, ask me | `f753e19` |
+| v0.19.0 | The clues: Biscuit's scent, fireflies, the chime, the Woodbook rumour | none, ask me | `f753e19` |
+| v0.20.0 | The goals ledger (L): 13 goals with bronze, silver and gold steps, and their rewards | Goals ledger | v0.20.0 |
+| v0.20.0 | The goal card under the rank card (the step you're closest to, or the one you pin) | Goals ledger | v0.20.0 |
 
 ## Details
 
@@ -178,3 +180,15 @@ You said "maybe a secret place". This is it, and all the details are mine:
 - **The Five Lanterns.** A long-term collection goal that ties every area together: one log each of applewood, pine, windbirch (Whistlecliff), glowcap willow (Mirelight Bog) and emberwood (Cinderpeak). Rewards: 40 rep for finding the hollow, 20 per lantern, 150 for all five, the starbloom, and Starfall's blessing (saplings you plant grow twice as fast).
 - Undo: ask me (for example "make the starbloom cuttable straight away", "put a sign on the hollow", "no blessing"). Reverting the commit removes the hollow.
 - Files: `Scripts/World/Hollow.cs` (new: the crags, crack, vines, glade, shrine, fireflies, offerings), `Scripts/World/Terra.cs` (the hollow's floor), `Scripts/World/WorldBuilder.cs`, `Scripts/Wood/Woods.cs`, `Scripts/Wood/WoodTex.cs` (starbloom bark), `Scripts/Wood/TreeRoot.cs` (the tree, its blossoms, growth and the blessing), `Scripts/Wood/WoodSegment.cs`, `Scripts/Wood/Oddities.cs`, `Scripts/Player/Player.cs` (glassy bark, no planting there, E at the shrine), `Scripts/World/Dog.cs` (the scent), `Scripts/UI/MapView.cs` (a secret place), `Scripts/UI/WoodbookView.cs` (the rumour row), `Scripts/UI/IconArt.cs` (starbloom picture), `Scripts/Core/FX.cs` (sparkles), `Scripts/Core/Sfx.cs` (the chime).
+
+### v0.20.0: the goals ledger
+
+You asked me to make the game longer and more interesting, and to make every upgrade take time. When I looked into what keeps people playing tycoon and crafting games, the same answer kept coming up: a long goal you can see, with small wins along the way. The ledger is that, and all of it is my own design:
+
+- **13 goals in three steps each.** Felling, earning, big loads, every kind of wood, a prize piece, planting, dense wood, commissions, deliveries, the map, rare trees, Cinderpeak, and a secret page. Bronze comes early, silver in the middle of the game, and gold takes many hours (250 trees, 150,000 coins, 18 pieces in one load).
+- **Small rewards.** About 340 rep and 44,000 coins across all 39 steps, mostly from the gold steps, so the climb to Master Woodcutter (3,000 rep) still has to be earned with orders, deliveries and commissions. Filling every page adds 10,000 coins and 100 rep.
+- **A goal on the HUD.** Something to aim for at a glance without opening anything. It stays on one goal until that step is done instead of jumping to whatever is closest after every sale. You can pin any goal you like.
+- **A blank page.** The last card is a "?" with Marrow's rumour until you find the secret hollow, a nudge to go looking without giving it away.
+- **Old saves** get credit for what the game already knew (Woodbook, map, flags). New counts start at zero.
+- Undo: Esc > Extras > Goals ledger switches off the ledger, the HUD card and the payouts. Ask me to change any goal, number or reward.
+- Files: `Scripts/Core/Ledger.cs` (new: the goals, what they count, the payouts, the HUD's pick), `Scripts/UI/LedgerView.cs` (new: the ledger page), `Scripts/UI/Hud.cs` (L key, the goal card), `Scripts/Core/GameState.cs` (lifetime counts, counting sales), `Scripts/Core/SaveSystem.cs` (saving the counts and the pin), `Scripts/Wood/TreeRoot.cs` (trees felled), `Scripts/Player/Player.cs` (seeds planted), `Scripts/World/Deliveries.cs` (jobs finished), `Scripts/Core/Features.cs` (the switch).
