@@ -40,6 +40,7 @@ namespace Timberfall
             wind = Source(true); wind.clip = WindLoop(); wind.volume = 0; wind.Play();
             Noise("sizzle", 0.7f, 0.22f, 0.85f, 1.6f);
             rumble = Source(true); rumble.clip = RumbleLoop(); rumble.volume = 0; rumble.Play();
+            Store("chime", Chime());
         }
 
         AudioSource Source(bool loop)
@@ -316,6 +317,21 @@ namespace Timberfall
         }
 
         // Cinderpeak's deep, slow grumble (v0.18): very low noise that swells and settles, looping seamlessly.
+        // A glassy two-note chime for Starfall Hollow (v0.19): a high note, then a softer one a fifth above.
+        static float[] Chime()
+        {
+            int n = Mathf.CeilToInt(1.9f * Rate);
+            var d = new float[n];
+            for (int i = 0; i < n; i++)
+            {
+                float t = (float)i / Rate, t2 = t - 0.24f;
+                float a = Mathf.Sin(2f * Mathf.PI * 1318.5f * t) * Mathf.Exp(-t * 2.6f) + 0.5f * Mathf.Sin(2f * Mathf.PI * 2637f * t) * Mathf.Exp(-t * 4.5f);
+                float b = t2 > 0f ? 0.8f * Mathf.Sin(2f * Mathf.PI * 1975.5f * t2) * Mathf.Exp(-t2 * 2.8f) : 0f;
+                d[i] = (a + b) * 0.1f * Mathf.Clamp01(t * 300f);
+            }
+            return d;
+        }
+
         static AudioClip RumbleLoop()
         {
             float len = 8f; int n = Mathf.CeilToInt(len * Rate);

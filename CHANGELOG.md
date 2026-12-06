@@ -1,5 +1,18 @@
 # Changelog
 
+## v0.19.0 — Starfall Hollow, a secret (2026-12-06)
+
+A secret place on the north hill, for the players who go looking.
+
+- **Starfall Hollow.** Up the hill north of the Timber Exchange stands a ring of tall, mossy crags: the rim of a crater a falling star left long ago. The only way in is a narrow crack in its south face, hidden behind a curtain of vines (push through them). It's 1.6 m wide, so you walk in and nothing on wheels follows. Inside is a quiet mossy glade with a pond, ferns, glowing flowers, fireflies and a soft light at night.
+- **Clues, no signposts.** The crag can be seen from the meadow. Biscuit catches a scent and runs to the vines when you're near. Fireflies drift out through the vines at dusk, there's a faint chime nearby, the map shows an odd flat ring on the hill, and the Woodbook has a new mystery row: "Marrow swears a star fell on the north hill long ago, and something grew where it landed."
+- **Finding it** gives 40 rep, puts Starfall Hollow on your map and the starbloom in your Woodbook.
+- **The starbloom.** The valley's only starbloom tree grows in the hollow: a tall silver trunk with a night-blue crown full of glowing blossoms. Its wood is worth 10 times plain wood, the most of any. At first your axe just rings off its glassy bark.
+- **The Five Lanterns.** A shrine at the back of the hollow, built round the fallen star itself. Lay one log of each wood in its stone basin (applewood, pine, windbirch, glowcap willow and emberwood) and that wood's lantern lights (+20 rep each). Press E at the shrine to see which are still dark. Emberwood comes from Cinderpeak, so lighting all five takes most of the game.
+- **When all five are lit**, the starbloom wakes (+150 rep): it can be cut, and it grows back in about 12 minutes, though it never drops seeds. And Starfall's blessing makes every sapling you plant grow twice as fast from then on.
+- You can't plant anything in or right round the hollow.
+- The valley is otherwise untouched: every tree is where it was, and old saves load as before.
+
 ## v0.18.0 — Cinderpeak (2026-12-05)
 
 A new area east of the valley: a smoking volcano you climb by jumping up a stair of stone columns, to cut the most valuable wood in the game.

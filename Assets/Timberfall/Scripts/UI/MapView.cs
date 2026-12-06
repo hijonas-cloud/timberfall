@@ -29,6 +29,7 @@ namespace Timberfall
             public float x, z;
             public int rank;
             public bool known;   // on the map from the start
+            public bool secret;  // not even a "?" until you've found it (Starfall Hollow marks itself found)
             public bool Found(GameState gs) { return known || gs.Has("seen_" + id); }
         }
 
@@ -50,6 +51,7 @@ namespace Timberfall
                         new Place { id = "cindercamp", name = "Cinder Camp", icon = "cabin", x = Terra.CampX - 6f, z = Terra.CampZ + 10f, rank = 3 },
                         new Place { id = "cinderstair", name = "Cinder Stair", icon = "flag", x = Volcano.RopeAt.x, z = Volcano.RopeAt.z, rank = 3 },
                         new Place { id = "cinderrim", name = "Cinderpeak rim", icon = "shard", x = Volcano.RimAt.x, z = Volcano.RimAt.z, rank = 3 },
+                        new Place { id = "starfall", name = "Starfall Hollow", icon = "tree_star", x = Terra.HX, z = Terra.HZ, secret = true },
                     };
                 return places;
             }
@@ -66,7 +68,7 @@ namespace Timberfall
             tickT = 0.5f;
             foreach (var pl in Places)
             {
-                if (pl.Found(gs)) continue;
+                if (pl.Found(gs) || pl.secret) continue;
                 if (new Vector2(pos.x - pl.x, pos.z - pl.z).magnitude < (pl.id == "cinderrim" ? 6f : 22f) && (pl.id != "cinderrim" || pos.y > Terra.H_RIM - 2f))
                 {
                     gs.flags.Add("seen_" + pl.id);
@@ -103,6 +105,7 @@ namespace Timberfall
                 if (t == null) continue;
                 var pos = t.transform.position;
                 if (!InView(pos.x)) continue;
+                if (t.kind == WoodKind.Star && !gs.Has("seen_starbloom")) continue;   // the secret stays secret
                 var c = ToMap(mr, pos.x, pos.z);
                 float s = t.felled ? 0.9f * px : (t.Grown ? 2.1f : 1.3f) * px;
                 s = Mathf.Max(s, 2f);
@@ -151,7 +154,7 @@ namespace Timberfall
             lbl.normal.textColor = Ui.Ink;
             foreach (var pl in Places)
             {
-                if (!InView(pl.x)) continue;
+                if (!InView(pl.x) || pl.secret && !pl.Found(gs)) continue;
                 var c = ToMap(mr, pl.x, pl.z);
                 bool found = pl.Found(gs);
                 float isz = 34f;
@@ -227,9 +230,10 @@ namespace Timberfall
         {
             GUI.Box(r, GUIContent.none, Ui.Get("detail"));
             var shown = new List<Place>();
-            foreach (var pl in Places) if (InView(pl.x)) shown.Add(pl);
+            foreach (var pl in Places) if (InView(pl.x) && (!pl.secret || pl.Found(gs))) shown.Add(pl);
             var kinds = new List<WoodKind> { WoodKind.Apple, WoodKind.Pine, WoodKind.Birch, WoodKind.Willow };
             if (gs.Has("seen_ember")) kinds.Add(WoodKind.Ember);
+            if (gs.Has("seen_starbloom")) kinds.Add(WoodKind.Star);
             int nv = 0; foreach (var v in gs.Vehicles) if (v != null) nv++;
             nv = Mathf.Min(nv, 6);
             // squeeze the rows a little if it all wouldn't fit
@@ -285,8 +289,8 @@ namespace Timberfall
         {
             Texture2D t;
             if (treeDots.TryGetValue(k, out t) && t != null) return t;
-            string fill = k == WoodKind.Pine ? "#2E5E3A" : k == WoodKind.Birch ? "#E3E6B8" : k == WoodKind.Willow ? "#4FD1C0" : k == WoodKind.Ember ? "#F07A35" : "#6DAA4A";
-            string ring = k == WoodKind.Birch ? "#7E8A5A" : k == WoodKind.Willow ? "#1F6E66" : k == WoodKind.Ember ? "#2B2523" : "#2A4A22";
+            string fill = k == WoodKind.Pine ? "#2E5E3A" : k == WoodKind.Birch ? "#E3E6B8" : k == WoodKind.Willow ? "#4FD1C0" : k == WoodKind.Ember ? "#F07A35" : k == WoodKind.Star ? "#C9D6FF" : "#6DAA4A";
+            string ring = k == WoodKind.Birch ? "#7E8A5A" : k == WoodKind.Willow ? "#1F6E66" : k == WoodKind.Ember ? "#2B2523" : k == WoodKind.Star ? "#2E3A6B" : "#2A4A22";
             t = Disc(Shapes.Hex(fill), Shapes.Hex(ring));
             treeDots[k] = t;
             return t;

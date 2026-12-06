@@ -8,8 +8,8 @@ namespace Timberfall
     // serves every kind of tree.
     public static class WoodTex
     {
-        static Texture2D grain, rings, emberBark, emberGlow;
-        static Material emberMat;
+        static Texture2D grain, rings, emberBark, emberGlow, starBark, starGlow;
+        static Material emberMat, starMat;
         static readonly Dictionary<string, Material> mats = new Dictionary<string, Material>();
 
         public static Texture2D Grain { get { if (grain == null) grain = MakeGrain(); return grain; } }
@@ -87,6 +87,58 @@ namespace Timberfall
                 }
             emberBark.SetPixels32(bark); emberBark.Apply(true);
             emberGlow.SetPixels32(glow); emberGlow.Apply(true);
+        }
+
+        // Starbloom bark (v0.19): smooth and silvery, with dark dashes like birch and tiny specks of light that
+        // glow, as if a little of the fallen star got into the wood. The specks are the emission map.
+        public static Material StarBark
+        {
+            get
+            {
+                if (starMat != null) return starMat;
+                MakeStar();
+                var m = Shapes.Textured(starBark);
+                m.name = "TF wood star bark";
+                if (m.HasProperty("_Smoothness")) m.SetFloat("_Smoothness", 0.35f);
+                if (m.HasProperty("_Glossiness")) m.SetFloat("_Glossiness", 0.35f);
+                m.EnableKeyword("_EMISSION");
+                m.globalIlluminationFlags = MaterialGlobalIlluminationFlags.RealtimeEmissive;
+                if (m.HasProperty("_EmissionMap")) m.SetTexture("_EmissionMap", starGlow);
+                if (m.HasProperty("_EmissionColor")) m.SetColor("_EmissionColor", Color.white * 1.5f);
+                starMat = m;
+                return m;
+            }
+        }
+
+        static void MakeStar()
+        {
+            const int w = 32, h = 64;
+            starBark = new Texture2D(w, h, TextureFormat.RGBA32, true) { name = "TF star bark", wrapMode = TextureWrapMode.Repeat, filterMode = FilterMode.Bilinear };
+            starGlow = new Texture2D(w, h, TextureFormat.RGBA32, true) { name = "TF star glow", wrapMode = TextureWrapMode.Repeat, filterMode = FilterMode.Bilinear };
+            var bark = new Color32[w * h]; var glow = new Color32[w * h];
+            var rng = new System.Random(34);
+            for (int y = 0; y < h; y++)
+                for (int x = 0; x < w; x++)
+                {
+                    float v = 0.8f + 0.06f * (float)rng.NextDouble() + 0.03f * Mathf.Sin(x * 0.7f + y * 0.11f);
+                    bark[y * w + x] = new Color(v * 0.9f, v * 0.93f, v);
+                    glow[y * w + x] = Color.black;
+                }
+            // dark dashes across the trunk
+            for (int i = 0; i < 22; i++)
+            {
+                int y0 = rng.Next(h), x0 = rng.Next(w), len = 3 + rng.Next(7);
+                for (int k = 0; k < len; k++) { int x = (x0 + k) % w; bark[y0 * w + x] = new Color(0.36f, 0.38f, 0.46f); }
+            }
+            // specks of starlight
+            for (int i = 0; i < 26; i++)
+            {
+                int y0 = rng.Next(h), x0 = rng.Next(w);
+                var c = rng.NextDouble() < 0.5 ? new Color(0.85f, 0.9f, 1f) : new Color(1f, 0.95f, 0.75f);
+                bark[y0 * w + x0] = c; glow[y0 * w + x0] = c;
+            }
+            starBark.SetPixels32(bark); starBark.Apply(true);
+            starGlow.SetPixels32(glow); starGlow.Apply(true);
         }
 
         // Grain runs along the texture's height, which on a log's four sides is along its length.

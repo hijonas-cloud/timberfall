@@ -28,13 +28,17 @@ You asked me to add ideas of my own and to make sure you can go back on any of t
 | v0.17.0 | The Ridgeforged axe (12,000, Woodwright) | none, ask me | `35fde4f` |
 | v0.17.0 | 1 rep for every 200 coins of wood sold | none, ask me | `35fde4f` |
 | v0.17.0 | Test shortcuts switch (the P coin key is now off unless switched on) | Test shortcuts | `35fde4f` |
-| v0.18.0 | Cinder Pass at Rank 3, the Cinder basin and Cinder Camp | none, ask me | v0.18.0 |
-| v0.18.0 | Hot scree, the 33-column Cinder Stair, ledge flags and the rope post | none, ask me | v0.18.0 |
-| v0.18.0 | Lava flows and the crater lake (Ashby hauls you out, logs burn up) | none, ask me | v0.18.0 |
-| v0.18.0 | Emberwood (8 times plain wood, no seeds, Ridgeforged axe or better) | none, ask me | v0.18.0 |
-| v0.18.0 | Ashby the badger, the emberglass shards and the Emberglass axe (30,000, Rank 4) | none, ask me | v0.18.0 |
-| v0.18.0 | Ashby's forge order (order 7) and the emberwood delivery job | none, ask me | v0.18.0 |
-| v0.18.0 | Shift+P test shortcut (+100 rep) | Test shortcuts | v0.18.0 |
+| v0.18.0 | Cinder Pass at Rank 3, the Cinder basin and Cinder Camp | none, ask me | `c1b848f` |
+| v0.18.0 | Hot scree, the 33-column Cinder Stair, ledge flags and the rope post | none, ask me | `c1b848f` |
+| v0.18.0 | Lava flows and the crater lake (Ashby hauls you out, logs burn up) | none, ask me | `c1b848f` |
+| v0.18.0 | Emberwood (8 times plain wood, no seeds, Ridgeforged axe or better) | none, ask me | `c1b848f` |
+| v0.18.0 | Ashby the badger, the emberglass shards and the Emberglass axe (30,000, Rank 4) | none, ask me | `c1b848f` |
+| v0.18.0 | Ashby's forge order (order 7) and the emberwood delivery job | none, ask me | `c1b848f` |
+| v0.18.0 | Shift+P test shortcut (+100 rep) | Test shortcuts | `c1b848f` |
+| v0.19.0 | Starfall Hollow: a secret crater glade on the north hill, behind vines | none, ask me | v0.19.0 |
+| v0.19.0 | The starbloom tree (10 times plain wood, one only, no seeds) | none, ask me | v0.19.0 |
+| v0.19.0 | The Five Lanterns shrine, its rewards and Starfall's blessing | none, ask me | v0.19.0 |
+| v0.19.0 | The clues: Biscuit's scent, fireflies, the chime, the Woodbook rumour | none, ask me | v0.19.0 |
 
 ## Details
 
@@ -163,3 +167,14 @@ You asked for more places on the map, like a volcano you parkour up to cut trees
 - **Shift+P** (only with Extras > Test shortcuts on) gives 100 rep, so you can try the volcano without hours of play first.
 - Undo: ask me (for example "open the pass from the start", "no hot scree", "make emberwood worth less"). Reverting the commit removes the whole area.
 - Files: `Scripts/World/Volcano.cs` (new: the layout, building it, lava, flags, ropes, shards, Ashby), `Scripts/World/Terra.cs` (the basin's ground and the cone's shape), `Scripts/World/WorldBuilder.cs`, `Scripts/Player/Player.cs` (scree, lava, the pass, the rope post), `Scripts/Wood/Woods.cs`, `Scripts/Wood/WoodTex.cs` (ember bark), `Scripts/Wood/TreeRoot.cs` (emberwood trees), `Scripts/Wood/WoodPiece.cs` (burning), `Scripts/Wood/WoodSegment.cs`, `Scripts/Wood/Faller.cs`, `Scripts/Wood/Oddities.cs` and `Scripts/UI/WoodbookView.cs` (the Woodbook row), `Scripts/Core/GameState.cs` (axe, order, shards), `Scripts/World/Deliveries.cs`, `Scripts/World/Dog.cs`, `Scripts/World/GateArm.cs`, `Scripts/Vehicles/Vehicle.cs` and `Scripts/Vehicles/Engine.cs` (the pass gate), `Scripts/UI/MapView.cs`, `Scripts/UI/IconArt.cs` (emberwood and shard pictures), `Scripts/UI/Hud.cs` (shard count), `Scripts/Core/FX.cs` (smoke and embers), `Scripts/Core/Sfx.cs` (rumble and sizzle), `Scripts/Core/Features.cs`.
+
+### v0.19.0: Starfall Hollow
+
+You said "maybe a secret place". This is it, and all the details are mine:
+
+- **Where and how it's hidden.** A ring of mossy crags on the north hill above the Timber Exchange, the rim of an old star crater, 9 to 19 m tall so no one can climb in (checked in code all the way round, and the way in was checked to be clear). The way in is a 1.6 m crack behind a vine curtain you can walk through, too narrow for any vehicle, so whatever you take in or out, you carry.
+- **Clues instead of signs.** The crag is visible from the meadow, Biscuit sniffs at the vines when you're near, fireflies and tiny glowing flowers by the curtain, a soft chime, an odd flat ring on the map, and a rumour in the Woodbook. Secret places feel best when you find them yourself, so nothing in the game names it until you've been inside.
+- **The starbloom.** One tree, worth 10 times plain wood. It can't be cut until the shrine is complete, then it grows back (about 12 minutes) but never drops seeds, so it stays special.
+- **The Five Lanterns.** A long-term collection goal that ties every area together: one log each of applewood, pine, windbirch (Whistlecliff), glowcap willow (Mirelight Bog) and emberwood (Cinderpeak). Rewards: 40 rep for finding the hollow, 20 per lantern, 150 for all five, the starbloom, and Starfall's blessing (saplings you plant grow twice as fast).
+- Undo: ask me (for example "make the starbloom cuttable straight away", "put a sign on the hollow", "no blessing"). Reverting the commit removes the hollow.
+- Files: `Scripts/World/Hollow.cs` (new: the crags, crack, vines, glade, shrine, fireflies, offerings), `Scripts/World/Terra.cs` (the hollow's floor), `Scripts/World/WorldBuilder.cs`, `Scripts/Wood/Woods.cs`, `Scripts/Wood/WoodTex.cs` (starbloom bark), `Scripts/Wood/TreeRoot.cs` (the tree, its blossoms, growth and the blessing), `Scripts/Wood/WoodSegment.cs`, `Scripts/Wood/Oddities.cs`, `Scripts/Player/Player.cs` (glassy bark, no planting there, E at the shrine), `Scripts/World/Dog.cs` (the scent), `Scripts/UI/MapView.cs` (a secret place), `Scripts/UI/WoodbookView.cs` (the rumour row), `Scripts/UI/IconArt.cs` (starbloom picture), `Scripts/Core/FX.cs` (sparkles), `Scripts/Core/Sfx.cs` (the chime).

@@ -498,6 +498,14 @@ namespace Timberfall
             }
             if (seg.kind == WoodKind.Willow && gs.axeTier < 2) { power *= 0.15f; if (gs.toastT <= 0) gs.Toast("Glowcap willow barely notices. It needs a steel axe"); }
             if (seg.kind == WoodKind.Ember && gs.axeTier < 3) { power *= 0.15f; if (gs.toastT <= 0) gs.Toast("Emberwood barely scorches. It needs the Ridgeforged axe"); }
+            // the starbloom (v0.19) sleeps until the Five Lanterns are lit: the axe just rings off it
+            if (seg.kind == WoodKind.Star && tree != null && !Hollow.Bloomed(gs))
+            {
+                Sfx.Play("clunk", 0.5f);
+                FX.Sparkle(h.point);
+                if (gs.toastT <= 0) gs.Toast("The axe rings off bark as hard as glass. The shrine's lanterns might wake it");
+                return;
+            }
             seg.Hit(h.point, power, transform.position);
             FX.Chips(h.point, Woods.Ring(seg.kind, seg.bonus), 8, 5f);
             Sfx.Play(tool == TSaw ? "rasp" : "chop");
@@ -603,6 +611,7 @@ namespace Timberfall
             if (NearBench()) { gs.Do(Cmd.Recipe(gs.workbench)); return; }
             if (ZipLine.I != null && FlatDist(transform.position, ZipLine.I.boardPoint) < 3f) { StartZip(); return; }
             if (Volcano.I != null && Volcano.I.TryUse(this)) return;
+            if (Hollow.I != null && Hollow.I.TryUse(this)) return;
             if (Dog.I != null && Dog.I.LookedAt(camT)) { Dog.I.Interact(); return; }
             var dv = NearDrivable();
             if (dv != null) EnterVehicle(dv);
@@ -735,6 +744,7 @@ namespace Timberfall
             if (!Terra.Raycast(ray, out h, 30f) || FlatDist(h.point, transform.position) > 6f) { why = "Aim at the ground nearby"; return false; }
             at = h.point;
             if (Terra.InEast(at)) { why = "Nothing you plant grows in the ash out here"; return false; }
+            if (Hollow.Near(at, 1f)) { why = "The hollow keeps its own garden. Plant somewhere else"; return false; }
             var stump = TreeRoot.StumpNear(at, 1.6f);
             if (stump != null) { at = stump.transform.position; return true; }
             if (Mathf.Abs(at.z - Terra.RZ(at.x)) < 3.2f || Terra.OnLane(at.x, at.z)) { why = "Not on the road"; return false; }
@@ -885,6 +895,7 @@ namespace Timberfall
             if (NearBench()) { tip = "Drop planks on the bench · E changes the recipe"; info = gs.workbench.BenchStatus; return; }
             if (ZipLine.I != null && FlatDist(transform.position, ZipLine.I.boardPoint) < 3f) { tip = "Press E to ride the zip-line down"; info = "Whistlecliff lookout"; return; }
             if (Volcano.I != null && Volcano.I.Prompt(this, out tip, out info)) return;
+            if (Hollow.I != null && Hollow.I.Prompt(this, out tip, out info)) return;
             if (Dog.I != null && Dog.I.LookedAt(camT)) { tip = Dog.I.Friend ? "Press E to pet Biscuit" : "Press E to say hello"; info = Dog.I.Friend ? "Biscuit, your dog" : "A sleepy ginger dog on a blanket"; return; }
             if (tool == TSeeds) { tip = "Click to plant a seed · press 5 again for another kind"; info = ToolName(TSeeds); return; }
             if (tool == TStrap && NearVehicle() == null) { tip = "Stand by a cart or wagon and click to strap the load"; return; }

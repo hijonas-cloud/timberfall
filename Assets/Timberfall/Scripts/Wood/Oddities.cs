@@ -155,7 +155,7 @@ namespace Timberfall
 
         // ---------- the Woodbook ----------
         // book[] slots: 0-3 pieces sold per wood, 4-7 best price per wood, 8+id oddities felled,
-        // then two slots per newer wood: 16-17 emberwood sold and best (v0.18), 18-23 kept for later
+        // then two slots per newer wood: 16-17 emberwood sold and best (v0.18), 18-19 starbloom (v0.19), 20-23 kept for later
         public const int BookSize = 24;
         public static int SoldSlot(WoodKind k) { int i = (int)k; return i < 4 ? i : 16 + (i - 4) * 2; }
         public static int BestSlot(WoodKind k) { int i = (int)k; return i < 4 ? 4 + i : 17 + (i - 4) * 2; }

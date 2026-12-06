@@ -76,6 +76,21 @@ namespace Timberfall
                 }
                 LeafSlabs(t.trunk.transform, 4.6f * k, 1.9f * k, 3, kind, leafV);
             }
+            else if (kind == WoodKind.Star)
+            {
+                // starbloom (v0.19): a tall, straight silver trunk and a wide crown of night-blue leaves, starred
+                // with little glowing blossoms. There is only one, in Starfall Hollow.
+                t.trunk = WoodSegment.Create(g.transform, Vector3.zero, Quaternion.identity, 6.8f, 0.95f, kind, false, 0);
+                float r0 = Random.Range(0f, 360f);
+                for (int i = 0; i < 5; i++)
+                {
+                    float at = Random.Range(4.2f, 5.8f), L = Random.Range(2.2f, 3f);
+                    var rot = Quaternion.Euler(0, r0 + i * 72f + Random.Range(-10f, 10f), 0) * Quaternion.Euler(0, 0, -Random.Range(38f, 55f));
+                    var b = WoodSegment.Create(t.trunk.transform, new Vector3(0, at, 0), rot, L, 0.36f, kind, true, 0);
+                    Blossoms(LeafSlabs(b.transform, L + 0.2f, Random.Range(1.6f, 2.1f), 3, kind, leafV + i), 1.8f, 7);
+                }
+                Blossoms(LeafSlabs(t.trunk.transform, 7.1f, 2.6f, 3, kind, leafV), 2.6f, 10);
+            }
             else if (kind == WoodKind.Birch)
             {
                 t.trunk = WoodSegment.Create(g.transform, Vector3.zero, Quaternion.identity, 6.4f, 0.6f, kind, false, 0);
@@ -114,7 +129,7 @@ namespace Timberfall
             return t;
         }
 
-        static void LeafSlabs(Transform seg, float y, float sz, int n, WoodKind kind, int v)
+        static Transform LeafSlabs(Transform seg, float y, float sz, int n, WoodKind kind, int v)
         {
             var lg = new GameObject("Leaves"); lg.AddComponent<Leaf>();
             lg.transform.SetParent(seg, false);
@@ -125,6 +140,18 @@ namespace Timberfall
                 var size = new Vector3(sz * Random.Range(1.1f, 1.5f), sz * 0.32f, sz * Random.Range(0.9f, 1.25f));
                 var p = k == 0 ? Vector3.zero : new Vector3(Random.Range(-0.45f, 0.45f) * sz, Random.Range(-0.15f, 0.35f) * sz, Random.Range(-0.45f, 0.45f) * sz);
                 Shapes.Box(lg.transform, size, Woods.Leaf(kind, v + k), p, new Vector3(Random.Range(-16f, 16f), Random.Range(0f, 180f), Random.Range(-16f, 16f)), false);
+            }
+            return lg.transform;
+        }
+
+        // the starbloom's blossoms: little glowing stars dotted over its leaves
+        static void Blossoms(Transform leaves, float sz, int n)
+        {
+            var white = Shapes.Glow("#F4F7FF", 1.8f); var gold = Shapes.Glow("#FFF1B8", 1.8f);
+            for (int i = 0; i < n; i++)
+            {
+                var p = new Vector3(Random.Range(-0.6f, 0.6f) * sz, Random.Range(0.1f, 0.3f) * sz, Random.Range(-0.55f, 0.55f) * sz);
+                Shapes.Box(leaves, Vector3.one * Random.Range(0.16f, 0.24f), i % 3 == 0 ? gold : white, p, new Vector3(0, Random.Range(0f, 90f), 45f), false);
             }
         }
 
@@ -153,6 +180,8 @@ namespace Timberfall
             if (gs != null && odd != 0) Oddities.Felled(gs, this);
             if (gs != null && kind == WoodKind.Ember)
                 gs.Toast("Emberwood drops no seeds. It only grows on Cinderpeak, and slowly");
+            else if (gs != null && kind == WoodKind.Star)
+                gs.Toast("Starbloom drops no seeds. It grows back in the hollow, in its own time");
             else if (gs != null)
             {
                 int got = gs.AddSeed(kind, gs.Has("charm") ? 2 : 1);
@@ -216,8 +245,11 @@ namespace Timberfall
         {
             if (grow < 1f)
             {
-                // about three minutes from seed to a tree worth felling; emberwood takes about seven
-                grow = Mathf.Min(1f, grow + Time.deltaTime * (kind == WoodKind.Ember ? 0.002f : 0.0045f));
+                // about three minutes from seed to a tree worth felling; emberwood takes about seven, the starbloom
+                // about twelve. Starfall's blessing (v0.19) makes the saplings you plant grow twice as fast.
+                float rate = kind == WoodKind.Ember ? 0.002f : kind == WoodKind.Star ? 0.0012f : 0.0045f;
+                if (planted && GameState.I != null && Hollow.Bloomed(GameState.I)) rate *= 2f;
+                grow = Mathf.Min(1f, grow + Time.deltaTime * rate);
                 transform.localScale = Vector3.one * grow;
             }
             if (shake > 0 && trunk != null && !felled)

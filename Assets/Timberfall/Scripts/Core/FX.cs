@@ -68,6 +68,13 @@ namespace Timberfall
                 new Vector3(Random.Range(-0.4f, 0.4f), Random.Range(1.6f, 3.2f), Random.Range(-0.4f, 0.4f)), Random.Range(1.4f, 2.4f), 4, -999f);
         }
 
+        // A pale twinkle that floats up and winks out (Starfall Hollow).
+        public static void Sparkle(Vector3 at)
+        {
+            Add(at + new Vector3(Random.Range(-0.5f, 0.5f), Random.Range(-0.2f, 0.2f), Random.Range(-0.5f, 0.5f)), Vector3.one * Random.Range(0.06f, 0.12f), Shapes.Glow(Random.value < 0.6f ? "#E6EEFF" : "#FFF1B8", 2.4f),
+                new Vector3(Random.Range(-0.5f, 0.5f), Random.Range(0.8f, 2f), Random.Range(-0.5f, 0.5f)), Random.Range(1.2f, 2.2f), 4, -999f);
+        }
+
         public static void Coin(Vector3 at, Vector3 v, float floorY)
         {
             Add(at, new Vector3(0.28f, 0.05f, 0.28f), Shapes.Mat("#F2C14E", 0.6f, 0.5f), v, 2.4f, 2, floorY);

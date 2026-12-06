@@ -64,6 +64,9 @@ namespace Timberfall
             var keep = Random.state;
             Random.InitState(20261218);
             Volcano.Build(root);
+            // Starfall Hollow, the secret glade on the north hill (v0.19), likewise with its own random numbers
+            Random.InitState(20261219);
+            Hollow.Build(root);
             Random.state = keep;
 
             Player.Create(Terra.At(-6f, -13f) + Vector3.up * 0.3f, 15f);
@@ -156,6 +159,7 @@ namespace Timberfall
                 float a = i / 26f * Mathf.PI * 2f, r = 128f + Random.Range(0f, 12f), s = Random.Range(22f, 34f);
                 float turn = Random.Range(0f, 90f);   // (drawn in the same order as ever, so the forest doesn't move)
                 if (Mathf.Cos(a) * r > 95f) continue;   // the Cinder basin lies east now: no backdrop hills there
+                if (new Vector2(Mathf.Cos(a) * r - Terra.HX, Mathf.Sin(a) * r - Terra.HZ).magnitude < 55f) continue;   // nor poking into Starfall Hollow
                 var h = Shapes.Box(sky, Vector3.one * s, Shapes.Mat(i % 2 == 0 ? "#B7BFA0" : "#9FB088"), new Vector3(Mathf.Cos(a) * r, 2f, Mathf.Sin(a) * r));
                 h.transform.rotation = Quaternion.Euler(0, turn, 0) * Quaternion.Euler(45f, 0, 45f);
             }

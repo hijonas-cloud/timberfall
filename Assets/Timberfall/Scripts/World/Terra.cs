@@ -59,6 +59,24 @@ namespace Timberfall
             return a;
         }
 
+        // ---------- Starfall Hollow (v0.19): a secret glade in an old star crater on the north hill ----------
+        public const float HX = 48f, HZ = 96f;   // the hollow's middle
+        public const float HR = 12f;              // its flat, mossy floor
+        public const float HRingIn = 12.3f, HRingOut = 17.5f;   // the ring of mossy crags round it (see Hollow)
+        public static float HollowR(float x, float z) { float dx = x - HX, dz = z - HZ; return Mathf.Sqrt(dx * dx + dz * dz); }
+        // the way in faces down the hill, towards the middle of the valley (radians, from the hollow's middle)
+        public static float HollowAxis { get { return Mathf.Atan2(-HZ, -HX); } }
+        // the floor sits level with the hill just outside the crack, so the crack runs in flat
+        static float hollowY = float.NaN;
+        public static float HollowY
+        {
+            get
+            {
+                if (float.IsNaN(hollowY)) { float a = HollowAxis, r = HRingOut + 0.7f; hollowY = Base(HX + Mathf.Cos(a) * r, HZ + Mathf.Sin(a) * r) + 0.15f; }
+                return hollowY;
+            }
+        }
+
         public const float LX = -14f;            // the plot lane runs north-south at this x
         public const float RidgeTop = -105f;     // the ridge plateau starts west of here
         public const float BOGZ = -62f;          // Mirelight Bog gate line (z); the bog lies south of it
@@ -161,6 +179,9 @@ namespace Timberfall
                     y = ly * (1 - s) + y * s;
                 }
             }
+            // Starfall Hollow's floor: flat, and sunk into the slope (the crags hide the edges)
+            float dh = HollowR(x, z);
+            if (dh < HR + 6f) { float s = Sm(dh, HR, 6f); y = HollowY * (1 - s) + y * s; }
             return y + Ridge(x);
         }
 
@@ -202,6 +223,9 @@ namespace Timberfall
             if (x < GATE) c = Color.Lerp(c, Shapes.Hex("#A9B8A0"), 0.45f * Mathf.Clamp01(Ridge(x) / 6f) * (dr < 2.6f ? 0.3f : 1f));
             if (y > 8f) c = Color.Lerp(c, Shapes.Hex(ashK > 0.5f ? "#A39B90" : "#B7BFA0"), 0.6f);
             if (x > 118f) c = Cinders(x, z, y, c);
+            // Starfall Hollow: deep moss on the floor
+            float dh = HollowR(x, z);
+            if (dh < HRingIn) c = Color.Lerp(c, Shapes.Hex(dh < HR - 1.5f ? "#5F8F45" : "#557F3F"), 0.85f);
             return c;
         }
 

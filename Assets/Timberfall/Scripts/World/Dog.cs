@@ -20,6 +20,7 @@ namespace Timberfall
         Vector3 lastPlayer;
         Vehicle riding;
         TreeRoot sniffAt;
+        bool sniffVines;   // sniffing at the vines over Starfall Hollow's crack (v0.19)
         bool hotTold;
 
         public static Dog Create(Vector3 at)
@@ -174,6 +175,7 @@ namespace Timberfall
             if (hot && !hotTold) { hotTold = true; gs.Toast("Biscuit sits down by the fire at Cinder Camp. Too hot for paws"); }
             if (!hot && Terra.VolcanoR(pp.x, pp.z) > Terra.R_FOOT + 12f) hotTold = false;
             if (hot) target = Volcano.DogSpot;
+            else if (mode == Mode.Sniff && sniffVines) target = Hollow.SniffSpot;
             else if (mode == Mode.Sniff && sniffAt != null)
             {
                 var tp = sniffAt.transform.position;
@@ -207,7 +209,7 @@ namespace Timberfall
             else
             {
                 // stopped: face you (or the tree)
-                var look = (mode == Mode.Sniff && sniffAt != null ? sniffAt.transform.position : pp) - me;
+                var look = (mode == Mode.Sniff && sniffAt != null ? sniffAt.transform.position : mode == Mode.Sniff && sniffVines ? Hollow.Mouth : pp) - me;
                 if (look.sqrMagnitude > 0.01f) yaw = Mathf.MoveTowardsAngle(yaw, Mathf.Atan2(look.x, look.z) * Mathf.Rad2Deg, dt * 200f);
             }
             me.y = Terra.H(me.x, me.z);
@@ -227,20 +229,28 @@ namespace Timberfall
             if (mode == Mode.Sniff)
             {
                 sniffFor += dt;
-                bool found = sniffAt == null || sniffAt.felled || IsFound(gs, sniffAt);
+                bool found = sniffVines ? gs.Has("seen_starfall") : sniffAt == null || sniffAt.felled || IsFound(gs, sniffAt);
                 if (found || sniffFor > 45f || Vector3.Distance(pp, transform.position) > 60f)
                 {
-                    if (found && sniffAt != null && !sniffAt.felled) happyT = 3f;
-                    mode = Mode.Follow; sniffAt = null; sniffT = Random.Range(40f, 70f);
+                    if (found && (sniffVines || sniffAt != null && !sniffAt.felled)) happyT = 3f;
+                    mode = Mode.Follow; sniffAt = null; sniffVines = false; sniffT = Random.Range(40f, 70f);
                     return;
                 }
                 if (speed < 0.3f) { lookT -= dt; if (lookT <= 0) { lookT = 1.8f; Bark(); } }
                 return;
             }
-            if (!Features.On("oddities")) return;
             sniffT -= dt;
             if (sniffT > 0) return;
             sniffT = 12f;
+            // something smells odd behind the vines on the north hill (Starfall Hollow, v0.19)
+            if (Hollow.I != null && !gs.Has("seen_starfall") && Vector3.Distance(Hollow.SniffSpot, pp) < 45f)
+            {
+                mode = Mode.Sniff; sniffAt = null; sniffVines = true; sniffFor = 0f; lookT = 0f;
+                Bark();
+                gs.Toast("Biscuit has caught a scent and runs off. Follow!");
+                return;
+            }
+            if (!Features.On("oddities")) return;
             TreeRoot best = null; float bd = 48f;
             foreach (var t in Object.FindObjectsByType<OddityMarker>(FindObjectsSortMode.None))
             {

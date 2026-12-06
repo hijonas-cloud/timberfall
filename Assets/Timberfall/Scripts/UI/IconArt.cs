@@ -366,7 +366,7 @@ namespace Timberfall
             "lantern", "cap", "flannel", "charm", "hickory", "mill", "bench", "den0", "den1", "den2", "den3", "den4",
             "windbreak", "conveyor", "mat", "wagon", "trailer", "truck", "flatbed", "tractor", "coin", "lock", "gauge",
             "arrow", "cabin", "shop", "flag", "cart",
-            "tree_apple", "tree_pine", "tree_birch", "tree_willow", "tree_ember", "shard",
+            "tree_apple", "tree_pine", "tree_birch", "tree_willow", "tree_ember", "shard", "tree_star",
             "odd_ghost", "odd_gold", "odd_twist", "odd_hollow", "odd_lantern", "book",
         };
 
@@ -432,6 +432,10 @@ namespace Timberfall
                 case "shard":
                     c.Back(); c.Circ(IconCanvas.Glow("#FF7A3D", 0.85f), 50, 50, 42); c.Front();
                     Shard(c);
+                    break;
+                case "tree_star":
+                    c.Back(); c.Circ(IconCanvas.Glow("#BFD0FF", 0.85f), 50, 40, 44); c.Front();
+                    StarTree(c);
                     break;
                 case "odd_ghost":
                     c.Back(); c.Circ(IconCanvas.Glow("#EAF6FF", 0.9f), 50, 44, 44); c.Front();
@@ -1073,6 +1077,18 @@ namespace Timberfall
             c.Ell(S("#FF7A2E", 0.15f), 50, 22, 16, 10);
             c.Ell(F("#3A302C"), 36, 36, 5, 2.6f); c.Ell(F("#3A302C"), 61, 24, 5, 2.6f); c.Ell(F("#3A302C"), 79, 33, 4, 2.2f);
             c.Circ(F("#FFD27A"), 24, 29, 2.2f); c.Circ(F("#FFD27A"), 70, 26, 2f); c.Circ(F("#FFD27A"), 46, 18, 2.4f);
+        }
+
+        // the starbloom: a pale silver trunk under a night-blue crown starred with light
+        static void StarTree(IconCanvas c)
+        {
+            c.Line(S("#DCE3EE", 0.15f), 50, 58, 31, 42, 4.5f); c.Line(S("#DCE3EE", 0.15f), 50, 54, 69, 40, 4.5f);
+            c.Poly(S("#DCE3EE", 0.15f), 44, 88, 56, 88, 53.5f, 34, 46.5f, 34);
+            c.Line(F("#5C6178"), 47, 74, 51, 74, 1.4f); c.Line(F("#5C6178"), 50, 62, 54, 62, 1.4f); c.Line(F("#5C6178"), 46, 50, 49, 50, 1.4f);
+            c.Ell(S("#2E3A6B", 0.18f), 50, 28, 33, 18);
+            c.Ell(S("#3B4C8A", 0.14f), 30, 38, 13, 9); c.Ell(S("#3B4C8A", 0.14f), 70, 36, 13, 9);
+            c.Star(F("#FFFFFF"), 57, 19, 4.6f); c.Star(F("#FFF1B8"), 37, 25, 4f); c.Star(F("#FFFFFF"), 71, 33, 3.6f);
+            c.Star(F("#FFF1B8"), 27, 38, 3.2f); c.Star(F("#FFFFFF"), 48, 33, 3f); c.Star(F("#FFFFFF"), 64, 41, 2.6f);
         }
 
         // an emberglass shard: three glowing crystals

@@ -6,8 +6,8 @@ namespace Timberfall
     // Part of my "Rare trees and the Woodbook" addition (Extras). See INVENTED.md.
     public static class WoodbookView
     {
-        static readonly string[] TreeIcon = { "tree_apple", "tree_pine", "tree_birch", "tree_willow", "tree_ember" };
-        static readonly string[] Where = { "All over the meadow", "All over the meadow", "Past the Whistlecliff gate (Rank 1)", "Mirelight Bog (Rank 2)", "Cinderpeak's ledges, past Cinder Pass (Rank 3)" };
+        static readonly string[] TreeIcon = { "tree_apple", "tree_pine", "tree_birch", "tree_willow", "tree_ember", "tree_star" };
+        static readonly string[] Where = { "All over the meadow", "All over the meadow", "Past the Whistlecliff gate (Rank 1)", "Mirelight Bog (Rank 2)", "Cinderpeak's ledges, past Cinder Pass (Rank 3)", "Starfall Hollow, the only one" };
 
         public static void Draw(float W, float H, GameState gs)
         {
@@ -26,13 +26,15 @@ namespace Timberfall
             {
                 var kind = (WoodKind)k;
                 float y = lr.y + 38 + k * rowH;
-                bool known = kind != WoodKind.Ember || gs.Has("seen_ember");
+                bool known = kind == WoodKind.Ember ? gs.Has("seen_ember") : kind == WoodKind.Star ? gs.Has("seen_starbloom") : true;
                 Icons.Draw(new Rect(lr.x + 12, y, isz, isz), TreeIcon[k], known ? 1f : 0.9f, !known);
                 if (!known)
                 {
                     GUI.Label(new Rect(lr.x + 30, y + isz / 2 - 20, 40, 40), "?", Ui.Get("h1"));
                     GUI.Label(new Rect(lr.x + 86, y + 2, lr.width - 100, 24), "???", Ui.Get("h3"));
-                    GUI.Label(new Rect(lr.x + 86, y + 26, lr.width - 100, 34), "Something smoulders past Cinder Pass, east of the Exchange (Rank 3).", Ui.Get("tiny"));
+                    GUI.Label(new Rect(lr.x + 86, y + 26, lr.width - 100, 34), kind == WoodKind.Star
+                        ? "Marrow swears a star fell on the north hill long ago, and something grew where it landed."
+                        : "Something smoulders past Cinder Pass, east of the Exchange (Rank 3).", Ui.Get("tiny"));
                     continue;
                 }
                 GUI.Label(new Rect(lr.x + 86, y + 2, lr.width - 100, 24), Woods.Name(kind) + "  <size=13><color=#A8741A>×" + Woods.Mult(kind).ToString("0.#") + "</color></size>", Ui.Get("h3"));

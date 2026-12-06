@@ -2,6 +2,8 @@
 
 A 10-minute tour of the demo.
 
+New in v0.19.0: a secret. There is a hidden place somewhere on the north hill. (Spoiler below in the numbered steps.)
+
 New in v0.18.0: Cinderpeak, a volcano east through Cinder Pass (Rank 3). Climb the column stair to the rim and look for emberwood and three emberglass shards.
 
 New in v0.17.0: upgrades take time now. Look under your rank on the top left for what the next rank opens.
@@ -117,5 +119,13 @@ New in v0.18.0:
 49. Jump from column to column. Touch the flag on Ledge 1, then fall off on purpose and press E at the rope post to go straight back up.
 50. With the Ridgeforged axe, chop an emberwood tree from the uphill side and watch it tumble down to the foot of the cone. Keep it out of the lava.
 51. Find the three emberglass shards (Ashby has hints), then look for the Emberglass axe in Fennick's shop at Rank 4.
+
+New in v0.19.0 (spoilers):
+
+52. Open the Woodbook (J) and read the new mystery row at the bottom. Then walk north from the Timber Exchange up the hill, with Biscuit following if you've said hello.
+53. Find the ring of tall mossy crags. Walk along its south face and look for the vines with fireflies and little glowing flowers at their foot. Push through the vines and follow the crack inside.
+54. Try chopping the starbloom. Then press E at the shrine at the back to read it.
+55. Bring an applewood log through the crack and drop it in the stone basin. Watch its lantern light. (All five need emberwood from Cinderpeak, so that's a long-term goal.)
+56. Come back at night for the fireflies and the starlight.
 
 Things that are rough on purpose: carts wobble, loads spill, big logs swing on your grab. That's the lovable jank from the plan.
