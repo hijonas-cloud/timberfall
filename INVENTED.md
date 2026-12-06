@@ -39,8 +39,8 @@ You asked me to add ideas of my own and to make sure you can go back on any of t
 | v0.19.0 | The starbloom tree (10 times plain wood, one only, no seeds) | none, ask me | `f753e19` |
 | v0.19.0 | The Five Lanterns shrine, its rewards and Starfall's blessing | none, ask me | `f753e19` |
 | v0.19.0 | The clues: Biscuit's scent, fireflies, the chime, the Woodbook rumour | none, ask me | `f753e19` |
-| v0.20.0 | The goals ledger (L): 13 goals with bronze, silver and gold steps, and their rewards | Goals ledger | v0.20.0 |
-| v0.20.0 | The goal card under the rank card (the step you're closest to, or the one you pin) | Goals ledger | v0.20.0 |
+| v0.20.0 | The goals ledger (L): 13 goals with bronze, silver and gold steps, and their rewards | Goals ledger | `111cb53` |
+| v0.20.0 | The goal card under the rank card (the step you're closest to, or the one you pin) | Goals ledger | `111cb53` |
 
 ## Details
 
