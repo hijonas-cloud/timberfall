@@ -41,6 +41,13 @@ You asked me to add ideas of my own and to make sure you can go back on any of t
 | v0.19.0 | The clues: Biscuit's scent, fireflies, the chime, the Woodbook rumour | none, ask me | `f753e19` |
 | v0.20.0 | The goals ledger (L): 13 goals with bronze, silver and gold steps, and their rewards | Goals ledger | `111cb53` |
 | v0.20.0 | The goal card under the rank card (the step you're closest to, or the one you pin) | Goals ledger | `111cb53` |
+| v0.21.0 | The north: the Northway, Puffcap Woods (Rank 1) and Frostpine Heights (Rank 3) | none, ask me | v0.21.0 |
+| v0.21.0 | Puffwood and frostpine, bounce caps, the Ice Run, the frozen lake, the Frostpine lodge | none, ask me | v0.21.0 |
+| v0.21.0 | Prize wood: Windswept, Moonlit, Boinged and Ice-cured, each +50% | none, ask me | v0.21.0 |
+| v0.21.0 | Apples and apple pep | none, ask me | v0.21.0 |
+| v0.21.0 | Arrival cards for each area | none, ask me | v0.21.0 |
+| v0.21.0 | The first-day guide | First-day guide | v0.21.0 |
+| v0.21.0 | Sale pops, and a harder-hitting flint hatchet and iron axe | none, ask me | v0.21.0 |
 
 ## Details
 
@@ -192,3 +199,16 @@ You asked me to make the game longer and more interesting, and to make every upg
 - **Old saves** get credit for what the game already knew (Woodbook, map, flags). New counts start at zero.
 - Undo: Esc > Extras > Goals ledger switches off the ledger, the HUD card and the payouts. Ask me to change any goal, number or reward.
 - Files: `Scripts/Core/Ledger.cs` (new: the goals, what they count, the payouts, the HUD's pick), `Scripts/UI/LedgerView.cs` (new: the ledger page), `Scripts/UI/Hud.cs` (L key, the goal card), `Scripts/Core/GameState.cs` (lifetime counts, counting sales), `Scripts/Core/SaveSystem.cs` (saving the counts and the pin), `Scripts/Wood/TreeRoot.cs` (trees felled), `Scripts/Player/Player.cs` (seeds planted), `Scripts/World/Deliveries.cs` (jobs finished), `Scripts/Core/Features.cs` (the switch).
+
+### v0.21.0: the north, and a trick for every forest
+
+You asked for a bigger map, more interesting tree areas and a better overall feel. The concept page ("Timberfall biome revamp") explains the thinking. What I decided on myself:
+
+- **Where the new land goes.** North of the valley, up a new road (the Northway), so nothing in the valley had to move. Puffcap Woods opens at Rank 1 so the early game has a second place to go besides the ridge; Frostpine Heights opens at Rank 3 next to Cinder Pass, as the easier of the two.
+- **The two new woods.** Puffwood (2 times plain wood) is soft and light, so it's fun to throw around. Frostpine (6 times) sits between glowcap willow and emberwood and needs the steel axe. Neither drops seeds: like emberwood, each grows only in its own area.
+- **Prize wood.** One trick per forest, always +50%, so the rule is easy to remember. Apples are the meadow's toy rather than a prize, because the meadow is where you warm up.
+- **The first-day guide, arrival cards and sale pops**, so a new player knows what to do and every sale feels like a reward.
+- **A quicker start**: the flint hatchet 1.35 times as strong as before and the iron axe 1.7 (was 1.6). Prices and ranks are unchanged.
+- Files: `Scripts/World/North.cs` (new), `Scripts/World/Terra.cs`, `Scripts/Core/Areas.cs` (new), `Scripts/Core/Guide.cs` (new), `Scripts/Wood/Apple.cs` (new), `Scripts/Wood/Woods.cs`, `WoodSegment.cs`, `WoodPiece.cs`, `TreeRoot.cs`, `Scripts/UI/Hud.cs`, `MapView.cs`, `WoodbookView.cs`, `IconArt.cs`, `Scripts/Player/Player.cs`, `Scripts/Vehicles/Engine.cs`, `Vehicle.cs`, `Scripts/World/WorldBuilder.cs`, `Deliveries.cs`, `RoadEvents.cs`, `GateArm.cs`, `Scripts/Core/GameState.cs`, `SaveSystem.cs`, `Features.cs`, `FX.cs`, `Sfx.cs`, `Shapes.cs`.
+- To undo: switch the guide off in Extras, or ask me to take out any one part (for example "no apples" or "puffwood should be worth more").
+

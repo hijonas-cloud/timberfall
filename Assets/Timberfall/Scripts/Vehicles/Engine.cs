@@ -347,6 +347,7 @@ namespace Timberfall
             float thr = drivenNow ? v.throttle : 0f, st = v.driver != null ? v.steer : 0f;
             float spd = Speed;
             float grip = mudProof ? 1f : PlankMat.Grip(transform.position);
+            float ice = Terra.OnIce(transform.position) ? 0.12f : 1f;   // the frozen lake (v0.21): tyres barely bite
 
             // gearbox: shifts up near the top of each gear, down when it slows
             if (shiftT > 0) shiftT -= dt;
@@ -419,7 +420,7 @@ namespace Timberfall
                 if (driven[i] && drivenCount > 0) lon += driveF / drivenCount;
                 if (braking) lon += -Mathf.Sign(vf) * Mathf.Min(Mathf.Abs(vf) * latK, rb.mass * brakeAccel / n);
                 if (!drivenNow || hold) lon = -vf * latK - Vector3.Dot(gW, fwd);   // parked: wheels locked
-                float maxF = mu * Mathf.Max(fs, wheelMass * 4f) * Mathf.Lerp(0.6f, 1f, grip);
+                float maxF = mu * Mathf.Max(fs, wheelMass * 4f) * Mathf.Lerp(0.6f, 1f, grip) * ice;
                 float tot = Mathf.Sqrt(lat * lat + lon * lon);
                 if (tot > maxF) { lat *= maxF / tot; lon *= maxF / tot; }
                 rb.AddForceAtPosition(side * lat + fwd * lon, h.point + up * radius[i] * 0.85f);
@@ -439,6 +440,8 @@ namespace Timberfall
             if (!GateArm.BogOpen && transform.position.z < Terra.BOGZ + 3f && transform.position.x < Terra.PASS && vel.z < 0) { vel.z = 2f; pushed = true; }
             if (gs != null && gs.Rank < 1 && transform.position.x < Terra.GATE + 3f && vel.x < 0) { vel.x = 2f; pushed = true; }
             if (!Terra.CinderOpen && transform.position.x > Terra.PASS - 3f && vel.x > 0) { vel.x = -2f; pushed = true; }
+            if (!Terra.PuffOpen && transform.position.z > Terra.PUFFZ - 3f && transform.position.x < Terra.EastX && vel.z > 0) { vel.z = -2f; pushed = true; }
+            if (!Terra.FrostOpen && transform.position.z > Terra.FROSTZ - 3f && transform.position.x < Terra.EastX && vel.z > 0) { vel.z = -2f; pushed = true; }
             if (pushed) Compat.SetVel(rb, vel);
 
             // a gentle hand that rights a tipped truck, and a reset if it lands on its roof

@@ -32,6 +32,7 @@ namespace Timberfall
         float stepDist, lastLook;
         // hot scree (v0.18): what the controller's feet touched in the last move
         bool footScree, footSolid, footFirm, sliding;
+        bool footIce; Vector3 iceN = Vector3.up, iceSlide;   // the Ice Run's chute (v0.21): you slide down it
         Vector3 screeN = Vector3.up, slide;
         float screeT = 9f;
         const float ScreeY = 0.69f;   // ground steeper than about 46 degrees on Cinderpeak is loose scree
@@ -41,6 +42,8 @@ namespace Timberfall
         public const int TAxe = 0, TSaw = 1, TPike = 2, TStrap = 3, TSeeds = 4, TLantern = 5, ToolCount = 6;
         public int tool;
         public float toolPopT;   // how long the hotbar keeps showing the tool's name after you switch
+        public float pep;        // apple pep (v0.21): seconds of faster running left
+        public Vector3 iceVel;   // your slide on the frozen lake (v0.21)
         readonly Transform[] tpTool = new Transform[ToolCount], fpTool = new Transform[ToolCount];
         int builtAxeTier = -1; bool builtHickory;
         static readonly Btn[] ToolKeys = { Btn.N1, Btn.N2, Btn.N3, Btn.N4, Btn.N5, Btn.N6 };
@@ -93,11 +96,17 @@ namespace Timberfall
         }
 
         public bool LanternHeld { get { return tool == TLantern && driving == null; } }
-        float SwingLen { get { return gs.Has("hickory") ? 0.3f : 0.38f; } }
+        float SwingLen { get { return gs.Has("hickory") ? 0.42f : 0.55f; } }   // v0.22: a slower, heavier swing
         Transform hat, hatBrim, bandana;
         MeshRenderer shirtR;
 
         public string tip = "", info = "";
+        // sharpening (v0.23): R at a grindstone, or anywhere with a pocket whetstone
+        public float sharpenT, sharpenLen;
+        float sharpenTick;
+        Grindstone sharpenAt;
+        // hauling weight (v0.23): what the cart you pull weighs, checked a few times a second
+        float cargoMass, cargoCheckT;
         public float Yaw { get { return yaw; } }
         public void SetPose(Vector3 p, float y) { Teleport(p); yaw = y; }
         public bool FirstPerson { get { return zoom < 0.6f; } }
@@ -283,6 +292,7 @@ namespace Timberfall
             if (GameInput.Down(Btn.G)) Strap();
             if (GameInput.Down(Btn.T)) Tip();
             if (GameInput.Down(Btn.R) && placing) placeYaw += 90f;
+            else if (GameInput.Down(Btn.R) && driving == null && zip == null) Sharpen();
             if (GameInput.Down(Btn.Q) && driving == null && !placing) PlantSeed();
             if (GameInput.Down(Btn.Z)) CycleSeed();
             if (driving == null && zip == null)
@@ -311,6 +321,7 @@ namespace Timberfall
             if (placing) UpdatePlacing();
             else Mouse(dt);
 
+            if (sharpenT > 0) SharpenTick(dt);
             if (swing >= 0)
             {
                 swing += dt;
@@ -327,7 +338,9 @@ namespace Timberfall
             Vector3 f = rot * Vector3.forward, r = rot * Vector3.right;
             float mz = (GameInput.Held(Btn.W) || GameInput.Held(Btn.Up) ? 1 : 0) - (GameInput.Held(Btn.S) || GameInput.Held(Btn.Down) ? 1 : 0);
             float mx = (GameInput.Held(Btn.D) || GameInput.Held(Btn.Right) ? 1 : 0) - (GameInput.Held(Btn.A) || GameInput.Held(Btn.Left) ? 1 : 0);
-            float speed = (GameInput.Held(Btn.Shift) ? 9.5f : 5.5f) * (crouch ? 0.5f : 1f) * (pulling != null ? 0.85f : 1f);
+            float speed = (GameInput.Held(Btn.Shift) ? 9.5f : 5.5f) * (crouch ? 0.5f : 1f) * HaulMult(dt);
+            // apple pep (v0.21): an apple from the meadow's trees makes you run about a third faster for a while
+            if (pep > 0f) { pep -= dt; speed *= 1.35f; }
             if (Terra.InBog(transform.position) && !PlankMat.Near(transform.position, 2.6f)) speed *= 0.75f;   // sticky mud
             var move = (f * mz + r * mx);
             if (move.sqrMagnitude > 1) move.Normalize();
@@ -360,6 +373,20 @@ namespace Timberfall
                 slide = Vector3.MoveTowards(slide, Vector3.zero, dt * (cc.isGrounded ? 30f : 4f));
             }
             sliding = screeT < 0.25f;
+            // the Ice Run (v0.21): on its glassy floor you slide downhill, faster and faster, steering a little
+            bool onRun = footIce;
+            footIce = false;
+            if (onRun)
+            {
+                var down = Vector3.ProjectOnPlane(Vector3.down, iceN).normalized;
+                iceSlide = Vector3.MoveTowards(iceSlide, down * 17f, dt * 9f);
+                move *= 0.35f;
+            }
+            else iceSlide = Vector3.MoveTowards(iceSlide, Vector3.zero, dt * (cc.isGrounded ? 7f : 1.5f));
+            // the frozen lake (v0.21): your feet keep going where they were going, and turning takes a while
+            if (Terra.OnIce(transform.position) && cc.isGrounded) { iceVel = Vector3.Lerp(iceVel, move, dt * 1.1f); move = iceVel; }
+            else iceVel = move;
+            move += iceSlide;
             bool wasGrounded = cc.isGrounded;
             float fallSpeed = vy;
             cc.Move((move + slide + Vector3.up * vy) * dt);
@@ -382,6 +409,17 @@ namespace Timberfall
             }
             // the lava: Ashby hauls you out at the camp
             if (Volcano.I != null && Volcano.InLava(transform.position, 0.5f)) { slide = Vector3.zero; Volcano.I.Burned(this); return; }
+            // the north (v0.21): the Puffcap gap opens at Rank 1, the Frostpine line at Rank 3
+            if (!Terra.PuffOpen && transform.position.z > Terra.PUFFZ - 1f && transform.position.x < Terra.EastX)
+            {
+                Teleport(new Vector3(transform.position.x, transform.position.y, Terra.PUFFZ - 1f));
+                if (gs.toastT <= 0) gs.Toast("Puffcap Woods opens at Rank 1 (Journeyman)");
+            }
+            if (!Terra.FrostOpen && transform.position.z > Terra.FROSTZ - 1f && transform.position.x < Terra.EastX)
+            {
+                Teleport(new Vector3(transform.position.x, transform.position.y, Terra.FROSTZ - 1f));
+                if (gs.toastT <= 0) gs.Toast("Frostpine Heights opens at Rank 3 (Woodwright)");
+            }
             if (!GateArm.BogOpen && transform.position.z < Terra.BOGZ + 1f && transform.position.x < Terra.PASS)
             {
                 Teleport(new Vector3(transform.position.x, transform.position.y, Terra.BOGZ + 1f));
@@ -406,6 +444,11 @@ namespace Timberfall
             {
                 var c = hit.collider.GetComponent<Conveyor>();
                 if (c != null) belt = c;
+                // a bounce cap (v0.21): boing!
+                var bt = hit.collider.GetComponent<BounceTop>();
+                if (bt != null && bt.owner != null && vy <= 0.5f) { vy = bt.owner.power; bt.owner.Launch(this); }
+                var ice = hit.collider.GetComponent<IceFloor>();
+                if (ice != null && !ice.flat) { footIce = true; iceN = hit.normal; }
             }
             var r = hit.rigidbody;
             if (r != null && !r.isKinematic && r.mass < 60f && hit.moveDirection.y > -0.3f)
@@ -476,10 +519,91 @@ namespace Timberfall
             }
         }
 
+        // ---------- weight (v0.23) ----------
+        // 0 for a light log, 1 for the biggest trunks. Dragging a heavy one slows you right down.
+        public static float Heaviness(float mass) { return Mathf.InverseLerp(15f, 160f, mass); }
+        public static string WeightWord(float mass)
+        {
+            float k = Heaviness(mass);
+            return k < 0.12f ? "light" : k < 0.4f ? "hefty" : k < 0.75f ? "heavy" : "very heavy";
+        }
+
+        // How much your load slows you: a held log by its weight, a pulled cart by what's on it.
+        // The hauling harness halves the slowdown.
+        float HaulMult(float dt)
+        {
+            float slow = 0f;
+            if (held != null && held.rb != null) slow = 0.6f * Heaviness(held.rb.mass);
+            if (pulling != null)
+            {
+                cargoCheckT -= dt;
+                if (cargoCheckT <= 0f)
+                {
+                    cargoCheckT = 0.4f; cargoMass = 0f;
+                    foreach (var c in pulling.Cargo()) if (c != null && c.rb != null) cargoMass += c.rb.mass;
+                }
+                slow = 0.12f + 0.5f * Mathf.InverseLerp(0f, 400f, cargoMass);
+            }
+            if (gs != null && gs.Has("harness")) slow *= 0.5f;
+            return 1f - slow;
+        }
+
+        // ---------- sharpening (v0.23) ----------
+        void Sharpen()
+        {
+            if (sharpenT > 0 || held != null || placing) return;
+            if (gs.NeverDulls) { gs.Toast("The Emberglass edge never dulls"); return; }
+            var g = Grindstone.Near(transform.position, 2.6f);
+            if (g == null && !gs.Has("whetstone"))
+            {
+                gs.Toast("Sharpen at a grindstone (Fennick's yard or your plot), or buy a pocket whetstone");
+                return;
+            }
+            if (gs.dull < 0.02f) { gs.Toast("Your axe is already sharp"); return; }
+            if (tool != TAxe) SelectTool(TAxe);
+            swing = -1f;
+            sharpenAt = g;
+            sharpenLen = sharpenT = g != null ? 1.2f : 2.6f;
+            sharpenTick = 0f;
+            gs.Toast(g != null ? "Sharpening on the grindstone..." : "Working the whetstone along the edge...");
+        }
+
+        void SharpenTick(float dt)
+        {
+            sharpenT -= dt;
+            sharpenTick -= dt;
+            if (sharpenAt != null) sharpenAt.Spin();
+            if (sharpenTick <= 0f)
+            {
+                sharpenTick = 0.3f;
+                Sfx.Play("rasp", 0.55f);
+                var at = sharpenAt != null ? sharpenAt.transform.position + Vector3.up * 0.9f : transform.position + Quaternion.Euler(0, yaw, 0) * Vector3.forward * 0.6f + Vector3.up * 1.1f;
+                FX.Sparkle(at);
+            }
+            if (sharpenT <= 0f)
+            {
+                sharpenT = 0f;
+                gs.dull = 0f;
+                sharpenAt = null;
+                Sfx.Play("tick", 0.9f);
+                gs.Toast("Razor sharp again");
+            }
+        }
+
         void Chop()
         {
-            if (swing >= 0 || held != null || driving != null || placing) return;
+            if (swing >= 0 || held != null || driving != null || placing || sharpenT > 0) return;
             swing = 0;
+        }
+
+        // how hard the tool in hand bites into this wood
+        float PowerOn(WoodSegment seg)
+        {
+            float power = gs.AxePower * (tool == TSaw ? 2.2f : gs.EdgeMult);
+            if (seg.kind == WoodKind.Willow && gs.axeTier < 2) power *= 0.15f;
+            if (seg.kind == WoodKind.Frost && gs.axeTier < 2) power *= 0.15f;
+            if (seg.kind == WoodKind.Ember && gs.axeTier < 3) power *= 0.15f;
+            return power;
         }
 
         void Hit()
@@ -489,15 +613,15 @@ namespace Timberfall
             var seg = CuttableAt(h);
             if (seg == null) return;
             var tree = seg.GetComponentInParent<TreeRoot>();
-            float power = gs.AxePower;
-            if (tool == TSaw)
+            // the bucksaw is for logs on the ground: much faster than the axe there, useless on standing trees
+            if (tool == TSaw && tree != null) { if (gs.toastT <= 0) gs.Toast("The bucksaw is for logs on the ground. Press 1 for the axe"); return; }
+            float power = PowerOn(seg);
+            if (gs.toastT <= 0)
             {
-                // the bucksaw is for logs on the ground: much faster than the axe there, useless on standing trees
-                if (tree != null) { if (gs.toastT <= 0) gs.Toast("The bucksaw is for logs on the ground. Press 1 for the axe"); return; }
-                power = gs.AxePower * 2.2f;
+                if (seg.kind == WoodKind.Willow && gs.axeTier < 2) gs.Toast("Glowcap willow barely notices. It needs a steel axe");
+                if (seg.kind == WoodKind.Frost && gs.axeTier < 2) gs.Toast("Frostpine is frozen hard. It needs a steel axe");
+                if (seg.kind == WoodKind.Ember && gs.axeTier < 3) gs.Toast("Emberwood barely scorches. It needs the Ridgeforged axe");
             }
-            if (seg.kind == WoodKind.Willow && gs.axeTier < 2) { power *= 0.15f; if (gs.toastT <= 0) gs.Toast("Glowcap willow barely notices. It needs a steel axe"); }
-            if (seg.kind == WoodKind.Ember && gs.axeTier < 3) { power *= 0.15f; if (gs.toastT <= 0) gs.Toast("Emberwood barely scorches. It needs the Ridgeforged axe"); }
             // the starbloom (v0.19) sleeps until the Five Lanterns are lit: the axe just rings off it
             if (seg.kind == WoodKind.Star && tree != null && !Hollow.Bloomed(gs))
             {
@@ -506,9 +630,18 @@ namespace Timberfall
                 if (gs.toastT <= 0) gs.Toast("The axe rings off bark as hard as glass. The shrine's lanterns might wake it");
                 return;
             }
+            // v0.23: the deeper the notch, the deeper the thunk (and the more chips fly)
+            float cy; var pre = seg.CutNear(h.point, out cy);
+            float depth = Mathf.Clamp01((pre != null ? pre.depth : 0f) + seg.PerHit(power));
             seg.Hit(h.point, power, transform.position);
-            FX.Chips(h.point, Woods.Ring(seg.kind, seg.bonus), 8, 5f);
-            Sfx.Play(tool == TSaw ? "rasp" : "chop");
+            FX.Chips(h.point, Woods.Ring(seg.kind, seg.bonus), 6 + Mathf.RoundToInt(depth * 8f), 4f + depth * 3f);
+            if (tool == TSaw) Sfx.Play("rasp");
+            else
+            {
+                Sfx.Play("chop", 0.7f);
+                Sfx.Play(depth < 0.4f ? "thunk0" : depth < 0.75f ? "thunk1" : "thunk2", 0.9f);
+                gs.Wear();
+            }
             if (tree != null)
             {
                 tree.Shake();
@@ -516,7 +649,7 @@ namespace Timberfall
                 if (Features.On("juice") && tree.trunk != null && !tree.felled)
                     FX.Leaves(tree.trunk.transform.TransformPoint(0, tree.trunk.L, 0), Woods.Leaf(tree.kind, Random.Range(0, 5)), 3, 1.6f);
             }
-            Shake(tool == TSaw ? 0.05f : 0.1f);
+            Shake(tool == TSaw ? 0.05f : 0.15f);   // v0.22: a heavier thunk to match the slower swing
         }
 
         void TryGrab()
@@ -555,7 +688,8 @@ namespace Timberfall
             var pv = rb.GetPointVelocity(gp);
             float m = rb.mass;
             rb.AddForceAtPosition(((target - gp) * 60f - pv * (crouch ? 14f : 8f)) * m, gp);
-            rb.AddForce(-Physics.gravity * m * 0.85f);
+            // v0.23: heavy logs are only half lifted, so their far end drags along the ground
+            rb.AddForce(-Physics.gravity * m * Mathf.Lerp(0.85f, 0.5f, Heaviness(m)));
             if (crouch) rb.angularVelocity *= 0.9f;
             if ((target - gp).magnitude > 6f) Drop();
         }
@@ -858,7 +992,7 @@ namespace Timberfall
                 bool nearBench = gs.workbench != null && FlatDist(gs.workbench.transform.position, held.transform.position) < 3f;
                 tip = nearBench ? (held.plank ? "Drop the planks onto the bench" : "The bench only takes planks")
                     : nearMachine ? "Lift it over the hopper to feed the machine" : "Let go to drop · drop onto a cart, the conveyor or a hopper";
-                info = held.Label() + " · worth about " + held.Value() + " coins";
+                info = held.Label() + " · " + WeightWord(held.rb != null ? held.rb.mass : 0f) + " · worth about " + held.Value() + " coins";
                 return;
             }
             var pv = driving != null ? driving : pulling;
@@ -887,12 +1021,17 @@ namespace Timberfall
                     float y; var cut = seg.CutNear(h.point, out y);
                     tip = (cut != null ? "Click to cut deeper" : "Click to start a new cut here") + (p != null ? " · hold to grab" : "");
                     string what = p != null ? p.Label() : Woods.Name(seg.kind) + (seg.branch ? " branch" : " trunk");
-                    info = what + (cut != null ? " · cut " + Mathf.Min(99, Mathf.RoundToInt(cut.depth * 100)) + "% deep" : p != null ? " · worth about " + p.Value() : "");
+                    // v0.22: chopping is slow, so say how many swings are left and what the wood is worth
+                    int left = seg.SwingsLeft(cut != null ? cut.depth : 0f, PowerOn(seg));
+                    string swings = left == 1 ? "1 more swing" : left + " more swings";
+                    info = what + (cut != null ? " · cut " + Mathf.Min(99, Mathf.RoundToInt(cut.depth * 100)) + "% · " + swings : " · " + swings) + (p != null ? " · worth about " + p.Value() : "");
                     return;
                 }
-                if (p != null) { tip = "Click and hold to grab"; info = p.Label() + " · worth about " + p.Value(); return; }
+                if (p != null) { tip = "Click and hold to grab"; info = p.Label() + " · " + WeightWord(p.rb != null ? p.rb.mass : 0f) + " · worth about " + p.Value(); return; }
             }
+            if (sharpenT > 0) { tip = "Sharpening..."; info = "Edge " + Mathf.RoundToInt(100f * Mathf.Lerp(gs.Edge, 1f, 1f - sharpenT / Mathf.Max(0.01f, sharpenLen))) + "%"; return; }
             if (FlatDist(transform.position, gs.shopPoint) < 3.2f) { tip = "Press E to shop"; info = "Fennick & Bram: tools and machines"; return; }
+            if (Grindstone.Near(transform.position, 2.6f) != null) { tip = gs.NeverDulls ? "The Emberglass edge never dulls" : "Press R to sharpen your axe"; info = "Grindstone · your edge is at " + Mathf.RoundToInt(gs.Edge * 100f) + "%"; return; }
             if (NearBench()) { tip = "Drop planks on the bench · E changes the recipe"; info = gs.workbench.BenchStatus; return; }
             if (ZipLine.I != null && FlatDist(transform.position, ZipLine.I.boardPoint) < 3f) { tip = "Press E to ride the zip-line down"; info = "Whistlecliff lookout"; return; }
             if (Volcano.I != null && Volcano.I.Prompt(this, out tip, out info)) return;

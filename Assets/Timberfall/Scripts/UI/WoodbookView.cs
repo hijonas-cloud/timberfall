@@ -6,8 +6,8 @@ namespace Timberfall
     // Part of my "Rare trees and the Woodbook" addition (Extras). See INVENTED.md.
     public static class WoodbookView
     {
-        static readonly string[] TreeIcon = { "tree_apple", "tree_pine", "tree_birch", "tree_willow", "tree_ember", "tree_star" };
-        static readonly string[] Where = { "All over the meadow", "All over the meadow", "Past the Whistlecliff gate (Rank 1)", "Mirelight Bog (Rank 2)", "Cinderpeak's ledges, past Cinder Pass (Rank 3)", "Starfall Hollow, the only one" };
+        static readonly string[] TreeIcon = { "tree_apple", "tree_pine", "tree_birch", "tree_willow", "tree_ember", "tree_star", "tree_puff", "tree_frost" };
+        static readonly string[] Where = { "All over the meadow · chop it and apples fall", "All over the meadow", "Whistlecliff Ridge (Rank 1) · fell in a gust: Windswept", "Mirelight Bog (Rank 2) · fell at night: Moonlit", "Cinderpeak's ledges, past Cinder Pass (Rank 3)", "Starfall Hollow, the only one", "Puffcap Woods (Rank 1) · bounce it: Boinged", "Frostpine Heights (Rank 3) · down the Ice Run: Ice-cured" };
 
         public static void Draw(float W, float H, GameState gs)
         {
@@ -26,7 +26,7 @@ namespace Timberfall
             {
                 var kind = (WoodKind)k;
                 float y = lr.y + 38 + k * rowH;
-                bool known = kind == WoodKind.Ember ? gs.Has("seen_ember") : kind == WoodKind.Star ? gs.Has("seen_starbloom") : true;
+                bool known = kind == WoodKind.Ember ? gs.Has("seen_ember") : kind == WoodKind.Star ? gs.Has("seen_starbloom") : kind == WoodKind.Puff ? gs.Has("area_puff") : kind == WoodKind.Frost ? gs.Has("area_frost") : true;
                 Icons.Draw(new Rect(lr.x + 12, y, isz, isz), TreeIcon[k], known ? 1f : 0.9f, !known);
                 if (!known)
                 {
@@ -34,6 +34,8 @@ namespace Timberfall
                     GUI.Label(new Rect(lr.x + 86, y + 2, lr.width - 100, 24), "???", Ui.Get("h3"));
                     GUI.Label(new Rect(lr.x + 86, y + 26, lr.width - 100, 34), kind == WoodKind.Star
                         ? "Marrow swears a star fell on the north hill long ago, and something grew where it landed."
+                        : kind == WoodKind.Puff ? "Up the Northway, past the gap in the north wall, the trees are... soft? (Rank 1)"
+                        : kind == WoodKind.Frost ? "Snow lies all year at the top of the Northway (Rank 3)."
                         : "Something smoulders past Cinder Pass, east of the Exchange (Rank 3).", Ui.Get("tiny"));
                     continue;
                 }

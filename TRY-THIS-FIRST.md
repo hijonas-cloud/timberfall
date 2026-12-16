@@ -2,6 +2,15 @@
 
 A 10-minute tour of the demo.
 
+New in v0.23.0: your axe dulls (R at a grindstone sharpens it: Fennick's yard or your plot), heavy logs slow you down (the hauling harness helps), and every chop thunks and creaks. v0.22.0: chopping is slower and heavier. A pine takes 12 swings with the flint hatchet, 7 with iron, 4 with steel, and every tree pays 1.5 times as much. Aim at a trunk to see swings left. (v0.21.0 added the north and a trick for every forest; the tour below still applies.)
+
+- A new game now shows a first-day checklist under your rank card. Follow it.
+- Chop an apple tree. Apples fall out: walk over one and you run faster for 20 seconds.
+- At Rank 1, take the Northway (the signpost west of your plot lane on the main road) north through the gap into Puffcap Woods. Jump on an orange bounce cap. Then cut a puffwood log and throw it onto one: it comes out Boinged (+50%).
+- On the ridge, chop a windbirch nearly through, wait for the gust warning, then finish it: Windswept (+50%). In the bog, fell willow at night: Moonlit (+50%).
+- At Rank 3, keep going north to Frostpine Heights. Push a frostpine log into the top of the Ice Run and watch it fly into the catch pen (Ice-cured, +50%). Then ride the run yourself, and try driving on the frozen lake.
+- With Esc > Extras > Test shortcuts on, Shift+P gives 100 rep, so you can reach the north quickly.
+
 New in v0.20.0: the goals ledger. Press L, and look under your rank card for the goal you're working on.
 
 New in v0.19.0: a secret. There is a hidden place somewhere on the north hill. (Spoiler below in the numbered steps.)

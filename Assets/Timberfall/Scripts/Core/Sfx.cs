@@ -23,6 +23,8 @@ namespace Timberfall
             Make("coin", 1300, 1900, 0.12f, 0.15f, false);
             Make("buy", 660, 990, 0.25f, 0.2f, false);
             Make("jump", 300, 520, 0.12f, 0.12f, false);
+            Make("boing", 170, 640, 0.38f, 0.32f, false);   // a bounce cap (v0.21)
+            Noise("crunch", 0.12f, 0.35f, 0.4f, 1.4f);       // eating an apple (v0.21)
             Noise("step", 0.07f, 0.22f, 0.15f, 3f);
             Make("tick", 1100, 800, 0.05f, 0.12f, false);
             Noise("rasp", 0.22f, 0.3f, 0.55f, 0.8f);
@@ -41,6 +43,10 @@ namespace Timberfall
             Noise("sizzle", 0.7f, 0.22f, 0.85f, 1.6f);
             rumble = Source(true); rumble.clip = RumbleLoop(); rumble.volume = 0; rumble.Play();
             Store("chime", Chime());
+            // v0.23: a woody thunk under every axe hit, lower as the notch gets deeper
+            Store("thunk0", Thunk(150f, 11));
+            Store("thunk1", Thunk(118f, 12));
+            Store("thunk2", Thunk(88f, 13));
         }
 
         AudioSource Source(bool loop)
@@ -89,6 +95,28 @@ namespace Timberfall
             var c = AudioClip.Create(name, data.Length, 1, Rate, false);
             c.SetData(data, 0);
             clips[name] = c;
+        }
+
+        // An axe biting into a trunk: a woody knock (a falling sine with a fast decay) under a short, dull
+        // crunch of noise. f0 sets the pitch: deeper cuts sound lower and heavier.
+        static float[] Thunk(float f0, int seed)
+        {
+            int n = Mathf.RoundToInt(0.26f * Rate);
+            var data = new float[n];
+            var rng = new System.Random(seed);
+            float phase = 0f, y = 0f;
+            for (int i = 0; i < n; i++)
+            {
+                float t = (float)i / Rate;
+                float f = f0 * (0.55f + 0.45f * Mathf.Exp(-t * 30f));
+                phase += 2 * Mathf.PI * f / Rate;
+                float body = (Mathf.Sin(phase) + 0.35f * Mathf.Sin(phase * 2.03f)) * Mathf.Exp(-t * 16f);
+                y += ((float)rng.NextDouble() * 2f - 1f - y) * 0.25f;
+                float crunch = y * Mathf.Exp(-t * 55f) * 1.6f;
+                float attack = Mathf.Clamp01(t * 600f);
+                data[i] = (body * 0.55f + crunch) * attack * 0.6f;
+            }
+            return data;
         }
 
         // A putt-putt engine note that loops seamlessly: 30 cycles of 75 Hz with 15 cylinder pulses.

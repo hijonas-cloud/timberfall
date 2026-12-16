@@ -1,5 +1,65 @@
 # Changelog
 
+## v0.23.0 — heavy logs, a dulling axe, and chops you can feel (2026-12-16)
+
+Not run in Unity yet.
+
+- **Axe wear.** Every hit wears the edge a little. A dull axe still cuts, but at 60% of its bite. The flint hatchet goes dull in about 4 pines, iron in about 12, steel in about 45, and the Ridgeforged axe hardly ever. **The Emberglass axe never dulls.** A new axe head comes sharp.
+  - **Sharpening:** stand by a **grindstone** and press **R** (1.2 s). There's one in Fennick's yard and one in the corner of your plot. A **pocket whetstone** (250) lets you sharpen anywhere with R, but it takes 2.6 s.
+  - A small bar under the axe slot shows your edge: green, then amber, then red. You get a toast at half-dull and at blunt.
+- **Weight.** Logs are light, hefty, heavy or very heavy (shown when you look at one). Carrying a heavy log slows you down a lot (up to 60% slower), and its far end drags along the ground. Pulling a loaded handcart slows you by what's on it. The new **hauling harness** (900, Journeyman) halves the slowdown. Trucks and wagons feel like a relief.
+- **Every hit has weight.**
+  - A low, woody thunk under each chop, and it gets deeper as the cut goes deeper. More chips fly as the cut deepens.
+  - The notch grows taller as you cut and has a dark groove in the middle.
+  - The tree creaks at 60% and again, louder and further over, at 85%.
+  - When you cut through, the tree doesn't drop right away. It groans and tips over for about a second ("Creeeak... stand clear!"), and then it falls.
+
+## v0.22.0 — slow, weighty chopping (2026-12-16)
+
+Every tree should feel like a small job worth finishing, and every new axe should feel like a big jump. Not run in Unity yet.
+
+- **Slower swing.** A swing takes 0.55 s (was 0.38 s), 0.42 s with the hickory handle. Each hit shakes the camera a little harder.
+- **Smaller bites.** Swings through a full pine trunk, by axe: flint hatchet **12**, iron **7**, steel **4**, Ridgeforged **3**, Emberglass **2** (it was 5, 4, 3, 2, 2). Branches come off in about half the swings of a trunk.
+- **Every axe says what it buys you.** The shop text and the toast when you fit a new head say how many swings a pine now takes, and how many it took before.
+- **Trees are worth more.** All wood pays 1.5 times as much as before. Reputation from sales is one point per 300 coins (was 200), so you rank up per tree at the same pace.
+- **Swings left.** Aim at a trunk or branch and the info line shows how many swings are left and what the wood is worth.
+
+| Swings to fell | Flint | Iron | Steel | Ridge | Ember |
+|---|---|---|---|---|---|
+| Pine, apple, birch | 12–13 | 7 | 4 | 3 | 2 |
+| Puffwood | 11 | 6 | 4 | 3 | 2 |
+| Glowcap willow | — | — | 5 | 4 | 3 |
+| Frostpine | — | — | 7 | 5 | 4 |
+| Emberwood | — | — | — | 5 | 3 |
+
+## v0.21.0 — the north, and a trick for every forest (2026-12-16)
+
+The world nearly doubles, every forest plays differently, and the first hour is friendlier. None of this has run in Unity yet: tell me what looks or feels off.
+
+- **A bigger world: the north.** A new road, the **Northway**, leaves the main road west of your plot (signpost "NORTHWAY ^"), cuts through the valley's north wall in a narrow gap and runs on to two new areas. The world now reaches 340 m north instead of 120 m.
+- **Puffcap Woods (Rank 1).** A forest of giant mushrooms past the Puffcap gap. Their stalks are **puffwood** (2 times plain wood): soft (quick to chop), light (logs bounce, tumble and throw far), and every hit puffs out spores. Orange **bounce caps** on the ground throw you about 6 m into the air, and they bounce logs, carts and trucks too.
+- **Frostpine Heights (Rank 3).** Snow up a long slope to a plateau, with tall **frostpine** (6 times plain wood, needs the steel axe) and snow falling around you.
+  - **The Ice Run:** an 80 m chute of glassy ice from the plateau down to a catch pen by the Northway. Push logs in at the top and they slide all the way down at speed. You can ride it yourself.
+  - **The frozen lake:** flat ice where your feet keep sliding and trucks barely grip.
+  - The **Frostpine lodge** and a warm fire beside the catch pen.
+- **A trick for every forest (prize wood).** Do the forest's trick and that wood is worth **+50%**. Its name shows on the sell pop and the price tag.
+
+  | Wood | Trick | Prize name |
+  | --- | --- | --- |
+  | Windbirch | Fell it during a gust (chop it nearly through, wait for the gust, finish it) | Windswept |
+  | Glowcap willow | Fell it at night | Moonlit |
+  | Puffwood | Bounce the log off a bounce cap | Boinged |
+  | Frostpine | Send the log down the whole Ice Run | Ice-cured |
+
+- **Apples.** Chopping an apple tree shakes up to 3 apples out of its crown. Walk over one to eat it: 20 seconds of **apple pep** (you run about a third faster). The HUD shows the time left.
+- **Arrival cards.** The first time you walk into each area its name comes up big, with one line on its trick.
+- **First-day guide.** A checklist on the HUD for a new game: grab the cart, sell at the Exchange, fell a tree, carry a log, buy something, finish Auntie Plume's first order. Each step pays 25 coins and the whole list 100 more. Saves already past the first order skip it. Switch: Esc > Extras > First-day guide.
+- **Sale pops.** Every sale floats its price up from the bottom of the screen, big and gold, with what you sold. Prize and dense wood get a cream tag, and a quick run of sales counts up ("haul x4").
+- **A quicker start.** The flint hatchet hits harder (a pine trunk is about 5 hits, was 7) and the iron axe a little harder (about 4, was 5). Everything later is unchanged, so the long climb stays slow.
+- **New delivery jobs:** puffwood for Bram's fence posts (Rank 1), Boinged puffwood for Tamsin's porch (Rank 1), Ice-cured frostpine for Auntie Plume's mantel (Rank 3). Market rushes can now be for puffwood or frostpine.
+- **Map and Woodbook.** The map grows north once you've been to Puffcap Woods, with five new places (Puffcap gap, Frostpine gate, the catch pen and lodge, the top of the Ice Run, the frozen lake) and the Ice Run dotted in. The Woodbook has rows for puffwood and frostpine, and each wood's row names its trick.
+- **Old saves** load as before. The valley is unchanged except for the trees that stood on the new road. The "Valley walker" goal now counts 12 places and "Every grain" all 8 woods.
+
 ## v0.20.0 — the goals ledger (2026-12-06)
 
 Long goals for the whole game, so there's always something to work towards between one rank and the next.

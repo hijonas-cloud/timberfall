@@ -60,6 +60,11 @@ namespace Timberfall
             if (ledger && !Features.On("ledger")) ledger = false;
             if (started && GameState.I != null && Player.I != null) MapView.Tick(GameState.I, Player.I.transform.position);
             if (started && GameState.I != null) Ledger.Tick(GameState.I);
+            // v0.21: arrival cards, the first-day guide and the sale pops
+            if (started && GameState.I != null && Player.I != null) Areas.Tick(GameState.I, Player.I.transform.position);
+            if (started && GameState.I != null) Guide.Tick(GameState.I);
+            if (GameState.I != null)
+                for (int i = GameState.I.pops.Count - 1; i >= 0; i--) { GameState.I.pops[i].t -= Time.deltaTime; if (GameState.I.pops[i].t <= 0f) GameState.I.pops.RemoveAt(i); }
             bool lockIt = Playing;
             Cursor.lockState = lockIt ? CursorLockMode.Locked : CursorLockMode.None;
             Cursor.visible = !lockIt;
@@ -156,7 +161,7 @@ namespace Timberfall
             { "Wheel", "zoom between first and third person" }, { "1 to 6", "pick a tool: axe, bucksaw, pike, strap, seeds, lantern" },
             { "Click", "use the tool in your hand (chop, saw, hook, strap, plant)" }, { "Hold click", "grab loose wood (crouch to steady it)" },
             { "E", "use: shop, workbench recipe, drive Clementine or the wagon, zip-line" }, { "Space", "while driving: brake (handbrake slides the back)" }, { "Click", "while driving a truck: horn" }, { "F", "pull the cart, hitch the trailer" }, { "G", "strap the load" },
-            { "T", "tip the load onto the sell conveyor" }, { "R", "turn something you're placing" }, { "Q / Z", "plant a seed / pick the seed type (or press 5 twice)" },
+            { "T", "tip the load onto the sell conveyor" }, { "R", "sharpen your axe (at a grindstone) or turn something you're placing" }, { "Q / Z", "plant a seed / pick the seed type (or press 5 twice)" },
             { "M", "valley map" }, { "J", "Woodbook: woods and rare trees you've found" }, { "L", "goals ledger: long goals with bronze, silver and gold medals" }, { "Esc", "pause (Extras: switch my additions on or off)" }, { "P", "+1,000 coins (Shift+P: +100 rep), only with Extras > Test shortcuts on" },
         };
 
@@ -261,6 +266,8 @@ namespace Timberfall
                 case "pike": return new Meta(0, "#F1DCC0", "#5A3A24");
                 case "charm": return new Meta(0, "#DCEBCF", "#C9A13B");
                 case "hickory": return new Meta(0, "#F1DCC0", "#C99B62");
+                case "whetstone": return new Meta(0, "#E2E5E8", "#8C979B");
+                case "harness": return new Meta(2, "#F1DCC0", "#8A5A33");
                 case "lantern": return new Meta(0, "#DBE4EF", "#F2C14E");
                 case "flannel": return new Meta(3, "#DBE4EF", "#3E6B8C");
                 case "strap": return new Meta(2, "#F6DFC6", "#D9772B");
@@ -387,6 +394,13 @@ namespace Timberfall
                 Icons.Draw(new Rect(sr.x + 8, sr.y + 6, sw - 16, sw - 16), ToolIcon(i, gs, p), 1f, !own);
                 GUI.Box(new Rect(sr.x - 7, sr.y - 9, 26, 26), SlotKeys[i], Ui.Get("key"));
                 if (!own) Icons.Draw(new Rect(sr.xMax - 26, sr.yMax - 30, 22, 22), "lock");
+                // the axe's edge (v0.23): green when sharp, amber, then red as it dulls. R sharpens it at a grindstone.
+                if (i == Player.TAxe && !gs.NeverDulls)
+                {
+                    float e = gs.Edge;
+                    var ec = e > 0.6f ? new Color(0.42f, 0.69f, 0.33f) : e > 0.3f ? new Color(0.95f, 0.69f, 0.25f) : new Color(0.85f, 0.33f, 0.24f);
+                    Ui.Bar(new Rect(sr.x + 8, sr.yMax - 10, sw - 16, 6), e, ec);
+                }
                 if (i == Player.TSeeds)
                 {
                     var bc = new GUIContent("×" + gs.seeds[p.SeedSel]); float bw = Mathf.Max(24, Ui.Get("badge").CalcSize(bc).x);
@@ -429,6 +443,40 @@ namespace Timberfall
         }
 
         // ---------- HUD ----------
+        // Sale pops (v0.21): each sale's price rises from low in the middle of the screen, big and gold, with what
+        // was sold under it. Prize and dense wood glow; a quick run of sales counts up ("haul x4").
+        static GUIStyle popBig, popEdge;
+        void Pops(float W, float H, GameState gs)
+        {
+            if (gs.pops.Count == 0) return;
+            if (popBig == null)
+            {
+                popBig = new GUIStyle(Ui.Get("title")) { alignment = TextAnchor.MiddleCenter, fontSize = 44 };
+                popBig.normal.textColor = Shapes.Hex("#FFD66B");
+                popEdge = new GUIStyle(popBig); popEdge.normal.textColor = Shapes.Hex("#5A2E10");
+            }
+            for (int i = 0; i < gs.pops.Count; i++)
+            {
+                var pp = gs.pops[i];
+                float age = 1.8f - pp.t;
+                float a = Mathf.Clamp01(pp.t * 2.5f) * Mathf.Clamp01(age * 8f);
+                float pop = 1f + 0.35f * Mathf.Clamp01(1f - age * 5f);
+                float y = H * 0.66f - age * 46f - (gs.pops.Count - 1 - i) * 10f;
+                float x = W / 2 + (i % 2 == 0 ? -1f : 1f) * Mathf.Min(i, 2) * 40f;
+                var col = GUI.color; GUI.color = new Color(1, 1, 1, a);
+                var m0 = GUI.matrix;
+                GUIUtility.ScaleAroundPivot(new Vector2(pop, pop), new Vector2(x, y + 25));
+                var r = new Rect(x - 160, y, 320, 50);
+                for (int k = 0; k < 6; k++) { float an = k * Mathf.PI / 3f; GUI.Label(new Rect(r.x + Mathf.Cos(an) * 3f, r.y + Mathf.Sin(an) * 3f + 1f, r.width, r.height), pp.text, popEdge); }
+                GUI.Label(r, pp.text, popBig);
+                GUI.matrix = m0;
+                string sub = pp.sub + (pp.run >= 3 ? "  ·  haul x" + pp.run : "");
+                var sc = new GUIContent(sub); var ss = Ui.Get(pp.prize ? "pillCream" : "pillDark").CalcSize(sc);
+                GUI.Box(new Rect(x - ss.x / 2, y + 50, ss.x, 32), sc, Ui.Get(pp.prize ? "pillCream" : "pillDark"));
+                GUI.color = col;
+            }
+        }
+
         static GUIStyle shoutFill, shoutEdge;
         void Shout(float W, float H, GameState gs)
         {
@@ -510,6 +558,7 @@ namespace Timberfall
                 GUI.Label(new Rect(rankR.x + 14, rankR.y + 56, rankR.width - 28, 20), "Next: " + GameState.RankName[rk + 1] + ", " + GameState.RankPerk[rk + 1], ns);
             }
             if (Features.On("ledger")) GoalCard(new Rect(20, rankR.yMax + 10, 300, 72), gs);
+            Guide.Draw(new Rect(20, rankR.yMax + (Features.On("ledger") ? 92 : 10), 320, 0), gs);
 
             // clock
             string clock = DayNight.I != null ? DayNight.I.Clock : "";
@@ -576,6 +625,7 @@ namespace Timberfall
                 if (Wind.Sheltered(p.transform.position)) wd += " (sheltered)";
                 banner = banner == "" ? wd : wd + "   ·   " + banner;
             }
+            if (p != null && p.pep > 0f) banner = (banner == "" ? "" : banner + "   ·   ") + "Apple pep: " + Mathf.CeilToInt(p.pep) + " s";
             if (banner != "")
             {
                 var bc = new GUIContent(banner); var bs = Ui.Get("pillCream").CalcSize(bc);
@@ -603,6 +653,8 @@ namespace Timberfall
 
             // shout: a big word that pops in, wobbles and fades ("Timber!")
             if (gs.shoutT > 0 && !string.IsNullOrEmpty(gs.shout)) Shout(W, H, gs);
+            Areas.Draw(W, H);
+            Pops(W, H, gs);
 
             // hotbar: the toolbelt, numbered 1 to 6; while driving a truck, its dashboard instead
             if (p != null && p.driving != null && p.driving.engine != null) Dashboard(W, H, p.driving.engine);

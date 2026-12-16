@@ -2,6 +2,8 @@
 
 A cozy co-op lumber tycoon in Hollowmere valley. This project is the playable demo that grows into the full game.
 
+Since v0.21 the world runs north up the Northway to Puffcap Woods (giant mushrooms and bounce caps) and Frostpine Heights (the Ice Run and a frozen lake), and every forest has a trick that makes its wood worth +50%. See `CHANGELOG.md`.
+
 ## Open it
 
 1. Install **Unity Hub** from https://unity.com/download, then in Hub go to **Installs > Install Editor** and pick the latest **Unity 6** version (6000.x LTS). Tick "Microsoft Visual Studio Community" if you don't have a code editor.
@@ -48,8 +50,8 @@ Everything is built from code at runtime (`WorldBuilder`), so there are no prefa
 
 | Folder | What's in it |
 | --- | --- |
-| `Scripts/Core` | `GameState` (coins, rep, orders, shop), `Ledger` (the goals ledger), `GameInput` (old and new Input System), `Shapes` (blocky meshes, materials, signs), `FX`, `Sfx` |
-| `Scripts/World` | `Terra` (valley shape, road, plot and yard pads, the Cinder basin's ground), `Volcano` (Cinderpeak: the stair, lava, camp, shards), `Hollow` (Starfall Hollow: the secret glade and its shrine), `WorldBuilder`, `CommissionBoard`, `Wind`, `Windbreak`, `ZipLine`, `RoadEvents`, `DayNight`, `PlankMat`, `Bootstrap` |
+| `Scripts/Core` | `GameState` (coins, rep, orders, shop), `Ledger` (the goals ledger), `Areas` (arrival cards), `Guide` (the first-day checklist), `GameInput` (old and new Input System), `Shapes` (blocky meshes, materials, signs), `FX`, `Sfx` |
+| `Scripts/World` | `Terra` (valley shape, road, plot and yard pads, the Cinder basin's ground, the north's ground and the Northway), `North` (Puffcap Woods, bounce caps, Frostpine Heights, the Ice Run, the frozen lake), `Volcano` (Cinderpeak: the stair, lava, camp, shards), `Hollow` (Starfall Hollow: the secret glade and its shrine), `WorldBuilder`, `CommissionBoard`, `Wind`, `Windbreak`, `ZipLine`, `RoadEvents`, `DayNight`, `PlankMat`, `Bootstrap` |
 | `Scripts/Wood` | `TreeRoot`, `WoodSegment` (aimed cuts, splitting), `WoodPiece` (loose physics wood, value), `Crafting` (recipes, goods, commissions) |
 | `Scripts/Player` | `Player`: camera zoom, jump, crouch, chop, grab, carts, placement |
 | `Scripts/Vehicles` | `Vehicle`: handcart, ox wagon and trailer, straps, tipping. `Engine`: Clementine, the flatbed and the tractor (suspension, gears, steering, lights, engine sound) |
