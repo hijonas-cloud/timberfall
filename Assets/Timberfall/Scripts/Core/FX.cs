@@ -75,6 +75,12 @@ namespace Timberfall
                 new Vector3(Random.Range(-0.5f, 0.5f), Random.Range(0.8f, 2f), Random.Range(-0.5f, 0.5f)), Random.Range(1.2f, 2.2f), 4, -999f);
         }
 
+        // A snowflake that drifts down, swaying, and settles (Frostpine Heights, v0.21).
+        public static void Snow(Vector3 at)
+        {
+            Add(at, Vector3.one * Random.Range(0.06f, 0.11f), Shapes.Mat("#FFFFFF"), new Vector3(Random.Range(-0.4f, 0.4f), -0.5f, Random.Range(-0.4f, 0.4f)), Random.Range(4f, 6f), 3, -999f);
+        }
+
         public static void Coin(Vector3 at, Vector3 v, float floorY)
         {
             Add(at, new Vector3(0.28f, 0.05f, 0.28f), Shapes.Mat("#F2C14E", 0.6f, 0.5f), v, 2.4f, 2, floorY);

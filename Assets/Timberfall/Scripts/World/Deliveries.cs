@@ -47,6 +47,10 @@ namespace Timberfall
                 new Job { who = "Tamsin", what = "dense logs for a new railing", spot = "lookout", need = 4, pay = 1100, rep = 25, rank = 1, test = p => Log(p) && p.Bonus > 0, can = s => s.densifier != null },
                 new Job { who = "Old Wick", what = "glowcap willow logs for new lamps", spot = "bog", need = 3, pay = 1600, rep = 30, rank = 2, test = p => Log(p) && p.Kind == WoodKind.Willow },
                 new Job { who = "Ashby", what = "emberwood logs to stoke the forge", spot = "camp", need = 3, pay = 3000, rep = 40, rank = 3, test = p => Log(p) && p.Kind == WoodKind.Ember },
+                // v0.21: the north's woods
+                new Job { who = "Bram", what = "puffwood logs for springy fence posts", spot = "shed", need = 4, pay = 700, rep = 15, rank = 1, test = p => Log(p) && p.Kind == WoodKind.Puff },
+                new Job { who = "Tamsin", what = "Boinged puffwood for a bouncy porch", spot = "lookout", need = 3, pay = 1000, rep = 20, rank = 1, test = p => Log(p) && p.Kind == WoodKind.Puff && p.Trait == 3 },
+                new Job { who = "Auntie Plume", what = "Ice-cured frostpine for a new mantel", spot = "plume", need = 3, pay = 2600, rep = 35, rank = 3, test = p => Log(p) && p.Kind == WoodKind.Frost && p.Trait == 4 },
             };
             d.AddSpot(root, "plume", "Plume's cottage", -34f, 42f, Cottage);
             d.AddSpot(root, "shed", "Bram's woodshed", 8f, -17f, Woodshed);

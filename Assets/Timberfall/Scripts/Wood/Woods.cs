@@ -2,23 +2,33 @@ using UnityEngine;
 
 namespace Timberfall
 {
-    public enum WoodKind { Apple, Pine, Birch, Willow, Ember, Star }
+    public enum WoodKind { Apple, Pine, Birch, Willow, Ember, Star, Puff, Frost }
 
     // Wood types: name, sell multiplier and colours (normal and densified).
     public static class Woods
     {
         public static string Name(WoodKind k)
         {
-            switch (k) { case WoodKind.Pine: return "Pine"; case WoodKind.Birch: return "Windbirch"; case WoodKind.Willow: return "Glowcap willow"; case WoodKind.Ember: return "Emberwood"; case WoodKind.Star: return "Starbloom"; default: return "Applewood"; }
+            switch (k) { case WoodKind.Pine: return "Pine"; case WoodKind.Birch: return "Windbirch"; case WoodKind.Willow: return "Glowcap willow"; case WoodKind.Ember: return "Emberwood"; case WoodKind.Star: return "Starbloom"; case WoodKind.Puff: return "Puffwood"; case WoodKind.Frost: return "Frostpine"; default: return "Applewood"; }
         }
-        public const int Count = 6;
-        public const int SeedKinds = 4;   // emberwood (v0.18) and starbloom (v0.19) drop no seeds: each grows in one place only
-        public static float Mult(WoodKind k) { return k == WoodKind.Birch ? 2.5f : k == WoodKind.Willow ? 4.5f : k == WoodKind.Ember ? 8f : k == WoodKind.Star ? 10f : 1f; }
+        public const int Count = 8;
+        public const int SeedKinds = 4;   // emberwood (v0.18), starbloom (v0.19), puffwood and frostpine (v0.21) drop no seeds: each grows in its own place only
+        // ---------- prize wood (v0.21) ----------
+        // Each forest has a trick, and wood cut the right way is worth half as much again:
+        // 1 Windswept (windbirch felled in a gust), 2 Moonlit (willow felled at night),
+        // 3 Boinged (puffwood bounced off a bounce cap), 4 Ice-cured (frostpine down the whole Ice Run).
+        public const float TraitMult = 1.5f;
+        public static string TraitName(int t)
+        {
+            switch (t) { case 1: return "Windswept"; case 2: return "Moonlit"; case 3: return "Boinged"; case 4: return "Ice-cured"; default: return ""; }
+        }
+
+        public static float Mult(WoodKind k) { return k == WoodKind.Birch ? 2.5f : k == WoodKind.Willow ? 4.5f : k == WoodKind.Ember ? 8f : k == WoodKind.Star ? 10f : k == WoodKind.Puff ? 2f : k == WoodKind.Frost ? 6f : 1f; }
 
         public static Material Bark(WoodKind k, float bonus)
         {
             if (bonus > 0) return Shapes.Mat("#4A2F1D");
-            switch (k) { case WoodKind.Pine: return Shapes.Mat("#6B4A2E"); case WoodKind.Birch: return Shapes.Mat("#ECE7DA"); case WoodKind.Willow: return Shapes.Mat("#3F4A44"); case WoodKind.Ember: return WoodTex.EmberBark; case WoodKind.Star: return WoodTex.StarBark; default: return Shapes.Mat("#7A4E2D"); }
+            switch (k) { case WoodKind.Pine: return Shapes.Mat("#6B4A2E"); case WoodKind.Birch: return Shapes.Mat("#ECE7DA"); case WoodKind.Willow: return Shapes.Mat("#3F4A44"); case WoodKind.Ember: return WoodTex.EmberBark; case WoodKind.Star: return WoodTex.StarBark; case WoodKind.Puff: return Shapes.Mat("#F1E8D6"); case WoodKind.Frost: return Shapes.Mat("#5B5A63"); default: return Shapes.Mat("#7A4E2D"); }
         }
         // A cut end, with its growth rings. Each wood has its own colour; the willow's glows teal.
         public static Material Ring(WoodKind k, float bonus)
@@ -27,6 +37,8 @@ namespace Timberfall
             if (k == WoodKind.Willow) return WoodTex.Mat("ring willow", WoodTex.Rings, Shapes.Hex("#7FE3D0"), 0.12f, 1.1f);
             if (k == WoodKind.Ember) return WoodTex.Mat("ring ember", WoodTex.Rings, Shapes.Hex("#FF9A4A"), 0.12f, 1.2f);
             if (k == WoodKind.Star) return WoodTex.Mat("ring star", WoodTex.Rings, Shapes.Hex("#D6E2FF"), 0.2f, 0.9f);
+            if (k == WoodKind.Puff) return WoodTex.Mat("ring puff", WoodTex.Rings, Shapes.Hex("#E7D9F4"), 0.12f, 0.35f);
+            if (k == WoodKind.Frost) return WoodTex.Mat("ring frost", WoodTex.Rings, Shapes.Hex("#DDEFF7"), 0.18f, 0f);
             return WoodTex.Mat("ring " + (int)k, WoodTex.Rings, Shapes.Hex(k == WoodKind.Birch ? "#F3E6CC" : k == WoodKind.Pine ? "#EDCF98" : "#EBC49C"), 0.12f, 0f);
         }
 
@@ -34,8 +46,8 @@ namespace Timberfall
         // Wood that has been through the densifier comes out stripped of its bark, showing the tree's own
         // wood: rosy applewood, honey pine, creamy windbirch, glowing teal willow. Each densifier tier
         // squeezes it a shade deeper and glossier, so you can tell a Mk V log from a Mk I at a glance.
-        static readonly string[] BareLight = { "#E6B98C", "#ECCB8A", "#F4E8D0", "#93DFCF", "#F0884A", "#DCE6FF" };   // Apple, Pine, Birch, Willow, Ember, Star
-        static readonly string[] BareDeep = { "#9E4F2C", "#B36F2A", "#CFA567", "#2E9E88", "#9A2C12", "#4E5FA8" };
+        static readonly string[] BareLight = { "#E6B98C", "#ECCB8A", "#F4E8D0", "#93DFCF", "#F0884A", "#DCE6FF", "#E9DDF6", "#DCEEF5" };   // Apple, Pine, Birch, Willow, Ember, Star, Puff, Frost
+        static readonly string[] BareDeep = { "#9E4F2C", "#B36F2A", "#CFA567", "#2E9E88", "#9A2C12", "#4E5FA8", "#8A64B8", "#4F8FB0" };
 
         public static Color BareColor(WoodKind k, float bonus, int odd)
         {
@@ -72,7 +84,7 @@ namespace Timberfall
                 string hex = "#" + ColorUtility.ToHtmlStringRGB(c);
                 return k == WoodKind.Willow || k == WoodKind.Ember || k == WoodKind.Star ? Shapes.Glow(hex, 0.4f) : Shapes.Mat(hex, 0f, 0.25f + 0.3f * Mathf.Clamp01(bonus));
             }
-            switch (k) { case WoodKind.Pine: return Shapes.Mat("#E9CE9C"); case WoodKind.Birch: return Shapes.Mat("#F5EAD3"); case WoodKind.Willow: return Shapes.Glow("#A8E8DA", 0.5f); case WoodKind.Ember: return Shapes.Glow("#F29A5E", 0.35f); case WoodKind.Star: return Shapes.Glow("#E6ECFF", 0.3f); default: return Shapes.Mat("#E8C79A"); }
+            switch (k) { case WoodKind.Pine: return Shapes.Mat("#E9CE9C"); case WoodKind.Birch: return Shapes.Mat("#F5EAD3"); case WoodKind.Willow: return Shapes.Glow("#A8E8DA", 0.5f); case WoodKind.Ember: return Shapes.Glow("#F29A5E", 0.35f); case WoodKind.Star: return Shapes.Glow("#E6ECFF", 0.3f); case WoodKind.Puff: return Shapes.Mat("#EDE2F5"); case WoodKind.Frost: return Shapes.Mat("#E3EEF2"); default: return Shapes.Mat("#E8C79A"); }
         }
         public static Material CutMat { get { return Shapes.Mat("#F1D9AE"); } }
         public static Material Leaf(WoodKind k, int v)
@@ -84,6 +96,10 @@ namespace Timberfall
             if (k == WoodKind.Ember) { int e = Mathf.Abs(v) % 3; return e == 2 ? Shapes.Mat("#3A302C") : Shapes.Glow(e == 0 ? "#FF7A2E" : "#E0441F", e == 0 ? 1.3f : 1.1f); }
             // starbloom: a night-blue crown (its glowing blossoms are added by TreeRoot)
             if (k == WoodKind.Star) return Shapes.Mat(Mathf.Abs(v) % 2 == 0 ? "#2E3A6B" : "#3B4C8A");
+            // puffwood (v0.21): a giant mushroom's cap, soft lilac with paler spots, glowing faintly
+            if (k == WoodKind.Puff) { int e = Mathf.Abs(v) % 3; return Shapes.Glow(e == 0 ? "#B79AD6" : e == 1 ? "#A98FCF" : "#E9E0F6", 0.18f); }
+            // frostpine (v0.21): blue-green needles, every other tier dusted with snow
+            if (k == WoodKind.Frost) return Shapes.Mat(Mathf.Abs(v) % 3 == 2 ? "#F4F8FA" : Mathf.Abs(v) % 2 == 0 ? "#3F6E6A" : "#4E817C");
             string[] c = { "#4F8F3A", "#5E9E45", "#6FA845", "#C9772F", "#E0A23B" };
             return Shapes.Mat(c[Mathf.Abs(v) % c.Length]);
         }

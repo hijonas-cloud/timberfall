@@ -23,6 +23,8 @@ namespace Timberfall
             Make("coin", 1300, 1900, 0.12f, 0.15f, false);
             Make("buy", 660, 990, 0.25f, 0.2f, false);
             Make("jump", 300, 520, 0.12f, 0.12f, false);
+            Make("boing", 170, 640, 0.38f, 0.32f, false);   // a bounce cap (v0.21)
+            Noise("crunch", 0.12f, 0.35f, 0.4f, 1.4f);       // eating an apple (v0.21)
             Noise("step", 0.07f, 0.22f, 0.15f, 3f);
             Make("tick", 1100, 800, 0.05f, 0.12f, false);
             Noise("rasp", 0.22f, 0.3f, 0.55f, 0.8f);

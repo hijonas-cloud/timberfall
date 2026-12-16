@@ -366,7 +366,7 @@ namespace Timberfall
             "lantern", "cap", "flannel", "charm", "hickory", "mill", "bench", "den0", "den1", "den2", "den3", "den4",
             "windbreak", "conveyor", "mat", "wagon", "trailer", "truck", "flatbed", "tractor", "coin", "lock", "gauge",
             "arrow", "cabin", "shop", "flag", "cart",
-            "tree_apple", "tree_pine", "tree_birch", "tree_willow", "tree_ember", "shard", "tree_star",
+            "tree_apple", "tree_pine", "tree_birch", "tree_willow", "tree_ember", "shard", "tree_star", "tree_puff", "tree_frost",
             "odd_ghost", "odd_gold", "odd_twist", "odd_hollow", "odd_lantern", "book",
         };
 
@@ -437,6 +437,8 @@ namespace Timberfall
                     c.Back(); c.Circ(IconCanvas.Glow("#BFD0FF", 0.85f), 50, 40, 44); c.Front();
                     StarTree(c);
                     break;
+                case "tree_puff": PuffTree(c); break;
+                case "tree_frost": FrostTree(c); break;
                 case "odd_ghost":
                     c.Back(); c.Circ(IconCanvas.Glow("#EAF6FF", 0.9f), 50, 44, 44); c.Front();
                     TreeIcon(c, 2, "#FAFAF4", "#EEF4F8", "#DCE8EE");
@@ -1065,6 +1067,30 @@ namespace Timberfall
                 c.Ell(F("#2A1A0E"), 50, 72, 5.5f, 7.5f);
                 c.Circ(F("#FFF6B0"), 48, 70, 1.4f); c.Circ(F("#FFF6B0"), 52.5f, 70, 1.4f);
             }
+        }
+
+        // puffwood (v0.21): a giant mushroom, a fat pale stalk under a wide spotted lilac cap
+        static void PuffTree(IconCanvas c)
+        {
+            c.Poly(S("#F1E8D6", 0.12f), 40, 90, 60, 90, 58, 44, 42, 44);
+            c.Ell(S("#E9E0F6", 0.15f), 32, 62, 6, 2.5f);
+            c.Ell(S("#6B5A8E", 0.1f), 50, 44, 34, 7);
+            c.Ell(S("#A98FCF", 0.18f), 50, 36, 38, 15);
+            c.Ell(S("#B79AD6", 0.15f), 50, 26, 22, 10);
+            c.Circ(F("#F6F0FF"), 34, 34, 4); c.Circ(F("#F6F0FF"), 62, 30, 4.5f); c.Circ(F("#F6F0FF"), 50, 22, 3.5f); c.Circ(F("#F6F0FF"), 74, 38, 3); c.Circ(F("#F6F0FF"), 24, 40, 2.5f);
+        }
+
+        // frostpine (v0.21): a tall dark pine, every tier of needles capped with snow
+        static void FrostTree(IconCanvas c)
+        {
+            c.Rect(S("#5B5A63"), 45, 70, 10, 20);
+            for (int i = 0; i < 4; i++)
+            {
+                float y = 14 + i * 14, w = 14 + i * 8;
+                c.Poly(S(i % 2 == 0 ? "#3F6E6A" : "#4E817C", 0.18f), 50, y - 8, 50 + w, y + 16, 50 - w, y + 16);
+                c.Poly(F("#F4F8FA"), 50, y - 8, 50 + w * 0.5f, y + 4, 50 - w * 0.5f, y + 4);
+            }
+            c.Circ(F("#FFFFFF"), 22, 22, 2); c.Circ(F("#FFFFFF"), 80, 30, 2.2f); c.Circ(F("#FFFFFF"), 76, 70, 1.8f); c.Circ(F("#FFFFFF"), 18, 60, 1.6f);
         }
 
         // emberwood: a squat charcoal trunk with glowing cracks, branching like a candelabra into smouldering crowns

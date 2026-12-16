@@ -252,6 +252,8 @@ namespace Timberfall
             if (!GateArm.BogOpen && transform.position.z < Terra.BOGZ + 3f && transform.position.x < Terra.PASS && v.z < 0) v.z = 2f;
             if (gs != null && gs.Rank < 1 && transform.position.x < Terra.GATE + 3f && v.x < 0) v.x = 2f;
             if (!Terra.CinderOpen && transform.position.x > Terra.PASS - 3f && v.x > 0) v.x = -2f;
+            if (!Terra.PuffOpen && transform.position.z > Terra.PUFFZ - 3f && transform.position.x < Terra.EastX && v.z > 0) v.z = -2f;
+            if (!Terra.FrostOpen && transform.position.z > Terra.FROSTZ - 3f && transform.position.x < Terra.EastX && v.z > 0) v.z = -2f;
             Compat.SetVel(rb, v);
             rb.angularVelocity = av;
             // a gentle hand that rights tipped carts, so jank never costs progress

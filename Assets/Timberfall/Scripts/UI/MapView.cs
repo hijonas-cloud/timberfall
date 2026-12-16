@@ -11,11 +11,13 @@ namespace Timberfall
     {
         // the paper covers the whole world, valley and Cinder basin (v0.18); until you've been through
         // Cinder Pass the map only shows the valley part of it
-        const int ResX = 680, ResZ = 408;
+        // since v0.21 it also covers the north; until you've been up the Northway it shows only up to the valley's edge
+        const int ResX = 680, ResZ = 782;
         const float FullW = Terra.MaxX - Terra.MinX, FullH = Terra.MaxZ - Terra.MinZ;
-        static float viewMaxX = Terra.MinX + 240f;
+        static float viewMaxX = Terra.MinX + 240f, viewMaxZ = Terra.EastMaxZ;
         static float ViewW { get { return viewMaxX - Terra.MinX; } }
-        static bool InView(float x) { return x <= viewMaxX; }
+        static float ViewH { get { return viewMaxZ - Terra.MinZ; } }
+        static bool InView(float x, float z) { return x <= viewMaxX && z <= viewMaxZ; }
         static Texture2D paper;
         static GUIStyle frame;
         static TreeRoot[] trees = new TreeRoot[0];
@@ -52,13 +54,18 @@ namespace Timberfall
                         new Place { id = "cinderstair", name = "Cinder Stair", icon = "flag", x = Volcano.RopeAt.x, z = Volcano.RopeAt.z, rank = 3 },
                         new Place { id = "cinderrim", name = "Cinderpeak rim", icon = "shard", x = Volcano.RimAt.x, z = Volcano.RimAt.z, rank = 3 },
                         new Place { id = "starfall", name = "Starfall Hollow", icon = "tree_star", x = Terra.HX, z = Terra.HZ, secret = true },
+                        new Place { id = "puffgate", name = "Puffcap gap", icon = "flag", x = Terra.NX(Terra.PUFFZ), z = Terra.PUFFZ, rank = 1 },
+                        new Place { id = "frostgate", name = "Frostpine gate", icon = "flag", x = Terra.NX(Terra.FROSTZ), z = Terra.FROSTZ, rank = 3 },
+                        new Place { id = "catchpen", name = "Catch pen and lodge", icon = "cabin", x = Terra.PenAt.x + 6f, z = Terra.PenAt.y, rank = 3 },
+                        new Place { id = "icerun", name = "Top of the Ice Run", icon = "flag", x = Terra.RunTop.x, z = Terra.RunTop.y, rank = 3 },
+                        new Place { id = "lake", name = "Frozen lake", icon = "flag", x = Terra.LKX, z = Terra.LKZ, rank = 3 },
                     };
                 return places;
             }
         }
 
-        static readonly string[] AreaNames = { "Mossbottom Meadow", "Whistlecliff Ridge", "Mirelight Bog", "Cinderpeak" };
-        static readonly Vector2[] AreaAt = { new Vector2(-8f, 44f), new Vector2(-94f, 56f), new Vector2(32f, -100f), new Vector2(212f, 74f) };
+        static readonly string[] AreaNames = { "Mossbottom Meadow", "Whistlecliff Ridge", "Mirelight Bog", "Cinderpeak", "Puffcap Woods", "Frostpine Heights" };
+        static readonly Vector2[] AreaAt = { new Vector2(-8f, 44f), new Vector2(-94f, 56f), new Vector2(32f, -100f), new Vector2(212f, 74f), new Vector2(20f, 196f), new Vector2(10f, 286f) };
 
         // Called every frame by the HUD while playing: marks places as found when you get near them.
         public static void Tick(GameState gs, Vector3 pos)
@@ -79,14 +86,15 @@ namespace Timberfall
 
         static Vector2 ToMap(Rect r, float x, float z)
         {
-            return new Vector2(r.x + (x - Terra.MinX) / ViewW * r.width, r.y + (Terra.MaxZ - z) / FullH * r.height);
+            return new Vector2(r.x + (x - Terra.MinX) / ViewW * r.width, r.y + (viewMaxZ - z) / ViewH * r.height);
         }
 
         public static void Draw(float W, float H, GameState gs, Player p)
         {
             if (paper == null) Paint();
             viewMaxX = gs.Has("seen_cinder") ? Terra.MaxX : Terra.MinX + 240f;
-            float aspect = ViewW / FullH;
+            viewMaxZ = gs.Has("area_puff") ? Terra.MaxZ : Terra.EastMaxZ;
+            float aspect = ViewW / ViewH;
             float h = Mathf.Min(H - 30f, 900f);
             float side = h - 146f, legend = 250f;
             float mw = side * aspect;
@@ -95,16 +103,16 @@ namespace Timberfall
             var r = new Rect(W / 2 - w / 2, H / 2 - h / 2, w, h);
             Ui.Panel(r, "Hollowmere Valley", "Drawn by Marrow at the Exchange" + (viewMaxX > 130f ? ", with Ashby's notes on the Cinder basin" : "") + ". M or Esc to close.");
             var mr = new Rect(r.x + 32, r.y + 104, mw, side);
-            GUI.DrawTextureWithTexCoords(mr, paper, new Rect(0, 0, ViewW / FullW, 1));
+            GUI.DrawTextureWithTexCoords(mr, paper, new Rect(0, 0, ViewW / FullW, ViewH / FullH));
 
             // trees: refreshed every couple of seconds while the map is open
             if (Time.unscaledTime - treesAt > 2f) { trees = Object.FindObjectsByType<TreeRoot>(FindObjectsSortMode.None); treesAt = Time.unscaledTime; }
-            float px = side / FullH;   // pixels per metre
+            float px = side / ViewH;   // pixels per metre
             foreach (var t in trees)
             {
                 if (t == null) continue;
                 var pos = t.transform.position;
-                if (!InView(pos.x)) continue;
+                if (!InView(pos.x, pos.z)) continue;
                 if (t.kind == WoodKind.Star && !gs.Has("seen_starbloom")) continue;   // the secret stays secret
                 var c = ToMap(mr, pos.x, pos.z);
                 float s = t.felled ? 0.9f * px : (t.Grown ? 2.1f : 1.3f) * px;
@@ -127,7 +135,18 @@ namespace Timberfall
             }
 
             // the Cinder Stair, dotted up the cone, once you've found it
-            if (gs.Has("seen_cinderstair") && InView(Terra.VX))
+            // the Ice Run, once you've found its top (v0.21)
+            if (gs.Has("seen_icerun") && InView(0f, Terra.RunTop.y))
+            {
+                if (zipDot == null) zipDot = Ui.Round(Shapes.Hex("#5A3A24"), new Color(0, 0, 0, 0), 0, new Color(0, 0, 0, 0), 0, 2);
+                for (float k = 0; k <= 1f; k += 0.04f)
+                {
+                    var q = Vector2.Lerp(ToMap(mr, Terra.RunTop.x, Terra.RunTop.y), ToMap(mr, Terra.RunBot.x, Terra.RunBot.y), k);
+                    GUI.DrawTexture(new Rect(q.x - 2f, q.y - 2f, 4, 4), zipDot);
+                }
+            }
+
+            if (gs.Has("seen_cinderstair") && InView(Terra.VX, Terra.VZ))
             {
                 if (zipDot == null) zipDot = Ui.Round(Shapes.Hex("#5A3A24"), new Color(0, 0, 0, 0), 0, new Color(0, 0, 0, 0), 0, 2);
                 foreach (var st in Volcano.Path)
@@ -143,7 +162,8 @@ namespace Timberfall
             area.normal.textColor = new Color(0.35f, 0.24f, 0.14f, 0.75f);
             for (int i = 0; i < AreaNames.Length; i++)
             {
-                if (!InView(AreaAt[i].x)) continue;
+                if (!InView(AreaAt[i].x, AreaAt[i].y)) continue;
+                if (i == 4 && !gs.Has("area_puff") || i == 5 && !gs.Has("area_frost")) continue;
                 var c = ToMap(mr, AreaAt[i].x, AreaAt[i].y);
                 float aw = area.CalcSize(new GUIContent(AreaNames[i])).x + 8;
                 GUI.Label(new Rect(Mathf.Clamp(c.x - aw / 2, mr.x + 6, mr.xMax - aw - 6), c.y - 14, aw, 28), AreaNames[i], area);
@@ -154,7 +174,7 @@ namespace Timberfall
             lbl.normal.textColor = Ui.Ink;
             foreach (var pl in Places)
             {
-                if (!InView(pl.x) || pl.secret && !pl.Found(gs)) continue;
+                if (!InView(pl.x, pl.z) || pl.secret && !pl.Found(gs)) continue;
                 var c = ToMap(mr, pl.x, pl.z);
                 bool found = pl.Found(gs);
                 float isz = 34f;
@@ -173,7 +193,7 @@ namespace Timberfall
             if (dj != null)
             {
                 var sp = Deliveries.I.SpotFor(dj);
-                if (sp != null && InView(sp.pos.x))
+                if (sp != null && InView(sp.pos.x, sp.pos.z))
                 {
                     var c = ToMap(mr, sp.pos.x, sp.pos.z);
                     float k = 1f + 0.15f * Mathf.Sin(Time.unscaledTime * 4f);
@@ -190,7 +210,7 @@ namespace Timberfall
             {
                 if (v == null) continue;
                 var pos = v.transform.position;
-                if (!InView(pos.x)) continue;
+                if (!InView(pos.x, pos.z)) continue;
                 var c = ToMap(mr, pos.x, pos.z);
                 Icons.Draw(new Rect(c.x - 15, c.y - 15, 30, 30), VehicleIcon(v));
             }
@@ -230,10 +250,12 @@ namespace Timberfall
         {
             GUI.Box(r, GUIContent.none, Ui.Get("detail"));
             var shown = new List<Place>();
-            foreach (var pl in Places) if (InView(pl.x) && (!pl.secret || pl.Found(gs))) shown.Add(pl);
+            foreach (var pl in Places) if (InView(pl.x, pl.z) && (!pl.secret || pl.Found(gs))) shown.Add(pl);
             var kinds = new List<WoodKind> { WoodKind.Apple, WoodKind.Pine, WoodKind.Birch, WoodKind.Willow };
             if (gs.Has("seen_ember")) kinds.Add(WoodKind.Ember);
             if (gs.Has("seen_starbloom")) kinds.Add(WoodKind.Star);
+            if (gs.Has("area_puff")) kinds.Add(WoodKind.Puff);
+            if (gs.Has("area_frost")) kinds.Add(WoodKind.Frost);
             int nv = 0; foreach (var v in gs.Vehicles) if (v != null) nv++;
             nv = Mathf.Min(nv, 6);
             // squeeze the rows a little if it all wouldn't fit
@@ -289,8 +311,8 @@ namespace Timberfall
         {
             Texture2D t;
             if (treeDots.TryGetValue(k, out t) && t != null) return t;
-            string fill = k == WoodKind.Pine ? "#2E5E3A" : k == WoodKind.Birch ? "#E3E6B8" : k == WoodKind.Willow ? "#4FD1C0" : k == WoodKind.Ember ? "#F07A35" : k == WoodKind.Star ? "#C9D6FF" : "#6DAA4A";
-            string ring = k == WoodKind.Birch ? "#7E8A5A" : k == WoodKind.Willow ? "#1F6E66" : k == WoodKind.Ember ? "#2B2523" : k == WoodKind.Star ? "#2E3A6B" : "#2A4A22";
+            string fill = k == WoodKind.Pine ? "#2E5E3A" : k == WoodKind.Birch ? "#E3E6B8" : k == WoodKind.Willow ? "#4FD1C0" : k == WoodKind.Ember ? "#F07A35" : k == WoodKind.Star ? "#C9D6FF" : k == WoodKind.Puff ? "#B79AD6" : k == WoodKind.Frost ? "#3F6E6A" : "#6DAA4A";
+            string ring = k == WoodKind.Birch ? "#7E8A5A" : k == WoodKind.Willow ? "#1F6E66" : k == WoodKind.Ember ? "#2B2523" : k == WoodKind.Star ? "#2E3A6B" : k == WoodKind.Puff ? "#5B4A7A" : k == WoodKind.Frost ? "#F4F8FA" : "#2A4A22";
             t = Disc(Shapes.Hex(fill), Shapes.Hex(ring));
             treeDots[k] = t;
             return t;
@@ -320,7 +342,7 @@ namespace Timberfall
         static void Paint()
         {
             int nx = ResX + 2, nz = ResZ + 2;
-            float step = FullW / ResX;   // the same in z: 400 x 240 m on 680 x 408 pixels
+            float step = FullW / ResX;   // the same in z: 400 x 460 m on 680 x 782 pixels
             var hs = new float[nx * nz];
             for (int j = 0; j < nz; j++)
                 for (int i = 0; i < nx; i++)
@@ -337,13 +359,15 @@ namespace Timberfall
                     float y = hs[k];
                     float hx = (hs[k + 1] - hs[k - 1]) / (2f * step), hz = (hs[k + nx] - hs[k - nx]) / (2f * step);
                     float x = Terra.MinX + (i + 0.5f) * step, z = Terra.MinZ + (j + 0.5f) * step;
-                    bool road;
-                    Color c = x > 118f ? LandEast(x, z, y, out road) : Land(x, z, y, out road);
+                    bool road = false;
+                    bool outside = x > Terra.EastX && z > Terra.EastMaxZ;   // the corner north of the basin: no land there
+                    Color c = outside ? cPaper : x > 118f ? LandEast(x, z, y, out road) : Land(x, z, y, out road);
+                    if (outside) { c.a = 1f; px[j * ResX + i] = Color.Lerp(c, edge, 0.25f); continue; }
 
                     // relief: light from the north-west, a little exaggerated
                     float lit = (hx + 1.5f - hz) / Mathf.Sqrt(hx * hx + hz * hz + 1f) / 1.5f;
                     float shade = Mathf.Clamp(1f + (lit - 1f) * 1.6f, 0.72f, 1.18f);
-                    shade = Mathf.Lerp(shade, 1f + (shade - 1f) * 0.5f, Wall(x, y));
+                    shade = Mathf.Lerp(shade, 1f + (shade - 1f) * 0.5f, Wall(x, z, y));
                     c *= shade;
 
                     // contour lines every 1.5 m, a darker one every 6 m (every 3 m and 12 m on Cinderpeak)
@@ -358,7 +382,10 @@ namespace Timberfall
                     bool ridgeFence = Mathf.Abs(x - Terra.GATE) < 0.5f && z > -95f && z < 95f && Mathf.Abs(z - Terra.RZ(Terra.GATE)) > 3.5f;
                     bool bogFence = Mathf.Abs(z - Terra.BOGZ) < 0.5f && x > -60f && x < 90f && Mathf.Abs(x - Terra.BX) > 3.5f;
                     bool passFence = Mathf.Abs(x - Terra.PASS) < 0.5f && z > -95f && z < 95f && Mathf.Abs(z - Terra.RZ(Terra.PASS)) > 3.5f;
-                    if (((ridgeFence || passFence) && Mathf.Repeat(z, 3f) < 1.8f) || (bogFence && Mathf.Repeat(x, 3f) < 1.8f)) c = post;
+                    // and the north's two gates (v0.21)
+                    bool puffFence = Mathf.Abs(z - Terra.PUFFZ) < 0.5f && Mathf.Abs(x - Terra.NX(Terra.PUFFZ)) < 15f && Mathf.Abs(x - Terra.NX(Terra.PUFFZ)) > 3.5f;
+                    bool frostFence = Mathf.Abs(z - Terra.FROSTZ) < 0.5f && x > -104f && x < 86f && Mathf.Abs(x - Terra.NX(Terra.FROSTZ)) > 3.5f;
+                    if (((ridgeFence || passFence) && Mathf.Repeat(z, 3f) < 1.8f) || ((bogFence || puffFence || frostFence) && Mathf.Repeat(x, 3f) < 1.8f)) c = post;
 
                     // watercolour wash towards the paper, paper grain, and a browned edge
                     c = Color.Lerp(c, parch, 0.14f);
@@ -402,11 +429,17 @@ namespace Timberfall
             return c;
         }
 
-        static float Wall(float x, float y) { return Mathf.Clamp01((y - Terra.Ridge(x) - 1.8f) / 5f); }
+        static float Wall(float x, float z, float y)
+        {
+            // the north (v0.21) sits higher than the valley, so its walls are only its far edges
+            if (z > 126f) return Mathf.Clamp01((Mathf.Max(0f, -106f - x) + Mathf.Max(0f, x - 86f) + Mathf.Max(0f, z - 333f)) * 1.2f / 5f);
+            return Mathf.Clamp01((y - Terra.Ridge(x) - 1.8f) / 5f);
+        }
 
         // the map's palette, parsed once
         static Color cMeadowA, cMeadowB, cDry, cRidge, cBog, cPaper, cWaterA, cWaterB, cYard, cPlot, cFence, cRoad, cRoadRim, cCauseway;
         static Color cAshA, cAshB, cAshDark, cScree, cRim, cCrater, cLava, cLavaRim;
+        static Color cPuffA, cPuffB, cSnow, cIce, cIceRim;
         static void Palette()
         {
             cMeadowA = Shapes.Hex("#B4C98A"); cMeadowB = Shapes.Hex("#9FBB78"); cDry = Shapes.Hex("#D6CDA0"); cRidge = Shapes.Hex("#B5C0A2");
@@ -415,6 +448,7 @@ namespace Timberfall
             cRoad = Shapes.Hex("#C9A06A"); cRoadRim = Shapes.Hex("#8A6440"); cCauseway = Shapes.Hex("#A9875E");
             cAshA = Shapes.Hex("#CFC3B0"); cAshB = Shapes.Hex("#BDB09C"); cAshDark = Shapes.Hex("#8E8072"); cScree = Shapes.Hex("#6E625A");
             cRim = Shapes.Hex("#4E4440"); cCrater = Shapes.Hex("#3A302C"); cLava = Shapes.Hex("#E8692C"); cLavaRim = Shapes.Hex("#8E3E1E");
+            cPuffA = Shapes.Hex("#B3B98E"); cPuffB = Shapes.Hex("#B8A8CF"); cSnow = Shapes.Hex("#F3F1EA"); cIce = Shapes.Hex("#BFDDEA"); cIceRim = Shapes.Hex("#7FA9BF");
         }
 
         static Color Land(float x, float z, float y, out bool road)
@@ -422,11 +456,11 @@ namespace Timberfall
             road = false;
             Color c = Color.Lerp(cMeadowA, cMeadowB, 0.5f + 0.5f * Mathf.Sin(x * 0.05f + z * 0.04f));
             // the valley walls fade to pale dry grass as they climb
-            c = Color.Lerp(c, cDry, Mathf.Clamp01((y - Terra.Ridge(x) - 2.5f) / 10f) * 0.8f);
+            if (z < 126f) c = Color.Lerp(c, cDry, Mathf.Clamp01((y - Terra.Ridge(x) - 2.5f) / 10f) * 0.8f);
             if (x < Terra.GATE) c = Color.Lerp(c, cRidge, Mathf.Clamp01(Terra.Ridge(x) / 6f) * 0.7f);
             if (z < Terra.BOGZ + 6f) c = Color.Lerp(c, cBog, 0.8f * Mathf.Clamp01((Terra.BOGZ + 6f - z) / 14f));
             // anything you can't walk to (the steep valley walls) fades to bare paper with just its contour lines
-            c = Color.Lerp(c, cPaper, Wall(x, y) * 0.8f);
+            c = Color.Lerp(c, cPaper, Wall(x, z, y) * 0.8f);
             if (z < Terra.BOGZ && y < Terra.BOGY - 0.3f) c = Color.Lerp(cWaterA, cWaterB, Mathf.Clamp01((Terra.BOGY - 0.3f - y) / 0.4f));
 
             // the Exchange yard and your plot
@@ -445,6 +479,36 @@ namespace Timberfall
             float db = Mathf.Abs(x - Terra.BX); bool cause = z < Terra.RZ(Terra.BX) - 1f;
             if (dr < 2.2f || (lane && dl < 1.7f) || (cause && db < 1.9f)) { c = cause && db < 1.9f && z < Terra.BOGZ ? cCauseway : cRoad; road = true; }
             else if (dr < 2.9f || (lane && dl < 2.3f) || (cause && db < 2.5f)) { c = cRoadRim; road = true; }
+            if (z > Terra.NorthRoadStart) c = LandNorth(x, z, y, c, ref road);
+            return c;
+        }
+
+        // The north (v0.21): Puffcap Woods' moss and spore patches, Frostpine Heights' snow, the Northway,
+        // the Ice Run, the catch pen and the frozen lake.
+        static Color LandNorth(float x, float z, float y, Color c, ref bool road)
+        {
+            if (z > 118f)
+            {
+                float pk = Mathf.Clamp01((z - 122f) / 12f) * (1f - Mathf.Clamp01((z - 232f) / 10f));
+                c = Color.Lerp(c, Color.Lerp(cPuffA, cPuffB, 0.5f + 0.5f * Mathf.Sin(x * 0.07f + z * 0.05f)), pk * 0.85f);
+                float fs = Mathf.Clamp01((z - 232f) / 16f);
+                c = Color.Lerp(c, cSnow, fs * 0.85f);
+                c = Color.Lerp(c, cPaper, Mathf.Clamp01((Mathf.Max(0f, -106f - x) + Mathf.Max(0f, x - 86f) + Mathf.Max(0f, z - 333f)) / 5f) * 0.8f);
+            }
+            if (z > 236f)
+            {
+                float t, side; Terra.RunCoords(x, z, out t, out side);
+                if (t > -0.02f && t < 1.02f && Mathf.Abs(side) < 2.6f) { c = Mathf.Abs(side) < 2f ? cIce : cIceRim; road = true; }
+                if (Mathf.Abs(x - Terra.PenAt.x) < Terra.PenW && Mathf.Abs(z - Terra.PenAt.y) < Terra.PenD) c = Color.Lerp(c, cYard, 0.5f);
+                float dl = new Vector2(x - Terra.LKX, z - Terra.LKZ).magnitude;
+                if (dl < Terra.LKR) { c = Color.Lerp(cIce, cWaterA, 0.3f); road = true; }
+            }
+            if (z < Terra.NorthRoadEnd)
+            {
+                float dn = Mathf.Abs(x - Terra.NX(z));
+                if (dn < 2.2f) { c = cRoad; road = true; }
+                else if (dn < 2.9f) { c = cRoadRim; road = true; }
+            }
             return c;
         }
     }

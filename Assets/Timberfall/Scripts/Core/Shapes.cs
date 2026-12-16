@@ -15,7 +15,13 @@ namespace Timberfall
         public static Color Hex(string h)
         {
             Color c;
+#if TF_HARNESS
+            // the offline map preview runs without the Unity engine, so it reads "#RRGGBB" itself
+            int v = System.Convert.ToInt32(h.Substring(1, 6), 16);
+            c = new Color(((v >> 16) & 255) / 255f, ((v >> 8) & 255) / 255f, (v & 255) / 255f, 1f);
+#else
             ColorUtility.TryParseHtmlString(h, out c);
+#endif
             return c;
         }
 

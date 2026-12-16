@@ -32,6 +32,7 @@ namespace Timberfall
         float stepDist, lastLook;
         // hot scree (v0.18): what the controller's feet touched in the last move
         bool footScree, footSolid, footFirm, sliding;
+        bool footIce; Vector3 iceN = Vector3.up, iceSlide;   // the Ice Run's chute (v0.21): you slide down it
         Vector3 screeN = Vector3.up, slide;
         float screeT = 9f;
         const float ScreeY = 0.69f;   // ground steeper than about 46 degrees on Cinderpeak is loose scree
@@ -41,6 +42,8 @@ namespace Timberfall
         public const int TAxe = 0, TSaw = 1, TPike = 2, TStrap = 3, TSeeds = 4, TLantern = 5, ToolCount = 6;
         public int tool;
         public float toolPopT;   // how long the hotbar keeps showing the tool's name after you switch
+        public float pep;        // apple pep (v0.21): seconds of faster running left
+        public Vector3 iceVel;   // your slide on the frozen lake (v0.21)
         readonly Transform[] tpTool = new Transform[ToolCount], fpTool = new Transform[ToolCount];
         int builtAxeTier = -1; bool builtHickory;
         static readonly Btn[] ToolKeys = { Btn.N1, Btn.N2, Btn.N3, Btn.N4, Btn.N5, Btn.N6 };
@@ -328,6 +331,8 @@ namespace Timberfall
             float mz = (GameInput.Held(Btn.W) || GameInput.Held(Btn.Up) ? 1 : 0) - (GameInput.Held(Btn.S) || GameInput.Held(Btn.Down) ? 1 : 0);
             float mx = (GameInput.Held(Btn.D) || GameInput.Held(Btn.Right) ? 1 : 0) - (GameInput.Held(Btn.A) || GameInput.Held(Btn.Left) ? 1 : 0);
             float speed = (GameInput.Held(Btn.Shift) ? 9.5f : 5.5f) * (crouch ? 0.5f : 1f) * (pulling != null ? 0.85f : 1f);
+            // apple pep (v0.21): an apple from the meadow's trees makes you run about a third faster for a while
+            if (pep > 0f) { pep -= dt; speed *= 1.35f; }
             if (Terra.InBog(transform.position) && !PlankMat.Near(transform.position, 2.6f)) speed *= 0.75f;   // sticky mud
             var move = (f * mz + r * mx);
             if (move.sqrMagnitude > 1) move.Normalize();
@@ -360,6 +365,20 @@ namespace Timberfall
                 slide = Vector3.MoveTowards(slide, Vector3.zero, dt * (cc.isGrounded ? 30f : 4f));
             }
             sliding = screeT < 0.25f;
+            // the Ice Run (v0.21): on its glassy floor you slide downhill, faster and faster, steering a little
+            bool onRun = footIce;
+            footIce = false;
+            if (onRun)
+            {
+                var down = Vector3.ProjectOnPlane(Vector3.down, iceN).normalized;
+                iceSlide = Vector3.MoveTowards(iceSlide, down * 17f, dt * 9f);
+                move *= 0.35f;
+            }
+            else iceSlide = Vector3.MoveTowards(iceSlide, Vector3.zero, dt * (cc.isGrounded ? 7f : 1.5f));
+            // the frozen lake (v0.21): your feet keep going where they were going, and turning takes a while
+            if (Terra.OnIce(transform.position) && cc.isGrounded) { iceVel = Vector3.Lerp(iceVel, move, dt * 1.1f); move = iceVel; }
+            else iceVel = move;
+            move += iceSlide;
             bool wasGrounded = cc.isGrounded;
             float fallSpeed = vy;
             cc.Move((move + slide + Vector3.up * vy) * dt);
@@ -382,6 +401,17 @@ namespace Timberfall
             }
             // the lava: Ashby hauls you out at the camp
             if (Volcano.I != null && Volcano.InLava(transform.position, 0.5f)) { slide = Vector3.zero; Volcano.I.Burned(this); return; }
+            // the north (v0.21): the Puffcap gap opens at Rank 1, the Frostpine line at Rank 3
+            if (!Terra.PuffOpen && transform.position.z > Terra.PUFFZ - 1f && transform.position.x < Terra.EastX)
+            {
+                Teleport(new Vector3(transform.position.x, transform.position.y, Terra.PUFFZ - 1f));
+                if (gs.toastT <= 0) gs.Toast("Puffcap Woods opens at Rank 1 (Journeyman)");
+            }
+            if (!Terra.FrostOpen && transform.position.z > Terra.FROSTZ - 1f && transform.position.x < Terra.EastX)
+            {
+                Teleport(new Vector3(transform.position.x, transform.position.y, Terra.FROSTZ - 1f));
+                if (gs.toastT <= 0) gs.Toast("Frostpine Heights opens at Rank 3 (Woodwright)");
+            }
             if (!GateArm.BogOpen && transform.position.z < Terra.BOGZ + 1f && transform.position.x < Terra.PASS)
             {
                 Teleport(new Vector3(transform.position.x, transform.position.y, Terra.BOGZ + 1f));
@@ -406,6 +436,11 @@ namespace Timberfall
             {
                 var c = hit.collider.GetComponent<Conveyor>();
                 if (c != null) belt = c;
+                // a bounce cap (v0.21): boing!
+                var bt = hit.collider.GetComponent<BounceTop>();
+                if (bt != null && bt.owner != null && vy <= 0.5f) { vy = bt.owner.power; bt.owner.Launch(this); }
+                var ice = hit.collider.GetComponent<IceFloor>();
+                if (ice != null && !ice.flat) { footIce = true; iceN = hit.normal; }
             }
             var r = hit.rigidbody;
             if (r != null && !r.isKinematic && r.mass < 60f && hit.moveDirection.y > -0.3f)
@@ -497,6 +532,7 @@ namespace Timberfall
                 power = gs.AxePower * 2.2f;
             }
             if (seg.kind == WoodKind.Willow && gs.axeTier < 2) { power *= 0.15f; if (gs.toastT <= 0) gs.Toast("Glowcap willow barely notices. It needs a steel axe"); }
+            if (seg.kind == WoodKind.Frost && gs.axeTier < 2) { power *= 0.15f; if (gs.toastT <= 0) gs.Toast("Frostpine is frozen hard. It needs a steel axe"); }
             if (seg.kind == WoodKind.Ember && gs.axeTier < 3) { power *= 0.15f; if (gs.toastT <= 0) gs.Toast("Emberwood barely scorches. It needs the Ridgeforged axe"); }
             // the starbloom (v0.19) sleeps until the Five Lanterns are lit: the axe just rings off it
             if (seg.kind == WoodKind.Star && tree != null && !Hollow.Bloomed(gs))

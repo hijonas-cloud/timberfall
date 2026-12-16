@@ -37,7 +37,8 @@ namespace Timberfall
             if (good) v = 0.3f + Crafting.Recipes[recipe].planks * 0.12f;
             else if (plank) v = 0.4f;
             else foreach (var s in GetComponentsInChildren<WoodSegment>()) v += s.L * s.W * s.W;
-            rb.mass = Mathf.Clamp(v * 60f, 2f, 250f);
+            // puffwood (v0.21) is light and springy: its logs bounce, tumble and throw a long way
+            rb.mass = Mathf.Clamp(v * 60f * (Kind == WoodKind.Puff ? 0.35f : 1f), 2f, 250f);
         }
 
         // A falling tree keeps its crown until it lands (see Faller), then sheds it shortly after.
@@ -107,8 +108,27 @@ namespace Timberfall
             if (plank || good) return Mathf.Max(1, Mathf.RoundToInt(plankValue * (1f + plankBonus)));
             float v = 0;
             foreach (var s in GetComponentsInChildren<WoodSegment>())
-                v += s.L * (s.W * 0.5f) * (s.W * 0.5f) * Woods.Mult(s.kind) * (1f + s.bonus) * (s.odd != 0 ? Oddities.Mult(s.odd) : 1f);
+                v += s.L * (s.W * 0.5f) * (s.W * 0.5f) * Woods.Mult(s.kind) * (1f + s.bonus) * (s.odd != 0 ? Oddities.Mult(s.odd) : 1f) * (s.trait != 0 ? Woods.TraitMult : 1f);
             return Mathf.Max(1, Mathf.RoundToInt(v * 80f));
+        }
+
+        // prize wood (v0.21): the trick of the forest it came from, or 0
+        public int Trait
+        {
+            get
+            {
+                if (plank || good) return 0;
+                foreach (var s in GetComponentsInChildren<WoodSegment>()) if (s.trait != 0) return s.trait;
+                return 0;
+            }
+        }
+
+        // Marks every length of this piece as prize wood of the given kind. False if it already was.
+        public bool SetTrait(int t)
+        {
+            if (plank || good || Trait != 0) return false;
+            foreach (var s in GetComponentsInChildren<WoodSegment>()) s.trait = t;
+            return true;
         }
 
         public float RawValue() { return Value() / (1f + Bonus); }
@@ -119,6 +139,8 @@ namespace Timberfall
             if (good) s = Woods.Name(Kind).ToLowerInvariant() + " " + Crafting.Recipes[recipe].name.ToLowerInvariant();
             if (Bonus > 0) s = "Dense " + s.ToLowerInvariant() + " (" + Machine.TierFor(Bonus).mk + ")";
             else if (good) s = char.ToUpperInvariant(s[0]) + s.Substring(1);
+            int t = Trait;
+            if (t != 0) s = Woods.TraitName(t) + " " + char.ToLowerInvariant(s[0]) + s.Substring(1);
             return s;
         }
 

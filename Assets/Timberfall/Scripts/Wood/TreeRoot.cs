@@ -12,6 +12,7 @@ namespace Timberfall
         public bool planted;   // grown from a seed the player planted (saved separately)
         public float grow = 1f;
         public int odd;        // an oddity (rare tree), see Oddities; 0 for an ordinary tree
+        public int apples = 3; // apples an apple tree can still shake loose when you chop it (v0.21)
         float shake;
 
         public bool Grown { get { return grow >= 1f; } }
@@ -90,6 +91,48 @@ namespace Timberfall
                     Blossoms(LeafSlabs(b.transform, L + 0.2f, Random.Range(1.6f, 2.1f), 3, kind, leafV + i), 1.8f, 7);
                 }
                 Blossoms(LeafSlabs(t.trunk.transform, 7.1f, 2.6f, 3, kind, leafV), 2.6f, 10);
+            }
+            else if (kind == WoodKind.Puff)
+            {
+                // puffcap (v0.21): a giant mushroom. A thick, soft, pale stalk (that's the puffwood) under a wide lilac
+                // cap with paler spots and dark gills. The cap sheds in a cloud of spores once the stalk has fallen.
+                float k = Random.Range(0.85f, 1.2f);
+                t.trunk = WoodSegment.Create(g.transform, Vector3.zero, Quaternion.Euler(Random.Range(-4f, 4f), 0, Random.Range(-4f, 4f)), 4.4f * k, 1.0f * k, kind, false, 0);
+                var cap = new GameObject("Cap"); cap.AddComponent<Leaf>();
+                cap.transform.SetParent(t.trunk.transform, false);
+                cap.transform.localPosition = new Vector3(0, 4.4f * k, 0);
+                cap.transform.localRotation = Quaternion.Euler(Random.Range(-6f, 6f), Random.Range(0f, 360f), Random.Range(-6f, 6f));
+                float c = Random.Range(4.4f, 5.6f) * k;
+                Shapes.Box(cap.transform, new Vector3(c * 0.92f, 0.22f, c * 0.92f), Shapes.Mat("#6B5A8E"), new Vector3(0, -0.12f, 0), Vector3.zero, false);   // gills
+                Shapes.Box(cap.transform, new Vector3(c, 0.7f, c), Woods.Leaf(kind, leafV), new Vector3(0, 0.3f, 0), new Vector3(0, 0, 0), false);
+                Shapes.Box(cap.transform, new Vector3(c * 0.66f, 0.6f, c * 0.66f), Woods.Leaf(kind, leafV + 1), new Vector3(0, 0.85f, 0), new Vector3(0, 45f, 0), false);
+                Shapes.Box(cap.transform, new Vector3(c * 0.3f, 0.4f, c * 0.3f), Woods.Leaf(kind, leafV), new Vector3(0, 1.25f, 0), new Vector3(0, 20f, 0), false);
+                var spot = Shapes.Glow("#F6F0FF", 0.35f);
+                for (int i = 0; i < 7; i++)
+                {
+                    float a = Random.Range(0f, Mathf.PI * 2f), r = Random.Range(0.15f, 0.42f) * c;
+                    Shapes.Box(cap.transform, new Vector3(0.5f, 0.12f, 0.5f) * Random.Range(0.7f, 1.3f), spot, new Vector3(Mathf.Cos(a) * r, r < 0.3f * c ? 1.17f : 0.68f, Mathf.Sin(a) * r), new Vector3(0, Random.Range(0f, 90f), 0), false);
+                }
+                // a skirt of little shelf mushrooms up the stalk
+                for (int i = 0; i < 2; i++)
+                    Shapes.Box(t.trunk.transform, new Vector3(0.7f, 0.14f, 0.5f), Shapes.Mat("#E9E0F6"), new Vector3(0.55f * k * (i == 0 ? 1 : -1), Random.Range(1.2f, 3f) * k, 0), new Vector3(0, Random.Range(0f, 30f), 0), false);
+            }
+            else if (kind == WoodKind.Frost)
+            {
+                // frostpine (v0.21): a tall, dark-barked pine with six tiers of blue-green needles, every tier
+                // capped with snow. Bigger than a meadow pine, so a felled one makes a long, heavy log.
+                t.trunk = WoodSegment.Create(g.transform, Vector3.zero, Quaternion.identity, 7.4f, 0.92f, kind, false, 0);
+                var snow = Shapes.Mat("#F4F8FA");
+                for (int i = 0; i < 6; i++)
+                {
+                    float w = 4.8f - i * 0.75f, y = 2.0f + i * 1.0f;
+                    var lg = new GameObject("Needles"); lg.AddComponent<Leaf>();
+                    lg.transform.SetParent(t.trunk.transform, false);
+                    lg.transform.localPosition = new Vector3(0, y, 0);
+                    var rot = new Vector3(Random.Range(-3f, 3f), i * 29f, Random.Range(-3f, 3f));
+                    Shapes.Box(lg.transform, new Vector3(w, 0.6f, w), Woods.Leaf(kind, i), Vector3.zero, rot, false);
+                    Shapes.Box(lg.transform, new Vector3(w * 0.82f, 0.16f, w * 0.82f), snow, new Vector3(0, 0.36f, 0), rot, false);
+                }
             }
             else if (kind == WoodKind.Birch)
             {
@@ -183,6 +226,8 @@ namespace Timberfall
                 gs.Toast("Emberwood drops no seeds. It only grows on Cinderpeak, and slowly");
             else if (gs != null && kind == WoodKind.Star)
                 gs.Toast("Starbloom drops no seeds. It grows back in the hollow, in its own time");
+            else if (gs != null && (kind == WoodKind.Puff || kind == WoodKind.Frost))
+                gs.Toast(Woods.Name(kind) + " drops no seeds. It grows back where it stood");
             else if (gs != null)
             {
                 int got = gs.AddSeed(kind, gs.Has("charm") ? 2 : 1);
@@ -248,7 +293,7 @@ namespace Timberfall
             {
                 // about three minutes from seed to a tree worth felling; emberwood takes about seven, the starbloom
                 // about twelve. Starfall's blessing (v0.19) makes the saplings you plant grow twice as fast.
-                float rate = kind == WoodKind.Ember ? 0.002f : kind == WoodKind.Star ? 0.0012f : 0.0045f;
+                float rate = kind == WoodKind.Ember ? 0.002f : kind == WoodKind.Star ? 0.0012f : kind == WoodKind.Frost ? 0.003f : 0.0045f;
                 if (planted && GameState.I != null && Hollow.Bloomed(GameState.I)) rate *= 2f;
                 grow = Mathf.Min(1f, grow + Time.deltaTime * rate);
                 transform.localScale = Vector3.one * grow;

@@ -11,6 +11,7 @@ namespace Timberfall
         public float L, W, bonus;
         public WoodKind kind;
         public int odd;   // wood from an oddity tree (see Oddities): its own bark and a higher price
+        public int trait; // prize wood (v0.21, see Woods.TraitName): worth half as much again
         public bool branch;
 
         public class Cut { public float h, depth; public Vector3 normal; public GameObject mark; }
@@ -99,8 +100,20 @@ namespace Timberfall
             float before = c.depth;
             // v0.17: about 7 flint hits through a pine trunk, 5 with iron, 3 with steel, 2 or 3 with the Ridgeforged axe
             // emberwood is the toughest: about 4 hits through a trunk with the Ridgeforged axe, 3 with the Emberglass
-            c.depth += power * 0.06f / Mathf.Max(0.08f, W * 0.5f) / (kind == WoodKind.Birch ? 1.4f : kind == WoodKind.Ember ? 1.5f : kind == WoodKind.Star ? 1.3f : 1f);
+            c.depth += power * 0.06f / Mathf.Max(0.08f, W * 0.5f) / (kind == WoodKind.Birch ? 1.4f : kind == WoodKind.Ember ? 1.5f : kind == WoodKind.Star ? 1.3f : kind == WoodKind.Frost ? 1.4f : kind == WoodKind.Puff ? 0.7f : 1f);
             DrawCut(c);
+            // puffwood is a mushroom: every hit puffs out a little cloud of spores (v0.21)
+            if (kind == WoodKind.Puff) for (int i = 0; i < 3; i++) FX.Puff(worldPoint + Random.insideUnitSphere * 0.35f, i == 0 ? "#F1E8FF" : "#D6C3EE");
+            // an apple tree you chop shakes a few apples loose from its crown (v0.21): eat one for a burst of speed
+            if (kind == WoodKind.Apple && !branch)
+            {
+                var at = GetComponentInParent<TreeRoot>();
+                if (at != null && at.trunk == this && !at.felled && at.apples > 0 && Random.value < 0.55f)
+                {
+                    at.apples--;
+                    Apple.Drop(at.transform.position + Vector3.up * 4.2f + new Vector3(Random.Range(-1.4f, 1.4f), 0, Random.Range(-1.4f, 1.4f)));
+                }
+            }
             // nearly through a standing trunk: it groans and leans away from you
             if (before < 0.6f && c.depth >= 0.6f && c.depth < 1f && Features.On("juice"))
             {
@@ -125,6 +138,14 @@ namespace Timberfall
                 : new Vector3(W * 1.04f, th, W * d + 0.02f);
         }
 
+        // The trick for the tree you've just felled, if you pulled it off (see Woods.TraitName), or 0.
+        public static int FellTrait(WoodKind k, Vector3 at)
+        {
+            if (k == WoodKind.Birch && Wind.I != null && Wind.I.Gusting && Terra.OnRidge(at)) return 1;
+            if (k == WoodKind.Willow && DayNight.I != null && DayNight.I.Night) return 2;
+            return 0;
+        }
+
         void Split(Cut c, Vector3 chopperPos)
         {
             float h = c.h;
@@ -141,7 +162,7 @@ namespace Timberfall
             topGo.transform.rotation = transform.rotation;
             topGo.transform.localScale = transform.lossyScale;
             var top = topGo.AddComponent<WoodSegment>();
-            top.L = L - h; top.W = W; top.kind = kind; top.branch = branch; top.bonus = bonus; top.odd = odd;
+            top.L = L - h; top.W = W; top.kind = kind; top.branch = branch; top.bonus = bonus; top.odd = odd; top.trait = trait;
             top.Build();
 
             // everything attached above the cut goes with the top part
@@ -166,6 +187,14 @@ namespace Timberfall
             if (standing)
             {
                 tree.Felled();
+                // each forest's trick (v0.21): windbirch felled in a gust, willow felled at night
+                int tr = FellTrait(kind, topGo.transform.position);
+                if (tr != 0 && piece.SetTrait(tr) && gs != null)
+                {
+                    gs.Toast(Woods.TraitName(tr) + " " + Woods.Name(kind).ToLowerInvariant() + "! Every log from this tree is worth +50%");
+                    FX.Sparkle(topGo.transform.position + Vector3.up * 1.5f);
+                    Sfx.Play("chime", 0.5f);
+                }
                 // trees fall away from you
                 var away = topGo.transform.position - chopperPos; away.y = 0;
                 if (away.sqrMagnitude < 0.01f) away = Vector3.right;

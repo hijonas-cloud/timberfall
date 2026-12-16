@@ -8,7 +8,7 @@ namespace Timberfall
     public class GameState : MonoBehaviour
     {
         public static GameState I;
-        public const string Version = "0.20.0";
+        public const string Version = "0.21.0";
 
         public int coins = 200, rep, orderIndex, orderCount, axeTier;
         public bool strapTool;
@@ -37,6 +37,9 @@ namespace Timberfall
         public float toastT;
         public string shout = "";   // a big bouncy word in the middle of the screen, like "Timber!"
         public float shoutT;
+        // sale pops (v0.21): every sale floats its price up from the bottom of the screen, big and gold
+        public class Pop { public string text, sub; public float t = 1.8f; public bool prize; public int run; }
+        public readonly List<Pop> pops = new List<Pop>();
         int lastRank;
 
         public class Order
@@ -70,7 +73,7 @@ namespace Timberfall
         public Order Current { get { return orderIndex < orders.Length ? orders[orderIndex] : null; } }
 
         public static readonly string[] AxeNames = { "Flint hatchet", "Iron axe", "Steel axe", "Ridgeforged axe", "Emberglass axe" };
-        static readonly float[] AxePowers = { 1f, 1.6f, 2.4f, 3.4f, 5f };
+        static readonly float[] AxePowers = { 1.35f, 1.7f, 2.4f, 3.4f, 5f };   // v0.21: a quicker start (a pine is about 5 flint hits, 4 iron)
         // emberglass shards found on Cinderpeak (v0.18): three make an Emberglass axe
         public int Shards { get { int n = 0; for (int i = 1; i <= 3; i++) if (Has("shard_" + i)) n++; return n; } }
         public float AxePower { get { return AxePowers[Mathf.Clamp(axeTier, 0, AxePowers.Length - 1)]; } }
@@ -218,6 +221,8 @@ namespace Timberfall
                 }
             }
             Count(Ledger.Earned, earned);
+            if (pops.Count >= 5) pops.RemoveAt(0);
+            pops.Add(new Pop { text = "+" + pay.ToString("N0"), sub = p.Label() + (rush ? " · market rush!" : ""), prize = p.Trait != 0 || p.Bonus > 0, run = saleRun });
             Toast("+" + pay + " coins" + (rush ? " (market rush!)" : "") + (gotRep > 0 && extra == "" ? " · +" + gotRep + " rep" : "") + extra);
             Sfx.Play("bell");
             return pay;
@@ -315,6 +320,7 @@ namespace Timberfall
             placeKind = Machine.Kind.Densifier; placeTier = -1;
             if (Status(it) != "") return false;
             coins -= it.price;
+            if (!flags.Contains("guide_buy")) flags.Add("guide_buy");   // the first-day guide (v0.21)
             Sfx.Play("buy");
             switch (it.id)
             {

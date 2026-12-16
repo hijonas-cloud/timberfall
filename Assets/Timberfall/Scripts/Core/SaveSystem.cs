@@ -13,7 +13,7 @@ namespace Timberfall
         public static string FilePath { get { return Path.Combine(Application.persistentDataPath, "timberfall-save.json"); } }
         public static bool HasSave { get { return File.Exists(FilePath); } }
 
-        [Serializable] public class SegData { public int parent; public float L, W, bonus; public int kind, odd; public bool branch; public Vector3 lp; public Quaternion lr; }
+        [Serializable] public class SegData { public int parent; public float L, W, bonus; public int kind, odd, trait; public bool branch; public Vector3 lp; public Quaternion lr; }
         [Serializable] public class PieceData { public int netId; public bool plank, good; public int recipe; public int kind; public float plankValue, plankBonus, scale = 1f; public Vector3 pos; public Quaternion rot; public List<SegData> segs = new List<SegData>(); }
         [Serializable] public class MachineData { public int netId; public int kind, tier, recipe, loadKind; public float loadBonus; public List<float> loaded = new List<float>(); public Vector3 pos; public float yaw; }
         [Serializable] public class TreeData { public int kind; public float grow; public Vector3 pos; }
@@ -105,7 +105,7 @@ namespace Timberfall
                 foreach (var s in segs)
                 {
                     var parentSeg = s.transform.parent != null ? s.transform.parent.GetComponent<WoodSegment>() : null;
-                    pd.segs.Add(new SegData { parent = parentSeg != null ? segs.IndexOf(parentSeg) : -1, L = s.L, W = s.W, bonus = s.bonus, kind = (int)s.kind, odd = s.odd, branch = s.branch, lp = s.transform.localPosition, lr = s.transform.localRotation });
+                    pd.segs.Add(new SegData { parent = parentSeg != null ? segs.IndexOf(parentSeg) : -1, L = s.L, W = s.W, bonus = s.bonus, kind = (int)s.kind, odd = s.odd, trait = s.trait, branch = s.branch, lp = s.transform.localPosition, lr = s.transform.localRotation });
                 }
             }
             return pd;
@@ -244,6 +244,7 @@ namespace Timberfall
                     : WoodSegment.Create(parent, s.lp, s.lr, s.L, s.W, (WoodKind)s.kind, s.branch, s.bonus);
                 if (parent == null) seg.transform.localScale = Vector3.one * pd.scale;
                 if (s.odd != 0) { seg.odd = s.odd; seg.Build(); }
+                seg.trait = s.trait;
                 made.Add(seg);
             }
             made[0].gameObject.AddComponent<WoodPiece>().Init();

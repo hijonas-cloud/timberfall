@@ -67,6 +67,9 @@ namespace Timberfall
             // Starfall Hollow, the secret glade on the north hill (v0.19), likewise with its own random numbers
             Random.InitState(20261219);
             Hollow.Build(root);
+            // the north (v0.21): Puffcap Woods and Frostpine Heights up the Northway, likewise
+            Random.InitState(20261221);
+            North.Build(root);
             Random.state = keep;
 
             Player.Create(Terra.At(-6f, -13f) + Vector3.up * 0.3f, 15f);
@@ -84,11 +87,18 @@ namespace Timberfall
         static void Edges(Transform root)
         {
             var e = new GameObject("World edge").transform; e.SetParent(root, false);
-            float w = Terra.MaxX - Terra.MinX, d = Terra.MaxZ - Terra.MinZ, cx = (Terra.MinX + Terra.MaxX) * 0.5f;
-            EdgeWall(e, new Vector3(Terra.MinX - 1f, 50f, 0), new Vector3(2f, 200f, d + 4f));
-            EdgeWall(e, new Vector3(Terra.MaxX + 1f, 50f, 0), new Vector3(2f, 200f, d + 4f));
-            EdgeWall(e, new Vector3(cx, 50f, Terra.MinZ - 1f), new Vector3(w + 4f, 200f, 2f));
-            EdgeWall(e, new Vector3(cx, 50f, Terra.MaxZ + 1f), new Vector3(w + 4f, 200f, 2f));
+            // since v0.21 the world is an L: the valley and the north on the west side, the Cinder basin to the east
+            float w = Terra.MaxX - Terra.MinX, cx = (Terra.MinX + Terra.MaxX) * 0.5f;
+            float wz = Terra.NorthMaxZ - Terra.MinZ, wzc = (Terra.NorthMaxZ + Terra.MinZ) * 0.5f;
+            float ez = Terra.EastMaxZ - Terra.MinZ, ezc = (Terra.EastMaxZ + Terra.MinZ) * 0.5f;
+            float nx0 = Terra.MinX, nx1 = Terra.EastX, ncx = (nx0 + nx1) * 0.5f;
+            float nz = Terra.NorthMaxZ - Terra.NorthZ, nzc = (Terra.NorthMaxZ + Terra.NorthZ) * 0.5f;
+            EdgeWall(e, new Vector3(Terra.MinX - 1f, 50f, wzc), new Vector3(2f, 200f, wz + 4f));                       // west, the whole way up
+            EdgeWall(e, new Vector3(cx, 50f, Terra.MinZ - 1f), new Vector3(w + 4f, 200f, 2f));                         // south
+            EdgeWall(e, new Vector3(Terra.MaxX + 1f, 50f, ezc), new Vector3(2f, 200f, ez + 4f));                       // the basin's east
+            EdgeWall(e, new Vector3((Terra.EastX + Terra.MaxX) * 0.5f, 50f, Terra.EastMaxZ + 1f), new Vector3(Terra.MaxX - Terra.EastX + 4f, 200f, 2f));   // the basin's north
+            EdgeWall(e, new Vector3(nx1 + 1f, 50f, nzc), new Vector3(2f, 200f, nz + 4f));                             // the north's east
+            EdgeWall(e, new Vector3(ncx, 50f, Terra.NorthMaxZ + 1f), new Vector3(nx1 - nx0 + 4f, 200f, 2f));          // the north's far end
             Rockslide(e, -116.5f, "ROAD CLOSED\nrockslide · turn back");
         }
 
@@ -159,6 +169,7 @@ namespace Timberfall
                 float a = i / 26f * Mathf.PI * 2f, r = 128f + Random.Range(0f, 12f), s = Random.Range(22f, 34f);
                 float turn = Random.Range(0f, 90f);   // (drawn in the same order as ever, so the forest doesn't move)
                 if (Mathf.Cos(a) * r > 95f) continue;   // the Cinder basin lies east now: no backdrop hills there
+                if (Mathf.Sin(a) * r > 95f) continue;   // and the north (v0.21) lies north
                 if (new Vector2(Mathf.Cos(a) * r - Terra.HX, Mathf.Sin(a) * r - Terra.HZ).magnitude < 55f) continue;   // nor poking into Starfall Hollow
                 var h = Shapes.Box(sky, Vector3.one * s, Shapes.Mat(i % 2 == 0 ? "#B7BFA0" : "#9FB088"), new Vector3(Mathf.Cos(a) * r, 2f, Mathf.Sin(a) * r));
                 h.transform.rotation = Quaternion.Euler(0, turn, 0) * Quaternion.Euler(45f, 0, 45f);

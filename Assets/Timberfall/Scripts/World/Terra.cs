@@ -14,11 +14,13 @@ namespace Timberfall
 
         public static Collider Ground;
         public static Collider East;             // the Cinder basin's ground (v0.18), a mesh of its own
+        public static Collider North;            // Puffcap Woods and Frostpine Heights (v0.21), a mesh of their own
 
         // ---------- Cinderpeak (v0.18): the Cinder basin east of the valley wall ----------
         public const float PASS = 97f;           // Cinder Pass gate line (x); the pass opens at Rank 3
         public const float EastX = 120f, EastMaxX = 280f;   // the basin's ground runs from the valley mesh's edge to here
-        public const float MinX = -120f, MaxX = EastMaxX, MinZ = -120f, MaxZ = 120f;
+        public const float MinX = -120f, MaxX = EastMaxX, MinZ = -120f, MaxZ = NorthMaxZ;
+        public const float EastMaxZ = 120f;      // the Cinder basin's ground stops at the valley's north edge
         public const float RoadEnd = 136f;       // the road fades out at Cinder Camp
         public const float CampX = 140f, CampZ = 13f, CampR = 15f;   // the flat pad at the road's end
         public static bool InEast(Vector3 p) { return p.x > EastX - 2f; }
@@ -56,6 +58,7 @@ namespace Timberfall
             bool a = Ground != null && Ground.Raycast(ray, out hit, dist);
             RaycastHit h2;
             if (East != null && East.Raycast(ray, out h2, dist) && (!a || h2.distance < hit.distance)) { hit = h2; a = true; }
+            if (North != null && North.Raycast(ray, out h2, dist) && (!a || h2.distance < hit.distance)) { hit = h2; a = true; }
             return a;
         }
 
@@ -75,6 +78,67 @@ namespace Timberfall
                 if (float.IsNaN(hollowY)) { float a = HollowAxis, r = HRingOut + 0.7f; hollowY = Base(HX + Mathf.Cos(a) * r, HZ + Mathf.Sin(a) * r) + 0.15f; }
                 return hollowY;
             }
+        }
+
+        // ---------- the north (v0.21): Puffcap Woods and Frostpine Heights, up the Northway ----------
+        // The world grows north from the valley's edge (z 120) to z 340. The Northway leaves the main road west of
+        // your plot, cuts through the valley wall in a narrow gap, crosses Puffcap Woods (giant mushrooms, Rank 1)
+        // and climbs to Frostpine Heights (snow, the Ice Run and a frozen lake, Rank 3).
+        public const float NorthZ = 120f, NorthMaxZ = 340f;
+        public const float NRX = -62f;           // the Northway leaves the main road here and runs north
+        public const float PUFFZ = 112f;         // the Puffcap gap gate (z): opens at Rank 1
+        public const float FROSTZ = 238f;        // the Frostpine gate (z): opens at Rank 3
+        public const float PuffY = 2.8f;         // Puffcap Woods' floor height
+        public const float FrostUp = 14f;        // how much higher the Frostpine plateau stands
+        public static bool InNorth(Vector3 p) { return p.z > NorthZ - 6f && p.x < EastX; }
+        public static bool InPuffcap(Vector3 p) { return p.z > PUFFZ + 8f && p.z < FROSTZ && p.x < EastX; }
+        public static bool InFrost(Vector3 p) { return p.z > FROSTZ && p.x < EastX; }
+        public static bool PuffOpen { get { var gs = GameState.I; return gs != null && gs.Rank >= 1; } }
+        public static bool FrostOpen { get { var gs = GameState.I; return gs != null && gs.Rank >= 3; } }
+        // the Northway's centre line: north from the main road, east across the woods, then a long slant
+        // north-west up the snowy slope to the plateau
+        public static float NX(float z) { return NRX + 42f * Sm(z, 150f, 60f) - 40f * Sm(z, 250f, 52f); }
+        public static float NorthRoadStart { get { return RZ(NRX) - 1f; } }
+        public const float NorthRoadEnd = 318f;   // the road fades out on the plateau, by the frozen lake
+        static float FrostRise(float z) { return FrostUp * Sm(z, 246f, 56f); }
+        static float NY(float z) { return Mathf.Lerp(RoadY(NRX), PuffY, Sm(z, 40f, 90f)) + FrostRise(z); }
+        public static bool OnNorthway(float x, float z) { return z > NorthRoadStart + 2f && z < NorthRoadEnd && Mathf.Abs(x - NX(z)) < 2.6f; }
+
+        // the frozen lake on the plateau: flat ice you skid across (on foot and on wheels)
+        public const float LKX = -84f, LKZ = 316f, LKR = 13f;
+        static float lakeY = float.NaN;
+        public static float LakeY { get { if (float.IsNaN(lakeY)) lakeY = NorthLand(LKX, LKZ) - 0.3f; return lakeY; } }
+        public static bool OnIce(Vector3 p) { return new Vector2(p.x - LKX, p.z - LKZ).magnitude < LKR - 0.3f && p.y < LakeY + 2.2f && p.y > LakeY - 1f; }
+
+        // the Ice Run: a straight icy chute from the plateau down to the catch pen by the Northway
+        public static readonly Vector2 RunTop = new Vector2(38f, 326f), RunBot = new Vector2(-1f, 254f);
+        public static readonly Vector2 PenAt = new Vector2(-3f, 246.5f);
+        public const float PenW = 6.5f, PenD = 5f;   // half sizes
+        static float runTopY = float.NaN, runBotY = float.NaN;
+        public static float RunTopY { get { if (float.IsNaN(runTopY)) runTopY = NorthLand(RunTop.x, RunTop.y) + 0.6f; return runTopY; } }
+        public static float RunBotY { get { if (float.IsNaN(runBotY)) runBotY = PenY + 0.5f; return runBotY; } }
+        static float penY = float.NaN;
+        public static float PenY { get { if (float.IsNaN(penY)) penY = NorthLand(PenAt.x, PenAt.y); return penY; } }
+        // where p sits along the run: t from 0 (top) to 1 (bottom), and its distance sideways from the centre line
+        public static void RunCoords(float x, float z, out float t, out float side)
+        {
+            var d = RunBot - RunTop; float len2 = d.sqrMagnitude;
+            var q = new Vector2(x, z) - RunTop;
+            t = Vector2.Dot(q, d) / len2;
+            var perp = new Vector2(-d.y, d.x).normalized;
+            side = Vector2.Dot(q, perp);
+        }
+        public static float RunY(float t) { return Mathf.Lerp(RunTopY, RunBotY, t); }
+
+        // the north's own land, before the road, lake, run and pen are pressed into it
+        static float NorthLand(float x, float z)
+        {
+            float bump = 1.0f * Mathf.Sin(x * 0.09f) * Mathf.Cos(z * 0.08f) + 0.6f * Mathf.Sin(x * 0.21f + z * 0.17f);
+            float frost = Sm(z, 236f, 40f);
+            bump += frost * 1.1f * Mathf.Sin(x * 0.06f + Mathf.Sin(z * 0.04f) * 2f) * Mathf.Cos(z * 0.05f);
+            // walls: the far west and east sides and the north end
+            float walls = Mathf.Max(0f, -106f - x) * 1.2f + Mathf.Max(0f, x - 86f) * 1.2f + Mathf.Max(0f, z - 333f) * 1.6f;
+            return PuffY + bump + FrostRise(z) + walls;
         }
 
         public const float LX = -14f;            // the plot lane runs north-south at this x
@@ -99,7 +163,7 @@ namespace Timberfall
 
         // Extra height of Whistlecliff Ridge: the land climbs about 6 m west of the gate.
         public static float Ridge(float x) { return 6f * Sm(GATE - 3f - x, 0f, 34f); }
-        public static bool OnRidge(Vector3 p) { return p.x < GATE; }
+        public static bool OnRidge(Vector3 p) { return p.x < GATE && p.z < NorthZ - 6f; }
         public static bool OnLane(float x, float z) { return Mathf.Abs(x - LX) < 2f && z < RZ(LX) - 2f && z > PZ + PD - 1f; }
 
         static float Base(float x, float z)
@@ -121,6 +185,9 @@ namespace Timberfall
                 float r = VolcanoR(x, z);
                 y = bump * (1f - Sm(R_FOOT - r, 0f, 10f)) + outer + ConeR(r);
             }
+            // north of the valley wall (v0.21) the land drops into Puffcap Woods and climbs to Frostpine Heights
+            float nf = Sm(z, 122f, 14f);
+            if (nf > 0f) y = Mathf.Lerp(y, NorthLand(x, z), nf);
             // south of the bog gate the land sinks into low, lumpy marsh, walled only at the far edges
             float bf = Sm(BOGZ - z, 0f, 16f) * (1f - ef);
             if (bf > 0f)
@@ -182,7 +249,37 @@ namespace Timberfall
             // Starfall Hollow's floor: flat, and sunk into the slope (the crags hide the edges)
             float dh = HollowR(x, z);
             if (dh < HR + 6f) { float s = Sm(dh, HR, 6f); y = HollowY * (1 - s) + y * s; }
-            return y + Ridge(x);
+            if (z > 5f) y = NorthShape(x, z, y);
+            return y + Ridge(x) * (1f - Sm(z, 122f, 14f));
+        }
+
+        // The Northway, the frozen lake, the Ice Run and its catch pen, pressed into the land (v0.21).
+        static float NorthShape(float x, float z, float y)
+        {
+            // the Ice Run: a trench through the slope's upper half, an embankment over its lower half
+            if (z > 236f)
+            {
+                float t, side; RunCoords(x, z, out t, out side);
+                if (t > -0.08f && t < 1.04f)
+                {
+                    float d = Mathf.Abs(side), ry = RunY(Mathf.Clamp01(t)) - 0.45f;
+                    float s = Mathf.Max(Sm(d, 3.2f, 5f), Mathf.Max(Sm(-t, 0f, 0.08f), Sm(t - 1f, 0f, 0.04f)));
+                    if (s < 1f) y = ry * (1 - s) + y * s;
+                }
+                // the catch pen: a flat yard of packed snow at the bottom
+                float dp = Mathf.Max(Mathf.Abs(x - PenAt.x) - PenW, Mathf.Abs(z - PenAt.y) - PenD);
+                if (dp < 5f) { float s = Sm(dp, 0f, 5f); y = PenY * (1 - s) + y * s; }
+                // the frozen lake: dead flat
+                float dl = new Vector2(x - LKX, z - LKZ).magnitude;
+                if (dl < LKR + 6f) { float s = Sm(dl, LKR, 6f); y = (LakeY - 0.1f) * (1 - s) + y * s; }
+            }
+            // the Northway: a flat dirt road from the main road through the gap and up to the plateau
+            if (z > NorthRoadStart && z < NorthRoadEnd + 10f)
+            {
+                float dn = Mathf.Abs(x - NX(z));
+                if (dn < 13f) { float s = Mathf.Max(Sm(dn, 3.2f, 9f), Sm(z, NorthRoadEnd, 10f)); y = NY(z) * (1 - s) + y * s; }
+            }
+            return y;
         }
 
         public static Vector3 At(float x, float z) { return new Vector3(x, H(x, z), z); }
@@ -226,6 +323,40 @@ namespace Timberfall
             // Starfall Hollow: deep moss on the floor
             float dh = HollowR(x, z);
             if (dh < HRingIn) c = Color.Lerp(c, Shapes.Hex(dh < HR - 1.5f ? "#5F8F45" : "#557F3F"), 0.85f);
+            if (z > NorthRoadStart) c = NorthColor(x, z, y, c);
+            return c;
+        }
+
+        // The north's colours (v0.21): mossy ground with lilac spore patches under the mushrooms, snow up the
+        // slope, the Northway, the pale Ice Run, the catch pen and the frozen lake.
+        static Color NorthColor(float x, float z, float y, Color c)
+        {
+            float pk = Sm(z, 116f, 14f) * (1f - Sm(z, 232f, 10f));
+            if (pk > 0f)
+            {
+                var moss = Color.Lerp(Shapes.Hex("#7E9A60"), Shapes.Hex("#93A86B"), 0.5f + 0.5f * Mathf.Sin(x * 0.11f - z * 0.07f));
+                float spore = Mathf.Clamp01((Mathf.Sin(x * 0.13f + Mathf.Sin(z * 0.05f) * 2.2f) * Mathf.Cos(z * 0.11f + Mathf.Sin(x * 0.04f) * 1.7f) - 0.5f) * 3f);
+                moss = Color.Lerp(moss, Shapes.Hex("#A893C9"), spore * 0.7f);
+                c = Color.Lerp(c, moss, pk * 0.9f);
+            }
+            float fs = Sm(z, 232f, 20f);
+            if (fs > 0f) c = Color.Lerp(c, Color.Lerp(Shapes.Hex("#EEF3F6"), Shapes.Hex("#DCE7EC"), 0.5f + 0.5f * Mathf.Sin(x * 0.09f + z * 0.05f)), fs * 0.92f);
+            if (z > 236f)
+            {
+                float t, side; RunCoords(x, z, out t, out side);
+                if (t > -0.02f && t < 1.02f && Mathf.Abs(side) < 2.6f) c = Shapes.Hex(Mathf.Abs(side) < 2.1f ? "#CFE8F4" : "#9FC3D6");
+                if (Mathf.Abs(x - PenAt.x) < PenW && Mathf.Abs(z - PenAt.y) < PenD) c = Shapes.Hex("#E4ECEF");
+                float dl = new Vector2(x - LKX, z - LKZ).magnitude;
+                if (dl < LKR) c = Color.Lerp(Shapes.Hex("#B9DFF0"), Shapes.Hex("#8FC4DD"), Mathf.Clamp01(1f - dl / LKR) * 0.8f);
+                else if (dl < LKR + 1.2f) c = Color.Lerp(c, Shapes.Hex("#F7FAFB"), 0.8f);
+            }
+            float dn = Mathf.Abs(x - NX(z));
+            if (z > NorthRoadStart + 1f && z < NorthRoadEnd)
+            {
+                Color road = Shapes.Hex(z > 236f ? "#A89780" : "#9C6E40"), dirt = Shapes.Hex(z > 236f ? "#C9BBA6" : "#B8905E");
+                if (dn < 4.5f) c = Color.Lerp(c, dirt, dn < 3.2f ? 0.7f : 0.3f);
+                if (dn < 2.6f) { c = road; if (Mathf.Abs(dn - 1.2f) < 0.25f) c *= 0.85f; }
+            }
             return c;
         }
 
@@ -303,12 +434,68 @@ namespace Timberfall
             return g;
         }
 
+        // The north's ground (v0.21): x -120 to 120, z 120 to 340, on the same 2 m grid as the valley so its south
+        // edge sits exactly on the valley mesh's north edge. Uses no random numbers.
+        public static GameObject BuildNorth(Transform parent)
+        {
+            const float step = 2f, x0 = -120f, x1 = 120f;
+            int nx = Mathf.RoundToInt((x1 - x0) / step) + 1, nz = Mathf.RoundToInt((NorthMaxZ - NorthZ) / step) + 1;
+            var verts = new Vector3[nx * nz];
+            var uvs = new Vector2[nx * nz];
+            for (int j = 0; j < nz; j++)
+                for (int i = 0; i < nx; i++)
+                {
+                    float x = x0 + i * step, z = NorthZ + j * step;
+                    verts[j * nx + i] = new Vector3(x, H(x, z), z);
+                    uvs[j * nx + i] = new Vector2((float)i / (nx - 1), (float)j / (nz - 1));
+                }
+            var tris = new int[(nx - 1) * (nz - 1) * 6];
+            int t = 0;
+            for (int j = 0; j < nz - 1; j++)
+                for (int i = 0; i < nx - 1; i++)
+                {
+                    int a = j * nx + i;
+                    tris[t++] = a; tris[t++] = a + nx; tris[t++] = a + 1;
+                    tris[t++] = a + 1; tris[t++] = a + nx; tris[t++] = a + nx + 1;
+                }
+            var mesh = new Mesh();
+            mesh.name = "North";
+            mesh.vertices = verts; mesh.uv = uvs; mesh.triangles = tris;
+            mesh.RecalculateNormals(); mesh.RecalculateBounds();
+
+            int rx = 512, rz = 470;
+            var tex = new Texture2D(rx, rz, TextureFormat.RGB24, true);
+            tex.wrapMode = TextureWrapMode.Clamp;
+            tex.filterMode = FilterMode.Bilinear;
+            var px = new Color[rx * rz];
+            float sx = (x1 - x0) / rx, sz = (NorthMaxZ - NorthZ) / rz;
+            for (int j = 0; j < rz; j++)
+                for (int i = 0; i < rx; i++)
+                {
+                    float x = x0 + (i + 0.5f) * sx, z = NorthZ + (j + 0.5f) * sz;
+                    var c = BaseColor(x, z, H(x, z));
+                    float n = 0.93f + 0.1f * Hash2(x, z);
+                    c.r *= n; c.g *= n; c.b *= n; c.a = 1;
+                    px[j * rx + i] = c;
+                }
+            tex.SetPixels(px); tex.Apply(true);
+
+            var g = new GameObject("North ground");
+            g.transform.SetParent(parent, false);
+            g.AddComponent<MeshFilter>().sharedMesh = mesh;
+            g.AddComponent<MeshRenderer>().sharedMaterial = Shapes.Textured(tex);
+            var mc = g.AddComponent<MeshCollider>();
+            mc.sharedMesh = mesh;
+            North = mc;
+            return g;
+        }
+
         // The Cinder basin's ground (v0.18): x 120 to 280, at 1 m so Cinderpeak's cone, rim and crater
         // come out crisp. Its west edge sits exactly on the valley mesh's 2 m edge, so there is no crack.
         // Uses no random numbers.
         public static GameObject BuildEast(Transform parent)
         {
-            int nx = Mathf.RoundToInt(EastMaxX - EastX) + 1, nz = Mathf.RoundToInt(MaxZ - MinZ) + 1;
+            int nx = Mathf.RoundToInt(EastMaxX - EastX) + 1, nz = Mathf.RoundToInt(EastMaxZ - MinZ) + 1;
             var verts = new Vector3[nx * nz];
             var uvs = new Vector2[nx * nz];
             for (int j = 0; j < nz; j++)
@@ -338,7 +525,7 @@ namespace Timberfall
             tex.wrapMode = TextureWrapMode.Clamp;
             tex.filterMode = FilterMode.Bilinear;
             var px = new Color[rx * rz];
-            float sx = (EastMaxX - EastX) / rx, sz = (MaxZ - MinZ) / rz;
+            float sx = (EastMaxX - EastX) / rx, sz = (EastMaxZ - MinZ) / rz;
             for (int j = 0; j < rz; j++)
                 for (int i = 0; i < rx; i++)
                 {
