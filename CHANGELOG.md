@@ -1,5 +1,23 @@
 # Changelog
 
+## v0.22.0 — slow, weighty chopping (2026-12-16)
+
+Every tree should feel like a small job worth finishing, and every new axe should feel like a big jump. Not run in Unity yet.
+
+- **Slower swing.** A swing takes 0.55 s (was 0.38 s), 0.42 s with the hickory handle. Each hit shakes the camera a little harder.
+- **Smaller bites.** Swings through a full pine trunk, by axe: flint hatchet **12**, iron **7**, steel **4**, Ridgeforged **3**, Emberglass **2** (it was 5, 4, 3, 2, 2). Branches come off in about half the swings of a trunk.
+- **Every axe says what it buys you.** The shop text and the toast when you fit a new head say how many swings a pine now takes, and how many it took before.
+- **Trees are worth more.** All wood pays 1.5 times as much as before. Reputation from sales is one point per 300 coins (was 200), so you rank up per tree at the same pace.
+- **Swings left.** Aim at a trunk or branch and the info line shows how many swings are left and what the wood is worth.
+
+| Swings to fell | Flint | Iron | Steel | Ridge | Ember |
+|---|---|---|---|---|---|
+| Pine, apple, birch | 12–13 | 7 | 4 | 3 | 2 |
+| Puffwood | 11 | 6 | 4 | 3 | 2 |
+| Glowcap willow | — | — | 5 | 4 | 3 |
+| Frostpine | — | — | 7 | 5 | 4 |
+| Emberwood | — | — | — | 5 | 3 |
+
 ## v0.21.0 — the north, and a trick for every forest (2026-12-16)
 
 The world nearly doubles, every forest plays differently, and the first hour is friendlier. None of this has run in Unity yet: tell me what looks or feels off.

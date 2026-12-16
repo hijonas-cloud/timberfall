@@ -86,6 +86,22 @@ namespace Timberfall
             return null;
         }
 
+        // v0.22: slow and weighty. A pine trunk takes 12 flint swings, 7 iron, 4 steel, 3 Ridgeforged, 2 Emberglass.
+        // Emberwood is the toughest: about 5 swings with the Ridgeforged axe, 3 with the Emberglass.
+        // Branches are thin and come off in about half the swings of a trunk.
+        public float PerHit(float power)
+        {
+            float tough = kind == WoodKind.Birch ? 1.4f : kind == WoodKind.Ember ? 1.5f : kind == WoodKind.Star ? 1.3f : kind == WoodKind.Frost ? 1.4f : kind == WoodKind.Puff ? 0.7f : 1f;
+            return power * 0.06f / Mathf.Max(0.08f, W * 0.5f) / tough * (branch ? 1.6f : 1f);
+        }
+
+        // swings left to get through a cut that is already this deep
+        public int SwingsLeft(float depth, float power)
+        {
+            float per = PerHit(power);
+            return per <= 0 ? 99 : Mathf.Max(1, Mathf.CeilToInt((1f - depth) / per - 0.001f));
+        }
+
         public void Hit(Vector3 worldPoint, float power, Vector3 chopperPos)
         {
             float y;
@@ -98,9 +114,7 @@ namespace Timberfall
                 cuts.Add(c);
             }
             float before = c.depth;
-            // v0.17: about 7 flint hits through a pine trunk, 5 with iron, 3 with steel, 2 or 3 with the Ridgeforged axe
-            // emberwood is the toughest: about 4 hits through a trunk with the Ridgeforged axe, 3 with the Emberglass
-            c.depth += power * 0.06f / Mathf.Max(0.08f, W * 0.5f) / (kind == WoodKind.Birch ? 1.4f : kind == WoodKind.Ember ? 1.5f : kind == WoodKind.Star ? 1.3f : kind == WoodKind.Frost ? 1.4f : kind == WoodKind.Puff ? 0.7f : 1f);
+            c.depth += PerHit(power);
             DrawCut(c);
             // puffwood is a mushroom: every hit puffs out a little cloud of spores (v0.21)
             if (kind == WoodKind.Puff) for (int i = 0; i < 3; i++) FX.Puff(worldPoint + Random.insideUnitSphere * 0.35f, i == 0 ? "#F1E8FF" : "#D6C3EE");

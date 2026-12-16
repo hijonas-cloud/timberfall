@@ -2,7 +2,7 @@
 
 A 10-minute tour of the demo.
 
-New in v0.21.0: the north, and a trick for every forest.
+New in v0.22.0: chopping is slower and heavier. A pine takes 12 swings with the flint hatchet, 7 with iron, 4 with steel, and every tree pays 1.5 times as much. Aim at a trunk to see swings left. (v0.21.0 added the north and a trick for every forest; the tour below still applies.)
 
 - A new game now shows a first-day checklist under your rank card. Follow it.
 - Chop an apple tree. Apples fall out: walk over one and you run faster for 20 seconds.

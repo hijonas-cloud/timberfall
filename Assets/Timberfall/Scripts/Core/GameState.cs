@@ -8,7 +8,7 @@ namespace Timberfall
     public class GameState : MonoBehaviour
     {
         public static GameState I;
-        public const string Version = "0.21.0";
+        public const string Version = "0.22.0";
 
         public int coins = 200, rep, orderIndex, orderCount, axeTier;
         public bool strapTool;
@@ -68,12 +68,14 @@ namespace Timberfall
             "", "opens Whistlecliff Ridge, the mill and the densifier", "opens Mirelight Bog (bring a lantern) and the steel axe",
             "opens Cinder Pass to Cinderpeak, the Ridgeforged axe and the Mk III densifier", "the Emberglass axe (bring 3 shards) and the Mk IV densifier", "the Mk V densifier",
         };
-        float salesRep;   // a little reputation for every sale: one point per 200 coins of wood
+        float salesRep;   // a little reputation for every sale: one point per 300 coins of wood (v0.22: wood pays 1.5x, so this keeps rep per tree the same)
         public int Rank { get { int r = 0; for (int i = 0; i < RankRep.Length; i++) if (rep >= RankRep[i]) r = i; return r; } }
         public Order Current { get { return orderIndex < orders.Length ? orders[orderIndex] : null; } }
 
         public static readonly string[] AxeNames = { "Flint hatchet", "Iron axe", "Steel axe", "Ridgeforged axe", "Emberglass axe" };
-        static readonly float[] AxePowers = { 1.35f, 1.7f, 2.4f, 3.4f, 5f };   // v0.21: a quicker start (a pine is about 5 flint hits, 4 iron)
+        static readonly float[] AxePowers = { 0.58f, 1f, 1.75f, 2.35f, 3.55f };   // v0.22: slow, weighty chopping. A pine trunk is 12 flint swings, 7 iron, 4 steel, 3 Ridgeforged, 2 Emberglass
+        // how many swings a full-grown pine trunk takes with this axe (shown when you buy one)
+        public static int PineSwings(int tier) { return Mathf.CeilToInt(1f / (AxePowers[Mathf.Clamp(tier, 0, AxePowers.Length - 1)] * 0.06f / 0.41f) - 0.001f); }
         // emberglass shards found on Cinderpeak (v0.18): three make an Emberglass axe
         public int Shards { get { int n = 0; for (int i = 1; i <= 3; i++) if (Has("shard_" + i)) n++; return n; } }
         public float AxePower { get { return AxePowers[Mathf.Clamp(axeTier, 0, AxePowers.Length - 1)]; } }
@@ -190,7 +192,7 @@ namespace Timberfall
             if (saleRun > tally[Ledger.BestRun]) tally[Ledger.BestRun] = saleRun;
             if (p.Bonus > 0) Count(Ledger.DenseSold);
             int earned = pay;
-            salesRep += pay / 200f;
+            salesRep += pay / 300f;
             int gotRep = Mathf.FloorToInt(salesRep);
             if (gotRep > 0) { rep += gotRep; salesRep -= gotRep; }
             var o = Current;
@@ -251,7 +253,7 @@ namespace Timberfall
                         new Item { id = "strap", name = "Strap tool", price = 120, desc = "Press G by a cart or wagon to strap the load so it can't spill." },
                         new Item { id = "cap", name = "Patched work cap", price = 150, desc = "Your first hat. Flops when you run. Purely for looks." },
                         new Item { id = "bucksaw", name = "Bucksaw", price = 220, desc = "Cuts felled logs on the ground twice as fast as an axe, so you can size them for the cart." },
-                        new Item { id = "iron", name = "Iron axe head", price = 600, desc = "Bites 60% deeper than the borrowed flint hatchet." },
+                        new Item { id = "iron", name = "Iron axe head", price = 600, desc = "A real axe at last. A pine falls in 7 swings instead of 12." },
                         new Item { id = "pike", name = "Pike pole", price = 450, desc = "Press 3 to hold it, then click a log to hook it from twice as far away." },
                         new Item { id = "clementine", name = "Fix up Clementine", price = 1400, desc = "The old orange pickup parked by your plot. Bram patches her tyre and radiator. A real engine: carries about 4 logs and goes three times as fast as the cart." },
                         new Item { id = "mill", name = "Rattlebox Mill", price = 2000, rank = 1, desc = "For your plot. Logs dropped in the hopper come out as planks worth 2.5 times as much." },
@@ -263,9 +265,9 @@ namespace Timberfall
                         items.Add(new Item { id = "den" + i, tier = i, name = t.name + " (" + t.mk + ")", price = t.price, rank = t.rank,
                             desc = "For your plot. Squeezes wood denser: +" + Mathf.RoundToInt(t.bonus * 100) + "% sell value." + (i > 0 ? " Trades in your old press for 60%." : "") });
                     }
-                    items.Add(new Item { id = "steel", name = "Steel axe head", price = 4000, rank = 2, desc = "Bites 2.4 times as deep as flint, and it's the first head that can cut glowcap willow." });
-                    items.Add(new Item { id = "ridge", name = "Ridgeforged axe", price = 12000, rank = 3, desc = "Forged by Bram from ridge iron and quenched in snowmelt. Bites 3.4 times as deep as flint, and it's the first head that can cut emberwood." });
-                    items.Add(new Item { id = "ember", name = "Emberglass axe", price = 30000, rank = 4, desc = "Ashby forges it at Cinder Camp from three emberglass shards you find on Cinderpeak; Fennick takes the order. Bites 5 times as deep as flint." });
+                    items.Add(new Item { id = "steel", name = "Steel axe head", price = 4000, rank = 2, desc = "A pine falls in 4 swings, and it's the first head that can cut glowcap willow and frostpine." });
+                    items.Add(new Item { id = "ridge", name = "Ridgeforged axe", price = 12000, rank = 3, desc = "Forged by Bram from ridge iron and quenched in snowmelt. A pine falls in 3 swings, and it's the first head that can cut emberwood." });
+                    items.Add(new Item { id = "ember", name = "Emberglass axe", price = 30000, rank = 4, desc = "Ashby forges it at Cinder Camp from three emberglass shards you find on Cinderpeak; Fennick takes the order. A pine falls in 2 swings." });
                     items.Add(new Item { id = "windbreak", name = "Windbreak panel", price = 300, rank = 1, desc = "Stand it anywhere. Logs, carts and wagons within 7 m ignore ridge gusts. Buy as many as you like." });
                     items.Add(new Item { id = "conveyor", name = "Conveyor section", price = 160, rank = 1, desc = "A 4 m roller conveyor for your plot, like the one at the sell yard. Line them up to feed your machines. Buy as many as you like." });
                     items.Add(new Item { id = "flannel", name = "Bandana and flannel", price = 800, rank = 1, desc = "Ridge outfit with a flapping bandana. Purely for looks." });
@@ -325,10 +327,10 @@ namespace Timberfall
             switch (it.id)
             {
                 case "strap": strapTool = true; Toast("Strap tool: press G by a cart"); break;
-                case "iron": axeTier = Mathf.Max(axeTier, 1); Toast("Iron axe head fitted"); break;
-                case "steel": axeTier = Mathf.Max(axeTier, 2); Toast("Steel axe head fitted"); break;
-                case "ridge": axeTier = Mathf.Max(axeTier, 3); Toast("The Ridgeforged axe is yours. Feel that bite"); break;
-                case "ember": axeTier = Mathf.Max(axeTier, 4); Toast("The Emberglass axe! Its edge glows like the crater"); break;
+                case "iron": axeTier = Mathf.Max(axeTier, 1); Toast("Iron axe head fitted. A pine now falls in " + PineSwings(1) + " swings (was " + PineSwings(0) + ")"); break;
+                case "steel": axeTier = Mathf.Max(axeTier, 2); Toast("Steel axe head fitted. A pine now falls in " + PineSwings(2) + " swings (was " + PineSwings(1) + ")"); break;
+                case "ridge": axeTier = Mathf.Max(axeTier, 3); Toast("The Ridgeforged axe is yours. Feel that bite. A pine now falls in " + PineSwings(3) + " swings (was " + PineSwings(2) + ")"); break;
+                case "ember": axeTier = Mathf.Max(axeTier, 4); Toast("The Emberglass axe! Its edge glows like the crater. A pine now falls in " + PineSwings(4) + " swings (was " + PineSwings(3) + ")"); break;
                 case "wagon":
                     var x = 22f;
                     wagon = Vehicle.Create(true, Terra.At(x, Terra.RZ(x)) + Vector3.up * 0.3f, -Mathf.Atan(Terra.RoadSlope(x)) * Mathf.Rad2Deg);

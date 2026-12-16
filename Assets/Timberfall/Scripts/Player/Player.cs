@@ -96,7 +96,7 @@ namespace Timberfall
         }
 
         public bool LanternHeld { get { return tool == TLantern && driving == null; } }
-        float SwingLen { get { return gs.Has("hickory") ? 0.3f : 0.38f; } }
+        float SwingLen { get { return gs.Has("hickory") ? 0.42f : 0.55f; } }   // v0.22: a slower, heavier swing
         Transform hat, hatBrim, bandana;
         MeshRenderer shirtR;
 
@@ -517,6 +517,16 @@ namespace Timberfall
             swing = 0;
         }
 
+        // how hard the tool in hand bites into this wood
+        float PowerOn(WoodSegment seg)
+        {
+            float power = gs.AxePower * (tool == TSaw ? 2.2f : 1f);
+            if (seg.kind == WoodKind.Willow && gs.axeTier < 2) power *= 0.15f;
+            if (seg.kind == WoodKind.Frost && gs.axeTier < 2) power *= 0.15f;
+            if (seg.kind == WoodKind.Ember && gs.axeTier < 3) power *= 0.15f;
+            return power;
+        }
+
         void Hit()
         {
             RaycastHit h;
@@ -524,16 +534,15 @@ namespace Timberfall
             var seg = CuttableAt(h);
             if (seg == null) return;
             var tree = seg.GetComponentInParent<TreeRoot>();
-            float power = gs.AxePower;
-            if (tool == TSaw)
+            // the bucksaw is for logs on the ground: much faster than the axe there, useless on standing trees
+            if (tool == TSaw && tree != null) { if (gs.toastT <= 0) gs.Toast("The bucksaw is for logs on the ground. Press 1 for the axe"); return; }
+            float power = PowerOn(seg);
+            if (gs.toastT <= 0)
             {
-                // the bucksaw is for logs on the ground: much faster than the axe there, useless on standing trees
-                if (tree != null) { if (gs.toastT <= 0) gs.Toast("The bucksaw is for logs on the ground. Press 1 for the axe"); return; }
-                power = gs.AxePower * 2.2f;
+                if (seg.kind == WoodKind.Willow && gs.axeTier < 2) gs.Toast("Glowcap willow barely notices. It needs a steel axe");
+                if (seg.kind == WoodKind.Frost && gs.axeTier < 2) gs.Toast("Frostpine is frozen hard. It needs a steel axe");
+                if (seg.kind == WoodKind.Ember && gs.axeTier < 3) gs.Toast("Emberwood barely scorches. It needs the Ridgeforged axe");
             }
-            if (seg.kind == WoodKind.Willow && gs.axeTier < 2) { power *= 0.15f; if (gs.toastT <= 0) gs.Toast("Glowcap willow barely notices. It needs a steel axe"); }
-            if (seg.kind == WoodKind.Frost && gs.axeTier < 2) { power *= 0.15f; if (gs.toastT <= 0) gs.Toast("Frostpine is frozen hard. It needs a steel axe"); }
-            if (seg.kind == WoodKind.Ember && gs.axeTier < 3) { power *= 0.15f; if (gs.toastT <= 0) gs.Toast("Emberwood barely scorches. It needs the Ridgeforged axe"); }
             // the starbloom (v0.19) sleeps until the Five Lanterns are lit: the axe just rings off it
             if (seg.kind == WoodKind.Star && tree != null && !Hollow.Bloomed(gs))
             {
@@ -552,7 +561,7 @@ namespace Timberfall
                 if (Features.On("juice") && tree.trunk != null && !tree.felled)
                     FX.Leaves(tree.trunk.transform.TransformPoint(0, tree.trunk.L, 0), Woods.Leaf(tree.kind, Random.Range(0, 5)), 3, 1.6f);
             }
-            Shake(tool == TSaw ? 0.05f : 0.1f);
+            Shake(tool == TSaw ? 0.05f : 0.15f);   // v0.22: a heavier thunk to match the slower swing
         }
 
         void TryGrab()
@@ -923,7 +932,10 @@ namespace Timberfall
                     float y; var cut = seg.CutNear(h.point, out y);
                     tip = (cut != null ? "Click to cut deeper" : "Click to start a new cut here") + (p != null ? " · hold to grab" : "");
                     string what = p != null ? p.Label() : Woods.Name(seg.kind) + (seg.branch ? " branch" : " trunk");
-                    info = what + (cut != null ? " · cut " + Mathf.Min(99, Mathf.RoundToInt(cut.depth * 100)) + "% deep" : p != null ? " · worth about " + p.Value() : "");
+                    // v0.22: chopping is slow, so say how many swings are left and what the wood is worth
+                    int left = seg.SwingsLeft(cut != null ? cut.depth : 0f, PowerOn(seg));
+                    string swings = left == 1 ? "1 more swing" : left + " more swings";
+                    info = what + (cut != null ? " · cut " + Mathf.Min(99, Mathf.RoundToInt(cut.depth * 100)) + "% · " + swings : " · " + swings) + (p != null ? " · worth about " + p.Value() : "");
                     return;
                 }
                 if (p != null) { tip = "Click and hold to grab"; info = p.Label() + " · worth about " + p.Value(); return; }

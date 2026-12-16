@@ -109,7 +109,7 @@ namespace Timberfall
             float v = 0;
             foreach (var s in GetComponentsInChildren<WoodSegment>())
                 v += s.L * (s.W * 0.5f) * (s.W * 0.5f) * Woods.Mult(s.kind) * (1f + s.bonus) * (s.odd != 0 ? Oddities.Mult(s.odd) : 1f) * (s.trait != 0 ? Woods.TraitMult : 1f);
-            return Mathf.Max(1, Mathf.RoundToInt(v * 80f));
+            return Mathf.Max(1, Mathf.RoundToInt(v * 120f));   // v0.22: 80 -> 120, every tree is worth more now it takes longer to fell
         }
 
         // prize wood (v0.21): the trick of the forest it came from, or 0
