@@ -203,13 +203,54 @@ namespace Timberfall
         // Nearly cut through: the trunk groans and leans a few degrees away from the chopper.
         Quaternion lean = Quaternion.identity;
         Quaternion rest = Quaternion.identity;   // the trunk's own tilt (glowcap willows lean); shakes and creaks build on it
-        public void Creak(Vector3 away)
+        public void Creak(Vector3 away, float degrees = 3f)
         {
             var local = transform.InverseTransformDirection(away); local.y = 0;
             if (local.sqrMagnitude < 0.01f) local = Vector3.right;
-            lean = Quaternion.AngleAxis(3f, Vector3.Cross(Vector3.up, local.normalized));
+            lean = Quaternion.AngleAxis(degrees, Vector3.Cross(Vector3.up, local.normalized));
             shake = 0.45f;
             if (trunk != null) trunk.transform.localRotation = lean * rest;
+        }
+
+        // Cut through (v0.23): before it goes, the trunk groans and tips a little further for about a second,
+        // trembling, so you see it coming. Then the cut finishes and it falls as before.
+        WoodSegment toppleSeg;
+        WoodSegment.Cut toppleCut;
+        Vector3 toppleFrom, toppleAxis;
+        float toppleT, toppleFrom0;
+        bool toppleCrack;
+        const float ToppleTime = 1.1f;
+        public bool Toppling { get { return toppleSeg != null; } }
+
+        public void Topple(WoodSegment seg, WoodSegment.Cut c, Vector3 chopperPos)
+        {
+            if (Toppling || felled) return;
+            toppleSeg = seg; toppleCut = c; toppleFrom = chopperPos; toppleT = 0f; toppleCrack = false;
+            var away = transform.InverseTransformDirection(seg.transform.position - chopperPos); away.y = 0;
+            if (away.sqrMagnitude < 0.01f) away = Vector3.right;
+            toppleAxis = Vector3.Cross(Vector3.up, away.normalized);
+            float a; Vector3 ax; lean.ToAngleAxis(out a, out ax);
+            toppleFrom0 = a > 180f ? 0f : Mathf.Min(a, 5f);
+            shake = 0f;
+            Sfx.Play("creak", 1f);
+            if (GameState.I != null) GameState.I.Toast("Creeeak... stand clear!");
+        }
+
+        void ToppleTick()
+        {
+            toppleT += Time.deltaTime;
+            float k = Mathf.Clamp01(toppleT / ToppleTime);
+            float ang = Mathf.Lerp(toppleFrom0, 8f, k * k);
+            float tremble = Mathf.Sin(toppleT * 48f) * 0.5f * (1f - k);
+            if (trunk != null) trunk.transform.localRotation = Quaternion.AngleAxis(ang, toppleAxis) * rest * Quaternion.Euler(tremble, 0, tremble);
+            if (!toppleCrack && k > 0.6f) { toppleCrack = true; Sfx.Play("creak", 0.7f); Player.Shake(0.08f); }
+            if (toppleT >= ToppleTime)
+            {
+                var s = toppleSeg; var c = toppleCut;
+                toppleSeg = null; toppleCut = null;
+                if (trunk != null) trunk.transform.localRotation = Quaternion.AngleAxis(ang, toppleAxis) * rest;
+                if (s != null) s.Fell(c, toppleFrom);
+            }
         }
 
         public void Felled()
@@ -298,6 +339,7 @@ namespace Timberfall
                 grow = Mathf.Min(1f, grow + Time.deltaTime * rate);
                 transform.localScale = Vector3.one * grow;
             }
+            if (toppleSeg != null) { ToppleTick(); return; }
             if (shake > 0 && trunk != null && !felled)
             {
                 shake -= Time.deltaTime;

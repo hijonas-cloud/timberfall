@@ -197,6 +197,7 @@ namespace Timberfall
             foreach (var x in new[] { -W, W }) Shapes.Box(plot, new Vector3(0.08f, 0.1f, D * 2), bark, new Vector3(x, 0.7f, 0));
             Shapes.Box(plot, new Vector3(0.16f, 1.6f, 0.16f), bark, new Vector3(-4f, 0.8f, D + 0.3f));
             Shapes.Sign(plot, "YOUR PLOT\nplace machines here", new Vector3(-4f, 1.7f, D + 0.45f), 180f, 2.8f, 0.9f);
+            Grindstone.Build(plot, new Vector3(-W + 1.1f, 0, D - 1.1f), 0f);   // v0.23: a grindstone of your own
         }
 
         static void Gate(Transform root)
@@ -281,6 +282,7 @@ namespace Timberfall
             f.localEulerAngles = new Vector3(0, 180f, 0);
             gs.shopPoint = s.TransformPoint(-1f, 0, -4.7f);
             CommissionBoard.Build(s, new Vector3(-4.6f, 0, -3.2f), -20f);
+            Grindstone.Build(s, new Vector3(3.3f, 0, -3.6f), 90f);   // v0.23: sharpen your axe here (R)
         }
 
         static void Yard(Transform root, GameState gs)

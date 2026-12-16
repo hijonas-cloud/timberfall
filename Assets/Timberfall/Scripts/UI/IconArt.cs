@@ -363,7 +363,7 @@ namespace Timberfall
         public static readonly string[] All =
         {
             "axe0", "axe1", "axe2", "axe3", "axe4", "bucksaw", "pike", "strap", "pouch", "seed_apple", "seed_pine", "seed_birch", "seed_willow",
-            "lantern", "cap", "flannel", "charm", "hickory", "mill", "bench", "den0", "den1", "den2", "den3", "den4",
+            "lantern", "cap", "flannel", "charm", "hickory", "whetstone", "harness", "mill", "bench", "den0", "den1", "den2", "den3", "den4",
             "windbreak", "conveyor", "mat", "wagon", "trailer", "truck", "flatbed", "tractor", "coin", "lock", "gauge",
             "arrow", "cabin", "shop", "flag", "cart",
             "tree_apple", "tree_pine", "tree_birch", "tree_willow", "tree_ember", "shard", "tree_star", "tree_puff", "tree_frost",
@@ -391,6 +391,8 @@ namespace Timberfall
                 case "axe3": Axe(c, 3, false); break;
                 case "axe4": Axe(c, 4, false); break;
                 case "hickory": Hickory(c); break;
+                case "whetstone": Whetstone(c); break;
+                case "harness": Harness(c); break;
                 case "bucksaw": Bucksaw(c); break;
                 case "pike": Pike(c); break;
                 case "strap": Strap(c); break;
@@ -542,6 +544,32 @@ namespace Timberfall
             for (int i = 0; i < 3; i++) c.Line(F("#5A3A24"), 19 + i * 3.5f, 74 + i * 3, 31 + i * 3.5f, 82 + i * 3, 3.2f);
             c.Arc(F("#FFFFFF", 0.95f), 66, 52, 22, -80, -10, 3.4f);
             c.Arc(F("#FFFFFF", 0.95f), 66, 52, 30, -70, -20, 3.0f);
+        }
+
+        static void Whetstone(IconCanvas c)
+        {
+            // a grey sharpening stone lying on a scrap of leather, with a glint of a fresh edge
+            c.Blob(S("#8A5A33", 0.25f), 14, 70, 30, 58, 70, 54, 88, 64, 78, 80, 26, 84);
+            c.Poly(S("#8C979B", 0.22f), 20, 64, 70, 30, 82, 44, 32, 78);
+            c.Poly(F("#B7C0C4"), 22, 63, 70, 31, 74, 36, 26, 68);
+            c.Line(F("#FFFFFF", 0.5f), 30, 62, 66, 37, 1.6f);
+            c.Line(F("#FFFFFF", 0.95f), 70, 14, 70, 24, 2.4f);
+            c.Line(F("#FFFFFF", 0.95f), 65, 19, 75, 19, 2.4f);
+            c.Line(F("#FFF1B8", 0.95f), 84, 26, 84, 32, 2.0f);
+            c.Line(F("#FFF1B8", 0.95f), 81, 29, 87, 29, 2.0f);
+        }
+
+        static void Harness(IconCanvas c)
+        {
+            // two crossed leather shoulder straps with a brass buckle and a hook for the log chain
+            c.Line(S("#8A5A33", 0.25f), 22, 18, 74, 80, 11);
+            c.Line(S("#7A4E2D", 0.25f), 78, 18, 26, 80, 11);
+            c.Line(F("#E8D3A8", 0.7f), 24, 22, 70, 77, 1.2f);
+            c.Line(F("#E8D3A8", 0.7f), 76, 22, 30, 77, 1.2f);
+            c.RRect(S("#C9A13B", 0.25f), 40, 39, 20, 16, 3);
+            c.RRect(S("#7A4E2D"), 45, 43, 10, 8, 2);
+            c.Arc(S("#6D7177"), 50, 86, 7, 180, 360, 3.4f);
+            c.Line(S("#6D7177"), 50, 58, 50, 80, 3.0f);
         }
 
         static void Bucksaw(IconCanvas c)

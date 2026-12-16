@@ -26,6 +26,7 @@ namespace Timberfall
             public int coins, rep, orderIndex, orderCount, axeTier;
             public bool strapTool;
             public float clock;
+            public float dull;   // axe wear (v0.23); 0 in older saves, which means a sharp axe
             public Vector3 playerPos; public float playerYaw;
             public List<MachineData> machines = new List<MachineData>();
             public List<VehicleData> vehicles = new List<VehicleData>();
@@ -51,7 +52,7 @@ namespace Timberfall
             var d = new Data
             {
                 coins = gs.coins, rep = gs.rep, orderIndex = gs.orderIndex, orderCount = gs.orderCount, axeTier = gs.axeTier,
-                strapTool = gs.strapTool, clock = gs.clockMinutes, savedAt = DateTime.Now.ToString("yyyy-MM-dd HH:mm"),
+                strapTool = gs.strapTool, clock = gs.clockMinutes, dull = gs.dull, savedAt = DateTime.Now.ToString("yyyy-MM-dd HH:mm"),
                 flags = new List<string>(gs.flags),
                 book = new List<int>(gs.book),
                 tally = new List<int>(gs.tally), pin = gs.ledgerPin,
@@ -140,7 +141,7 @@ namespace Timberfall
             gs.coins = d.coins; gs.rep = d.rep; gs.orderIndex = d.orderIndex; gs.orderCount = d.orderCount;
             // saves from before v0.17 counted rep on the old, shorter ladder (100 and 300): scale it so you keep your rank
             if (d.version < 3) gs.rep = Mathf.RoundToInt(d.rep * 1.5f);
-            gs.axeTier = d.axeTier; gs.strapTool = d.strapTool; gs.clockMinutes = d.clock;
+            gs.axeTier = d.axeTier; gs.strapTool = d.strapTool; gs.clockMinutes = d.clock; gs.dull = Mathf.Clamp01(d.dull);
             gs.flags.Clear(); if (d.flags != null) gs.flags.AddRange(d.flags);
             gs.book = new int[Oddities.BookSize];
             if (d.book != null) for (int i = 0; i < d.book.Count && i < gs.book.Length; i++) gs.book[i] = d.book[i];

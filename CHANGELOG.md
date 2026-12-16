@@ -1,5 +1,19 @@
 # Changelog
 
+## v0.23.0 — heavy logs, a dulling axe, and chops you can feel (2026-12-16)
+
+Not run in Unity yet.
+
+- **Axe wear.** Every hit wears the edge a little. A dull axe still cuts, but at 60% of its bite. The flint hatchet goes dull in about 4 pines, iron in about 12, steel in about 45, and the Ridgeforged axe hardly ever. **The Emberglass axe never dulls.** A new axe head comes sharp.
+  - **Sharpening:** stand by a **grindstone** and press **R** (1.2 s). There's one in Fennick's yard and one in the corner of your plot. A **pocket whetstone** (250) lets you sharpen anywhere with R, but it takes 2.6 s.
+  - A small bar under the axe slot shows your edge: green, then amber, then red. You get a toast at half-dull and at blunt.
+- **Weight.** Logs are light, hefty, heavy or very heavy (shown when you look at one). Carrying a heavy log slows you down a lot (up to 60% slower), and its far end drags along the ground. Pulling a loaded handcart slows you by what's on it. The new **hauling harness** (900, Journeyman) halves the slowdown. Trucks and wagons feel like a relief.
+- **Every hit has weight.**
+  - A low, woody thunk under each chop, and it gets deeper as the cut goes deeper. More chips fly as the cut deepens.
+  - The notch grows taller as you cut and has a dark groove in the middle.
+  - The tree creaks at 60% and again, louder and further over, at 85%.
+  - When you cut through, the tree doesn't drop right away. It groans and tips over for about a second ("Creeeak... stand clear!"), and then it falls.
+
 ## v0.22.0 — slow, weighty chopping (2026-12-16)
 
 Every tree should feel like a small job worth finishing, and every new axe should feel like a big jump. Not run in Unity yet.
