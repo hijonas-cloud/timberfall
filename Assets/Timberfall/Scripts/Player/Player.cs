@@ -603,6 +603,8 @@ namespace Timberfall
             if (seg.kind == WoodKind.Willow && gs.axeTier < 2) power *= 0.15f;
             if (seg.kind == WoodKind.Frost && gs.axeTier < 2) power *= 0.15f;
             if (seg.kind == WoodKind.Ember && gs.axeTier < 3) power *= 0.15f;
+            if (seg.kind == WoodKind.Jade && gs.axeTier < 2) power *= 0.15f;
+            if (seg.kind == WoodKind.Brink && gs.axeTier < 3) power *= 0.15f;
             return power;
         }
 
@@ -621,6 +623,8 @@ namespace Timberfall
                 if (seg.kind == WoodKind.Willow && gs.axeTier < 2) gs.Toast("Glowcap willow barely notices. It needs a steel axe");
                 if (seg.kind == WoodKind.Frost && gs.axeTier < 2) gs.Toast("Frostpine is frozen hard. It needs a steel axe");
                 if (seg.kind == WoodKind.Ember && gs.axeTier < 3) gs.Toast("Emberwood barely scorches. It needs the Ridgeforged axe");
+                if (seg.kind == WoodKind.Jade && gs.axeTier < 2) gs.Toast("Gloamjade is hard as stone. It needs a steel axe");
+                if (seg.kind == WoodKind.Brink && gs.axeTier < 3) gs.Toast("Brinkgold is wind-hardened to iron. It needs the Ridgeforged axe");
             }
             // the starbloom (v0.19) sleeps until the Five Lanterns are lit: the axe just rings off it
             if (seg.kind == WoodKind.Star && tree != null && !Hollow.Bloomed(gs))
@@ -879,6 +883,7 @@ namespace Timberfall
             at = h.point;
             if (Terra.InEast(at)) { why = "Nothing you plant grows in the ash out here"; return false; }
             if (Hollow.Near(at, 1f)) { why = "The hollow keeps its own garden. Plant somewhere else"; return false; }
+            if (Secrets.Near(at, 1f)) { why = "Nothing would take root here. Plant somewhere else"; return false; }
             var stump = TreeRoot.StumpNear(at, 1.6f);
             if (stump != null) { at = stump.transform.position; return true; }
             if (Mathf.Abs(at.z - Terra.RZ(at.x)) < 3.2f || Terra.OnLane(at.x, at.z)) { why = "Not on the road"; return false; }
@@ -992,17 +997,17 @@ namespace Timberfall
                 bool nearBench = gs.workbench != null && FlatDist(gs.workbench.transform.position, held.transform.position) < 3f;
                 tip = nearBench ? (held.plank ? "Drop the planks onto the bench" : "The bench only takes planks")
                     : nearMachine ? "Lift it over the hopper to feed the machine" : "Let go to drop · drop onto a cart, the conveyor or a hopper";
-                info = held.Label() + " · " + WeightWord(held.rb != null ? held.rb.mass : 0f) + " · worth about " + held.Value() + " coins";
+                info = held.Label() + " · " + WeightWord(held.rb != null ? held.rb.mass : 0f);   // v0.24: no price until you sell it
                 return;
             }
             var pv = driving != null ? driving : pulling;
             if (pv != null && FlatDist(pv.transform.position, gs.dockPoint) < 8f && pv.Cargo().Count > 0)
-            { tip = "Press T to tip the load onto the conveyor"; info = pv.Cargo().Count + " pieces, about " + pv.CargoValue() + " coins"; return; }
+            { tip = "Press T to tip the load onto the conveyor"; info = pv.Cargo().Count + " pieces"; return; }
             if (driving != null)
             {
                 var c = driving.Cargo();
                 tip = driving.engine != null ? (driving.engine.Cranking ? "Starting up..." : "W/S drive · A/D steer · Space brake · click horn · E hop out") : "W/S go · A/D steer · E hop off · G strap";
-                info = c.Count > 0 ? c.Count + " in the " + (driving.engine != null ? "back" : "wagon") + ", about " + driving.CargoValue() + " coins" : driving.engine != null ? "Nothing in the back yet" : "Empty wagon";
+                info = c.Count > 0 ? c.Count + " in the " + (driving.engine != null ? "back" : "wagon") : driving.engine != null ? "Nothing in the back yet" : "Empty wagon";
                 return;
             }
             RaycastHit h;
@@ -1013,7 +1018,7 @@ namespace Timberfall
                 if (seg != null && (tool == TPike || tool == TStrap || tool == TSeeds || tool == TLantern || (tool == TSaw && seg.GetComponentInParent<TreeRoot>() != null)))
                 {
                     tip = tool == TPike && p != null ? "Click to hook it" : tool == TSaw ? "The bucksaw is for logs on the ground · 1 for the axe" : "Press 1 for the axe to chop";
-                    info = p != null ? p.Label() + " · worth about " + p.Value() : Woods.Name(seg.kind) + (seg.branch ? " branch" : " trunk");
+                    info = p != null ? p.Label() : Woods.Name(seg.kind) + (seg.branch ? " branch" : " trunk");
                     return;
                 }
                 if (seg != null)
@@ -1021,13 +1026,13 @@ namespace Timberfall
                     float y; var cut = seg.CutNear(h.point, out y);
                     tip = (cut != null ? "Click to cut deeper" : "Click to start a new cut here") + (p != null ? " · hold to grab" : "");
                     string what = p != null ? p.Label() : Woods.Name(seg.kind) + (seg.branch ? " branch" : " trunk");
-                    // v0.22: chopping is slow, so say how many swings are left and what the wood is worth
+                    // v0.22: chopping is slow, so say how many swings are left (v0.24: but not what the wood is worth)
                     int left = seg.SwingsLeft(cut != null ? cut.depth : 0f, PowerOn(seg));
                     string swings = left == 1 ? "1 more swing" : left + " more swings";
-                    info = what + (cut != null ? " · cut " + Mathf.Min(99, Mathf.RoundToInt(cut.depth * 100)) + "% · " + swings : " · " + swings) + (p != null ? " · worth about " + p.Value() : "");
+                    info = what + (cut != null ? " · cut " + Mathf.Min(99, Mathf.RoundToInt(cut.depth * 100)) + "% · " + swings : " · " + swings);
                     return;
                 }
-                if (p != null) { tip = "Click and hold to grab"; info = p.Label() + " · " + WeightWord(p.rb != null ? p.rb.mass : 0f) + " · worth about " + p.Value(); return; }
+                if (p != null) { tip = "Click and hold to grab"; info = p.Label() + " · " + WeightWord(p.rb != null ? p.rb.mass : 0f); return; }
             }
             if (sharpenT > 0) { tip = "Sharpening..."; info = "Edge " + Mathf.RoundToInt(100f * Mathf.Lerp(gs.Edge, 1f, 1f - sharpenT / Mathf.Max(0.01f, sharpenLen))) + "%"; return; }
             if (FlatDist(transform.position, gs.shopPoint) < 3.2f) { tip = "Press E to shop"; info = "Fennick & Bram: tools and machines"; return; }
@@ -1043,7 +1048,7 @@ namespace Timberfall
             {
                 var c = pulling.Cargo();
                 tip = "F to let go · G to " + (pulling.strapped ? "unstrap" : "strap") + " the load";
-                info = c.Count > 0 ? c.Count + " on the cart, about " + pulling.CargoValue() + " coins · road east to the sell yard" : "Empty cart · drop wood on it";
+                info = c.Count > 0 ? c.Count + " on the cart · road east to the sell yard" : "Empty cart · drop wood on it";
                 return;
             }
             var nv = NearVehicle();

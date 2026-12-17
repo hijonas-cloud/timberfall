@@ -271,14 +271,14 @@ namespace Timberfall
                         new Item { id = "whetstone", name = "Pocket whetstone", price = 250, desc = "Sharpen your axe anywhere with R. Slower than a grindstone, but no walk back." },
                         new Item { id = "pike", name = "Pike pole", price = 450, desc = "Press 3 to hold it, then click a log to hook it from twice as far away." },
                         new Item { id = "clementine", name = "Fix up Clementine", price = 1400, desc = "The old orange pickup parked by your plot. Bram patches her tyre and radiator. A real engine: carries about 4 logs and goes three times as fast as the cart." },
-                        new Item { id = "mill", name = "Rattlebox Mill", price = 2000, rank = 1, desc = "For your plot. Logs dropped in the hopper come out as planks worth 2.5 times as much." },
+                        new Item { id = "mill", name = "Rattlebox Mill", price = 2000, rank = 1, desc = "For your plot. Logs dropped in the hopper come out as planks, and planks sell for more than logs." },
                         new Item { id = "bench", name = "Joiner's workbench", price = 1200, rank = 1, desc = "For your plot. Drop planks on it to craft crates, stools, chairs and tables for the commission board. E changes what it makes." },
                     };
                     for (int i = 0; i < Machine.Tiers.Length; i++)
                     {
                         var t = Machine.Tiers[i];
                         items.Add(new Item { id = "den" + i, tier = i, name = t.name + " (" + t.mk + ")", price = t.price, rank = t.rank,
-                            desc = "For your plot. Squeezes wood denser: +" + Mathf.RoundToInt(t.bonus * 100) + "% sell value." + (i > 0 ? " Trades in your old press for 60%." : "") });
+                            desc = "For your plot. Squeezes wood denser, and dense wood sells for more." + (i > 0 ? " Squeezes harder than your old press, and trades it in for 60%." : "") });
                     }
                     items.Add(new Item { id = "steel", name = "Steel axe head", price = 4000, rank = 2, desc = "A pine falls in 4 swings, and it's the first head that can cut glowcap willow and frostpine." });
                     items.Add(new Item { id = "ridge", name = "Ridgeforged axe", price = 12000, rank = 3, desc = "Forged by Bram from ridge iron and quenched in snowmelt. A pine falls in 3 swings, and it's the first head that can cut emberwood." });

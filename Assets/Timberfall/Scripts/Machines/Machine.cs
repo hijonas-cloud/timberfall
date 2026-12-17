@@ -233,7 +233,7 @@ namespace Timberfall
             var outPos = transform.TransformPoint(0, 1.2f, -1.9f);
             var o = Crafting.MakeGood(outPos, transform.rotation, recipe, loadKind, sum * Recipe.mult, loadBonus);
             Compat.SetVel(o.rb, -transform.forward * 2f + Vector3.up);
-            GameState.I.Toast("Made a " + Recipe.name.ToLowerInvariant() + "! Worth about " + o.Value());
+            GameState.I.Toast("Made a " + Recipe.name.ToLowerInvariant() + "! Sell it to see what it fetches");
             Sfx.Play("buy");
             RefreshBench();
         }
@@ -257,7 +257,7 @@ namespace Timberfall
                 var k = p.Kind;
                 Destroy(p.gameObject);
                 o = WoodPiece.MakePlanks(outPos, transform.rotation * Quaternion.Euler(0, 90, 0), k, val, b);
-                GameState.I.Toast("Planks! Worth about " + o.Value());
+                GameState.I.Toast("Planks!");
             }
             else
             {
@@ -266,7 +266,7 @@ namespace Timberfall
                 p.transform.position = outPos;
                 p.gameObject.SetActive(true);
                 p.busy = false;
-                GameState.I.Toast("Squeezed! +" + Mathf.RoundToInt(Tiers[tier].bonus * 100) + "% value");
+                GameState.I.Toast("Squeezed! Denser wood");
             }
             Compat.SetVel(o.rb, -transform.forward * 2.5f + Vector3.up);
             Sfx.Play("clunk");

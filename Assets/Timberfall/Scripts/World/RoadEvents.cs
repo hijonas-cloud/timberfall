@@ -52,7 +52,7 @@ namespace Timberfall
             float r = Random.value;
             rushKind = gs.Rank >= 3 && r < 0.1f ? WoodKind.Frost : gs.Rank >= 2 && r < 0.2f ? WoodKind.Willow : gs.Rank >= 1 && r < 0.3f ? WoodKind.Puff : gs.Rank >= 1 && r < 0.42f ? WoodKind.Birch : r < 0.7f ? WoodKind.Apple : WoodKind.Pine;
             rushT = 180f;
-            gs.Toast("Market rush! Marrow pays +" + Mathf.RoundToInt(RushBonus * 100) + "% for " + Woods.Name(rushKind).ToLowerInvariant() + " for 3 minutes");
+            gs.Toast("Market rush! Marrow pays extra for " + Woods.Name(rushKind).ToLowerInvariant() + " for 3 minutes");
             Sfx.Play("bell");
         }
     }

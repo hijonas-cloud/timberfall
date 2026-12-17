@@ -91,7 +91,7 @@ namespace Timberfall
         // Branches are thin and come off in about half the swings of a trunk.
         public float PerHit(float power)
         {
-            float tough = kind == WoodKind.Birch ? 1.4f : kind == WoodKind.Ember ? 1.5f : kind == WoodKind.Star ? 1.3f : kind == WoodKind.Frost ? 1.4f : kind == WoodKind.Puff ? 0.7f : 1f;
+            float tough = kind == WoodKind.Birch ? 1.4f : kind == WoodKind.Ember ? 1.5f : kind == WoodKind.Star ? 1.3f : kind == WoodKind.Frost ? 1.4f : kind == WoodKind.Puff ? 0.7f : kind == WoodKind.Jade ? 1.3f : kind == WoodKind.Brink ? 1.5f : 1f;
             return power * 0.06f / Mathf.Max(0.08f, W * 0.5f) / tough * (branch ? 1.6f : 1f);
         }
 
@@ -227,7 +227,7 @@ namespace Timberfall
                 int tr = FellTrait(kind, topGo.transform.position);
                 if (tr != 0 && piece.SetTrait(tr) && gs != null)
                 {
-                    gs.Toast(Woods.TraitName(tr) + " " + Woods.Name(kind).ToLowerInvariant() + "! Every log from this tree is worth +50%");
+                    gs.Toast(Woods.TraitName(tr) + " " + Woods.Name(kind).ToLowerInvariant() + "! Every log from this tree should fetch more");
                     FX.Sparkle(topGo.transform.position + Vector3.up * 1.5f);
                     Sfx.Play("chime", 0.5f);
                 }

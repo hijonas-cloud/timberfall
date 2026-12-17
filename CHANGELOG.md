@@ -1,5 +1,19 @@
 # Changelog
 
+## v0.24.0 — places you shouldn't be, and prices you have to find out (2026-12-17)
+
+Not run in Unity yet (the scripts do compile against Unity's 2021.3 libraries).
+
+- **Two secret places, each with a rare wood that grows nowhere else.** Nothing on the map, the Woodbook or an arrival card mentions them until you've been there. Finding one gives 30 rep, puts it on your map and gives its wood a Woodbook row.
+  - **Hollin's Dig** (Whistlecliff Ridge, Rank 1). An old mine in the bluff at the ridge's north-west corner, just north of the lookout, boarded up with a KEEP OUT sign. Crouch (C) through the gap low on the right of the boards. An incline climbs into the dark, turns west, then north to a drop where the floor has fallen in: 3 m across, 4.5 m deep, with one old plank left over it. Walk the plank or jump it. Past it is **the Gloam**, a grotto lit through a hole in its roof, where two **gloamjade** trees grow (pale bark, glowing jade crown and jade heartwood). Needs a steel axe. Fall into the drop and you can't climb out the way you came: a low passage leads east to a crack in the bluff's east face. Carrying a heavy log back over that plank is the hard part.
+  - **The Brink** (Frostpine Heights, Rank 3). Just east of the top of the Ice Run, a cairn at the foot of the north wall says TURN BACK. From it, a broken line of ledges climbs the wall eastwards to a crag at the very top edge of the world, where two wind-bent **brinkgold** trees grow (dark bark, gold needles combed out to one side). Needs the Ridgeforged axe. Three of the ledges are rotten (paler, with cracks): stand on one for more than a second and it gives way. It's back about 15 seconds later. Fell brinkgold from the north side and it drops off the crag to the plateau. You can just see the gold over the crag's edge from the plateau.
+  - Both woods drop no seeds and grow back where they stood in about 9 minutes. Gloamjade swings: 6 steel, 4 Ridgeforged, 3 Emberglass. Brinkgold: 5 Ridgeforged, 3 Emberglass. They're the most valuable woods in the game; how valuable is for you to find out.
+- **No prices until you sell.** Wood no longer says what it's worth anywhere before you sell it, so you find out at the Exchange and work out for yourself how much the mill, the densifier and each forest's trick add.
+  - Gone: "worth about" on logs you look at or carry, the coin total on carts, wagons and trucks, "Worth about" after crafting or milling, "+15% value" after the densifier, the "×2.5" style multipliers in the Woodbook, "+50%" on prize wood (cards, signs and toasts), "Worth 3 times..." on rare trees, "worth 8 times plain wood" for emberwood, the percentages in the shop's mill and densifier text, and the market rush's percentage.
+  - Still there, because you've earned them by selling: the gold price that floats up after each sale and the "+coins" toast, and the Woodbook's "Sold N · best X coins" for each wood. Fixed rewards (orders, deliveries, commissions, ledger steps, shop prices) are unchanged.
+- The ledger's "Every grain" still asks for 8 kinds of wood, so the secret woods aren't needed for it.
+- Old saves load as before. A few windbirches that stood where the bluff now is, and a few frostpines at the foot of the north wall, are gone.
+
 ## v0.23.0 — heavy logs, a dulling axe, and chops you can feel (2026-12-16)
 
 Not run in Unity yet.

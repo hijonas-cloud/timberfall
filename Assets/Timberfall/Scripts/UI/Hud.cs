@@ -617,7 +617,7 @@ namespace Timberfall
             if (RoadEvents.I != null && RoadEvents.I.rushT > 0)
             {
                 int left = Mathf.CeilToInt(RoadEvents.I.rushT);
-                banner = "Market rush: " + Woods.Name(RoadEvents.I.rushKind).ToLowerInvariant() + " +" + Mathf.RoundToInt(RoadEvents.RushBonus * 100) + "% · " + left / 60 + ":" + (left % 60).ToString("00");
+                banner = "Market rush: " + Woods.Name(RoadEvents.I.rushKind).ToLowerInvariant() + " pays extra · " + left / 60 + ":" + (left % 60).ToString("00");
             }
             if (Wind.I != null && p != null && Terra.OnRidge(p.transform.position))
             {

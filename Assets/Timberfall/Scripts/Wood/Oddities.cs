@@ -17,19 +17,19 @@ namespace Timberfall
         public static readonly Odd[] All =
         {
             new Odd { id = 1, key = "ghost", name = "Ghost birch", icon = "odd_ghost", kind = WoodKind.Birch, mult = 3f, count = 2,
-                desc = "Bark as white as frost and leaves like pale silver. It glows faintly after dark. Worth 3 times a windbirch.",
+                desc = "Bark as white as frost and leaves like pale silver. It glows faintly after dark. Marrow pays well for it, they say.",
                 hint = "Something pale grows up past the ridge gate." },
             new Odd { id = 2, key = "gold", name = "Goldleaf apple", icon = "odd_gold", kind = WoodKind.Apple, mult = 6f, count = 1,
-                desc = "Leaves of real gold, or near enough, and they sparkle. Worth 6 times plain applewood.",
+                desc = "Leaves of real gold, or near enough, and they sparkle. Nothing like plain applewood.",
                 hint = "Folk say one apple tree in the meadow catches the light like a coin." },
             new Odd { id = 3, key = "twist", name = "Twistwood pine", icon = "odd_twist", kind = WoodKind.Pine, mult = 4f, count = 2,
-                desc = "Its trunk spirals like a wrung-out cloth. Joiners love the grain. Worth 4 times plain pine.",
+                desc = "Its trunk spirals like a wrung-out cloth. Joiners love the grain.",
                 hint = "Look for a pine that grew in a corkscrew." },
             new Odd { id = 4, key = "hollow", name = "Hollow apple", icon = "odd_hollow", kind = WoodKind.Apple, mult = 1f, count = 2, stash = 120,
                 desc = "A squirrel has been saving up in here for years. Fell it and the stash is yours (120 coins and seeds).",
                 hint = "Two little eyes watch from a hole in an apple trunk." },
             new Odd { id = 5, key = "lantern", name = "Lantern willow", icon = "odd_lantern", kind = WoodKind.Willow, mult = 2f, count = 2,
-                desc = "Fireflies never leave it, and its curtains glow twice as bright. Worth twice a glowcap willow.",
+                desc = "Fireflies never leave it, and its curtains glow twice as bright.",
                 hint = "In Mirelight Bog, one willow is never dark." },
         };
 
@@ -155,8 +155,9 @@ namespace Timberfall
 
         // ---------- the Woodbook ----------
         // book[] slots: 0-3 pieces sold per wood, 4-7 best price per wood, 8+id oddities felled,
-        // then two slots per newer wood: 16-17 emberwood sold and best (v0.18), 18-19 starbloom (v0.19), 20-23 kept for later
-        public const int BookSize = 24;
+        // then two slots per newer wood: 16-17 emberwood sold and best (v0.18), 18-19 starbloom (v0.19),
+        // 20-23 puffwood and frostpine (v0.21), 24-27 gloamjade and brinkgold (v0.24)
+        public const int BookSize = 28;
         public static int SoldSlot(WoodKind k) { int i = (int)k; return i < 4 ? i : 16 + (i - 4) * 2; }
         public static int BestSlot(WoodKind k) { int i = (int)k; return i < 4 ? 4 + i : 17 + (i - 4) * 2; }
 

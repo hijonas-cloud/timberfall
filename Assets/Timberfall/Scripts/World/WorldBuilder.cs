@@ -56,6 +56,9 @@ namespace Timberfall
             // delivery drop-offs and the neighbours' buildings (clears a few trees, uses no random numbers)
             Deliveries.Build(root);
 
+            // the bluff of Hollin's Dig (v0.24) stands where a few ridge birches did (uses no random numbers)
+            Secrets.ClearValleyTrees();
+
             // a few rare trees, picked without touching the random numbers the forest was built from
             Oddities.Seed(new Vector2(tx, tz), 4f);
 
@@ -70,6 +73,9 @@ namespace Timberfall
             // the north (v0.21): Puffcap Woods and Frostpine Heights up the Northway, likewise
             Random.InitState(20261221);
             North.Build(root);
+            // two places you probably shouldn't be (v0.24): Hollin's Dig on the ridge and the Brink up the north wall
+            Random.InitState(20261224);
+            Secrets.Build(root);
             Random.state = keep;
 
             Player.Create(Terra.At(-6f, -13f) + Vector3.up * 0.3f, 15f);

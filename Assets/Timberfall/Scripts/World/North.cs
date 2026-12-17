@@ -146,7 +146,7 @@ namespace Timberfall
                 b.AddComponent<Drifter>();
             }
             Shapes.Post(w, "PUFFCAP WOODS\njump on the bounce caps!", Terra.At(Terra.NX(Terra.PUFFZ + 12f) + 4.4f, Terra.PUFFZ + 12f), 180f, 3.4f);
-            Shapes.Post(w, "BOUNCE A PUFFWOOD LOG\noff a cap: Boinged, +50%", Terra.At(Terra.NX(bz + 4f) + 4.4f, bz + 4f), 180f, 3.8f);
+            Shapes.Post(w, "BOUNCE A PUFFWOOD LOG\noff a cap: Boinged wood\nfetches more", Terra.At(Terra.NX(bz + 4f) + 4.4f, bz + 4f), 180f, 3.8f);
         }
 
         static bool NearCap(float x, float z, float r)
@@ -247,7 +247,7 @@ namespace Timberfall
             end.transform.localPosition = new Vector3(0, 1.4f, 0);
             var ec = end.AddComponent<BoxCollider>(); ec.isTrigger = true; ec.size = new Vector3(W * 2f, 2.8f, D * 2f);
             end.AddComponent<IceRunZone>().start = false;
-            Shapes.Post(f, "CATCH PEN\nfrostpine that rode the whole run\ncomes out Ice-cured: +50%", new Vector3(Terra.PenAt.x + W + 2.4f, Terra.PenY, Terra.PenAt.y - D + 1f), 180f, 4.4f);
+            Shapes.Post(f, "CATCH PEN\nfrostpine that rode the whole run\ncomes out Ice-cured", new Vector3(Terra.PenAt.x + W + 2.4f, Terra.PenY, Terra.PenAt.y - D + 1f), 180f, 4.4f);
         }
 
         // The frozen lake: flat glassy ice. You skid across it, and so do trucks.
@@ -371,7 +371,7 @@ namespace Timberfall
                     if (wp == null || wp.busy || wp.Kind != WoodKind.Puff) continue;
                     if (wp.SetTrait(3) && gs != null)
                     {
-                        gs.Toast("Boinged puffwood! Worth +50%");
+                        gs.Toast("Boinged puffwood! That should fetch more");
                         FX.Sparkle(wp.transform.position + Vector3.up * 0.5f);
                     }
                 }
@@ -441,7 +441,7 @@ namespace Timberfall
                 FX.Puff(wp.transform.position, "#FFFFFF");
                 if (wp.Kind == WoodKind.Frost && wp.SetTrait(4) && gs != null)
                 {
-                    gs.Toast("Ice-cured frostpine! Worth +50%");
+                    gs.Toast("Ice-cured frostpine! That should fetch more");
                     FX.Sparkle(wp.transform.position + Vector3.up * 0.5f);
                     Sfx.Play("chime", 0.5f);
                 }

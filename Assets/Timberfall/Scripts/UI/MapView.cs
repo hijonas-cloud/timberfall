@@ -54,6 +54,8 @@ namespace Timberfall
                         new Place { id = "cinderstair", name = "Cinder Stair", icon = "flag", x = Volcano.RopeAt.x, z = Volcano.RopeAt.z, rank = 3 },
                         new Place { id = "cinderrim", name = "Cinderpeak rim", icon = "shard", x = Volcano.RimAt.x, z = Volcano.RimAt.z, rank = 3 },
                         new Place { id = "starfall", name = "Starfall Hollow", icon = "tree_star", x = Terra.HX, z = Terra.HZ, secret = true },
+                        new Place { id = "gloam", name = "Hollin's Dig", icon = "tree_jade", x = Secrets.JadeAt.x, z = Secrets.JadeAt.z, secret = true },
+                        new Place { id = "brink", name = "The Brink", icon = "tree_brink", x = (Secrets.CX0 + Secrets.CX1) * 0.5f, z = Secrets.CZ1 - 2f, secret = true },
                         new Place { id = "puffgate", name = "Puffcap gap", icon = "flag", x = Terra.NX(Terra.PUFFZ), z = Terra.PUFFZ, rank = 1 },
                         new Place { id = "frostgate", name = "Frostpine gate", icon = "flag", x = Terra.NX(Terra.FROSTZ), z = Terra.FROSTZ, rank = 3 },
                         new Place { id = "catchpen", name = "Catch pen and lodge", icon = "cabin", x = Terra.PenAt.x + 6f, z = Terra.PenAt.y, rank = 3 },
@@ -114,6 +116,7 @@ namespace Timberfall
                 var pos = t.transform.position;
                 if (!InView(pos.x, pos.z)) continue;
                 if (t.kind == WoodKind.Star && !gs.Has("seen_starbloom")) continue;   // the secret stays secret
+                if (t.kind == WoodKind.Jade && !gs.Has("seen_gloam") || t.kind == WoodKind.Brink && !gs.Has("seen_brink")) continue;
                 var c = ToMap(mr, pos.x, pos.z);
                 float s = t.felled ? 0.9f * px : (t.Grown ? 2.1f : 1.3f) * px;
                 s = Mathf.Max(s, 2f);
@@ -256,6 +259,8 @@ namespace Timberfall
             if (gs.Has("seen_starbloom")) kinds.Add(WoodKind.Star);
             if (gs.Has("area_puff")) kinds.Add(WoodKind.Puff);
             if (gs.Has("area_frost")) kinds.Add(WoodKind.Frost);
+            if (gs.Has("seen_gloam")) kinds.Add(WoodKind.Jade);
+            if (gs.Has("seen_brink")) kinds.Add(WoodKind.Brink);
             int nv = 0; foreach (var v in gs.Vehicles) if (v != null) nv++;
             nv = Mathf.Min(nv, 6);
             // squeeze the rows a little if it all wouldn't fit
@@ -311,8 +316,8 @@ namespace Timberfall
         {
             Texture2D t;
             if (treeDots.TryGetValue(k, out t) && t != null) return t;
-            string fill = k == WoodKind.Pine ? "#2E5E3A" : k == WoodKind.Birch ? "#E3E6B8" : k == WoodKind.Willow ? "#4FD1C0" : k == WoodKind.Ember ? "#F07A35" : k == WoodKind.Star ? "#C9D6FF" : k == WoodKind.Puff ? "#B79AD6" : k == WoodKind.Frost ? "#3F6E6A" : "#6DAA4A";
-            string ring = k == WoodKind.Birch ? "#7E8A5A" : k == WoodKind.Willow ? "#1F6E66" : k == WoodKind.Ember ? "#2B2523" : k == WoodKind.Star ? "#2E3A6B" : k == WoodKind.Puff ? "#5B4A7A" : k == WoodKind.Frost ? "#F4F8FA" : "#2A4A22";
+            string fill = k == WoodKind.Pine ? "#2E5E3A" : k == WoodKind.Birch ? "#E3E6B8" : k == WoodKind.Willow ? "#4FD1C0" : k == WoodKind.Ember ? "#F07A35" : k == WoodKind.Star ? "#C9D6FF" : k == WoodKind.Puff ? "#B79AD6" : k == WoodKind.Frost ? "#3F6E6A" : k == WoodKind.Jade ? "#2FB27A" : k == WoodKind.Brink ? "#F2C24A" : "#6DAA4A";
+            string ring = k == WoodKind.Birch ? "#7E8A5A" : k == WoodKind.Willow ? "#1F6E66" : k == WoodKind.Ember ? "#2B2523" : k == WoodKind.Star ? "#2E3A6B" : k == WoodKind.Puff ? "#5B4A7A" : k == WoodKind.Frost ? "#F4F8FA" : k == WoodKind.Jade ? "#E4F3EA" : k == WoodKind.Brink ? "#3E3530" : "#2A4A22";
             t = Disc(Shapes.Hex(fill), Shapes.Hex(ring));
             treeDots[k] = t;
             return t;
