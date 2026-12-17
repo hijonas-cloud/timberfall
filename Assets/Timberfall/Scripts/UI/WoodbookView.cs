@@ -6,8 +6,8 @@ namespace Timberfall
     // Part of my "Rare trees and the Woodbook" addition (Extras). See INVENTED.md.
     public static class WoodbookView
     {
-        static readonly string[] TreeIcon = { "tree_apple", "tree_pine", "tree_birch", "tree_willow", "tree_ember", "tree_star", "tree_puff", "tree_frost" };
-        static readonly string[] Where = { "All over the meadow · chop it and apples fall", "All over the meadow", "Whistlecliff Ridge (Rank 1) · fell in a gust: Windswept", "Mirelight Bog (Rank 2) · fell at night: Moonlit", "Cinderpeak's ledges, past Cinder Pass (Rank 3)", "Starfall Hollow, the only one", "Puffcap Woods (Rank 1) · bounce it: Boinged", "Frostpine Heights (Rank 3) · down the Ice Run: Ice-cured" };
+        static readonly string[] TreeIcon = { "tree_apple", "tree_pine", "tree_birch", "tree_willow", "tree_ember", "tree_star", "tree_puff", "tree_frost", "tree_jade", "tree_brink" };
+        static readonly string[] Where = { "All over the meadow · chop it and apples fall", "All over the meadow", "Whistlecliff Ridge (Rank 1) · fell in a gust: Windswept", "Mirelight Bog (Rank 2) · fell at night: Moonlit", "Cinderpeak's ledges, past Cinder Pass (Rank 3)", "Starfall Hollow, the only one", "Puffcap Woods (Rank 1) · bounce it: Boinged", "Frostpine Heights (Rank 3) · down the Ice Run: Ice-cured", "Hollin's Dig, past the drop", "The Brink, top of the north wall" };
 
         public static void Draw(float W, float H, GameState gs)
         {
@@ -20,12 +20,23 @@ namespace Timberfall
             var lr = new Rect(r.x + 32, r.y + 104, 330, h - 144);
             GUI.Box(lr, GUIContent.none, Ui.Get("detail"));
             GUI.Label(new Rect(lr.x + 16, lr.y + 12, lr.width - 32, 20), "WOODS", Ui.Get("label"));
-            int rows = TreeIcon.Length;
-            float rowH = (lr.height - 44) / rows, isz = Mathf.Min(64f, rowH - 6f);
-            for (int k = 0; k < rows; k++)
+            // v0.24: no prices up front. A wood's row shows what you've sold and the best you've been paid, so
+            // you work out what each wood (and each machine) is worth by selling. The two secret woods only get a
+            // row once you've found where they grow.
+            var shown = new System.Collections.Generic.List<WoodKind>();
+            for (int k = 0; k < Woods.Count; k++)
             {
-                var kind = (WoodKind)k;
-                float y = lr.y + 38 + k * rowH;
+                var kk = (WoodKind)k;
+                if (kk == WoodKind.Jade && !gs.Has("seen_gloam") || kk == WoodKind.Brink && !gs.Has("seen_brink")) continue;
+                shown.Add(kk);
+            }
+            int rows = shown.Count;
+            float rowH = (lr.height - 44) / rows, isz = Mathf.Min(64f, rowH - 6f);
+            bool compact = rowH < 58f;   // with both secret woods found, the place line makes way
+            for (int n = 0; n < rows; n++)
+            {
+                var kind = shown[n]; int k = (int)kind;
+                float y = lr.y + 38 + n * rowH;
                 bool known = kind == WoodKind.Ember ? gs.Has("seen_ember") : kind == WoodKind.Star ? gs.Has("seen_starbloom") : kind == WoodKind.Puff ? gs.Has("area_puff") : kind == WoodKind.Frost ? gs.Has("area_frost") : true;
                 Icons.Draw(new Rect(lr.x + 12, y, isz, isz), TreeIcon[k], known ? 1f : 0.9f, !known);
                 if (!known)
@@ -39,11 +50,11 @@ namespace Timberfall
                         : "Something smoulders past Cinder Pass, east of the Exchange (Rank 3).", Ui.Get("tiny"));
                     continue;
                 }
-                GUI.Label(new Rect(lr.x + 86, y + 2, lr.width - 100, 24), Woods.Name(kind) + "  <size=13><color=#A8741A>×" + Woods.Mult(kind).ToString("0.#") + "</color></size>", Ui.Get("h3"));
-                GUI.Label(new Rect(lr.x + 86, y + 26, lr.width - 100, 20), Where[k], Ui.Get("tiny"));
+                GUI.Label(new Rect(lr.x + 86, y + 2, lr.width - 100, 24), Woods.Name(kind), Ui.Get("h3"));
+                if (!compact) GUI.Label(new Rect(lr.x + 86, y + 26, lr.width - 100, 20), Where[k], Ui.Get("tiny"));
                 int sold = gs.book[Oddities.SoldSlot(kind)], best = gs.book[Oddities.BestSlot(kind)];
                 string st = sold > 0 ? "Sold " + sold + " · best " + best.ToString("N0") + " coins" : "None sold yet";
-                GUI.Label(new Rect(lr.x + 86, y + 44, lr.width - 100, 20), st, Ui.Get("small"));
+                GUI.Label(new Rect(lr.x + 86, y + (compact ? 24 : 44), lr.width - 100, 20), st, Ui.Get("small"));
             }
 
             // right: the oddities

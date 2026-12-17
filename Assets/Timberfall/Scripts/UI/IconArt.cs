@@ -366,7 +366,7 @@ namespace Timberfall
             "lantern", "cap", "flannel", "charm", "hickory", "whetstone", "harness", "mill", "bench", "den0", "den1", "den2", "den3", "den4",
             "windbreak", "conveyor", "mat", "wagon", "trailer", "truck", "flatbed", "tractor", "coin", "lock", "gauge",
             "arrow", "cabin", "shop", "flag", "cart",
-            "tree_apple", "tree_pine", "tree_birch", "tree_willow", "tree_ember", "shard", "tree_star", "tree_puff", "tree_frost",
+            "tree_apple", "tree_pine", "tree_birch", "tree_willow", "tree_ember", "shard", "tree_star", "tree_puff", "tree_frost", "tree_jade", "tree_brink",
             "odd_ghost", "odd_gold", "odd_twist", "odd_hollow", "odd_lantern", "book",
         };
 
@@ -441,6 +441,14 @@ namespace Timberfall
                     break;
                 case "tree_puff": PuffTree(c); break;
                 case "tree_frost": FrostTree(c); break;
+                case "tree_jade":
+                    c.Back(); c.Circ(IconCanvas.Glow("#57D69A", 0.8f), 50, 40, 44); c.Front();
+                    TreeIcon(c, 3, "#AEB8AA", "#2FB27A", "#57D69A");
+                    break;
+                case "tree_brink":
+                    c.Back(); c.Circ(IconCanvas.Glow("#FFD66B", 0.8f), 50, 40, 44); c.Front();
+                    TreeIcon(c, 1, "#3E3530", "#F2C24A", "#E0A92E");
+                    break;
                 case "odd_ghost":
                     c.Back(); c.Circ(IconCanvas.Glow("#EAF6FF", 0.9f), 50, 44, 44); c.Front();
                     TreeIcon(c, 2, "#FAFAF4", "#EEF4F8", "#DCE8EE");

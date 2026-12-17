@@ -94,8 +94,8 @@ namespace Timberfall
         static Track[] Build()
         {
             int places = PlacesTotal, odd = Oddities.All.Length;
-            var grain = Three("grain", "Every grain", "tree_birch", "Sell {0} kinds of wood", KindsSold, 2, 4, Woods.Count, 50, 600, 3000);
-            grain.steps[2].text = "Sell all " + Woods.Count + " kinds of wood";
+            var grain = Three("grain", "Every grain", "tree_birch", "Sell {0} kinds of wood", KindsSold, 2, 4, Woods.Common, 50, 600, 3000);
+            grain.steps[2].text = "Sell " + Woods.Common + " kinds of wood";
             var walk = Three("explore", "Valley walker", "flag", "Find {0} places on the map", PlacesFound, 2, 4, places, 50, 400, 1500);
             walk.steps[2].text = "Find all " + places + " places on the map";
             var odds = Three("odd", "Odd one out", "odd_twist", "Find {0} rare trees", OdditiesFound, 1, 3, odd, 50, 400, 1500);

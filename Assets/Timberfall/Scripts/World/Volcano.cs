@@ -492,7 +492,7 @@ namespace Timberfall
             }
             if (!gs.Has("seen_ember"))
                 foreach (var t in emberTrees)
-                    if (Vector3.Distance(t, pp) < 30f) { gs.flags.Add("seen_ember"); gs.Toast("Emberwood! Worth 8 times plain wood. It's in your Woodbook (J)"); Sfx.Play("bell"); break; }
+                    if (Vector3.Distance(t, pp) < 30f) { gs.flags.Add("seen_ember"); gs.Toast("Emberwood! It's in your Woodbook (J)"); Sfx.Play("bell"); break; }
             for (int i = 0; i < 4; i++)
             {
                 var f = FlagAt(i);
