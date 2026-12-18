@@ -8,7 +8,7 @@ namespace Timberfall
     public class GameState : MonoBehaviour
     {
         public static GameState I;
-        public const string Version = "0.23.0";
+        public const string Version = "0.25.0";
 
         public int coins = 200, rep, orderIndex, orderCount, axeTier;
         public bool strapTool;

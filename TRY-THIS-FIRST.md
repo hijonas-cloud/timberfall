@@ -2,6 +2,8 @@
 
 A 10-minute tour of the demo.
 
+New in v0.25.0: dev tools. Press Esc and open the Dev tab to jump to any rank, add coins, pick any axe, max everything out in one click, or go straight to any place. Handy for testing the late game.
+
 New in v0.24.0: wood no longer tells you what it's worth. Sell it and see, then check the Woodbook (J) for the best you've been paid. And there are two places you probably shouldn't go. (Spoilers: CHANGELOG.md, v0.24.0.)
 
 New in v0.23.0: your axe dulls (R at a grindstone sharpens it: Fennick's yard or your plot), heavy logs slow you down (the hauling harness helps), and every chop thunks and creaks. v0.22.0: chopping is slower and heavier. A pine takes 12 swings with the flint hatchet, 7 with iron, 4 with steel, and every tree pays 1.5 times as much. Aim at a trunk to see swings left. (v0.21.0 added the north and a trick for every forest; the tour below still applies.)

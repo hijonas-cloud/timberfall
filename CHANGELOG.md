@@ -1,5 +1,20 @@
 # Changelog
 
+## v0.25.0 — dev tools for testing (2026-12-18)
+
+A tab in the pause menu for testing late-game things without the long climb. Not run in Unity yet (the scripts compile against Unity's 2021.3 libraries).
+
+- **Esc > Dev.** Always there, no switch needed. Everything it does goes into your save like normal play, so use a spare save if you want to keep your real one honest.
+  - **Max everything:** Master Woodcutter, +1,000,000 coins, the Emberglass axe, all three emberglass shards, every tool, outfit and vehicle (wagon, trailer, Clementine fixed, tractor, flatbed), and a full seed pouch. Machines that need placing (mill, workbench, densifiers, conveyors) stay in the shop; you have the coins to buy them.
+  - **Rank:** jump straight to any of the six ranks, up or down.
+  - **Coins:** +1,000, +10,000, +100,000 or +1,000,000.
+  - **Axe:** pick any of the five axes, sharpen it, or make it blunt to test sharpening.
+  - **Unlocks:** all 3 shards, light the Five Lanterns (wakes the starbloom), show the whole map (secrets stay secret), fill the seed pouch.
+  - **Go to:** jump to your plot, the shop, the Exchange, the lookout, the bog, Puffcap Woods, the top of the Ice Run, the frozen lake, Cinder Camp, the Cinderpeak rim, Starfall Hollow's vines, the Gloam or the Brink. You let go of anything you're holding or pulling first, and it doesn't work while driving. Gates still check your rank.
+  - **Time of day:** morning, noon, dusk or midnight (for Moonlit willow and the night lights).
+- The old P / Shift+P test shortcuts are still in Extras.
+- The version on the title screen was still saying 0.23.0; it now says 0.25.0.
+
 ## v0.24.0 — places you shouldn't be, and prices you have to find out (2026-12-17)
 
 Not run in Unity yet (the scripts do compile against Unity's 2021.3 libraries).

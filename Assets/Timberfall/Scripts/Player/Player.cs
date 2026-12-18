@@ -430,6 +430,16 @@ namespace Timberfall
 
         void Teleport(Vector3 p) { cc.enabled = false; transform.position = p; cc.enabled = true; }
 
+        // For the dev tools (Pause > Dev): let go of whatever you hold or pull, then jump there.
+        public void TeleportTo(Vector3 p)
+        {
+            if (driving != null) return;
+            Drop();
+            if (pulling != null) { pulling.puller = null; pulling = null; }
+            zip = null; vy = 0; iceVel = Vector3.zero; slide = Vector3.zero; iceSlide = Vector3.zero;
+            Teleport(p);
+        }
+
         void OnControllerColliderHit(ControllerColliderHit hit)
         {
             if (hit.point.y < transform.position.y + 0.5f)

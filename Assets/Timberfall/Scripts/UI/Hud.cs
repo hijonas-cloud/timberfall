@@ -162,7 +162,7 @@ namespace Timberfall
             { "Click", "use the tool in your hand (chop, saw, hook, strap, plant)" }, { "Hold click", "grab loose wood (crouch to steady it)" },
             { "E", "use: shop, workbench recipe, drive Clementine or the wagon, zip-line" }, { "Space", "while driving: brake (handbrake slides the back)" }, { "Click", "while driving a truck: horn" }, { "F", "pull the cart, hitch the trailer" }, { "G", "strap the load" },
             { "T", "tip the load onto the sell conveyor" }, { "R", "sharpen your axe (at a grindstone) or turn something you're placing" }, { "Q / Z", "plant a seed / pick the seed type (or press 5 twice)" },
-            { "M", "valley map" }, { "J", "Woodbook: woods and rare trees you've found" }, { "L", "goals ledger: long goals with bronze, silver and gold medals" }, { "Esc", "pause (Extras: switch my additions on or off)" }, { "P", "+1,000 coins (Shift+P: +100 rep), only with Extras > Test shortcuts on" },
+            { "M", "valley map" }, { "J", "Woodbook: woods and rare trees you've found" }, { "L", "goals ledger: long goals with bronze, silver and gold medals" }, { "Esc", "pause (Extras: switch my additions on or off)" }, { "P", "+1,000 coins (Shift+P: +100 rep), only with Extras > Test shortcuts on" }, { "Esc > Dev", "dev tools: jump to any rank, coins, axes, max everything, go anywhere" },
         };
 
         void ControlLines()
@@ -233,11 +233,12 @@ namespace Timberfall
             var r = new Rect(W / 2 - 330, H / 2 - h / 2, 660, h);
             Ui.Panel(r, "Paused", "Take a breather. The valley will wait.");
             var inner = new Rect(r.x + 36, r.y + 112, r.width - 72, r.height - 150);
-            string[] tabs = { "Settings", "Controls", "Extras" };
+            string[] tabs = { "Settings", "Controls", "Extras", "Dev" };
             for (int i = 0; i < tabs.Length; i++)
-                if (GUI.Button(new Rect(inner.x + i * 150, inner.y, 140, 38), tabs[i], Ui.Get(pauseTab == i ? "tabOn" : "tabOff"))) pauseTab = i;
+                if (GUI.Button(new Rect(inner.x + i * 148, inner.y, 140, 38), tabs[i], Ui.Get(pauseTab == i ? "tabOn" : "tabOff"))) pauseTab = i;
             GUILayout.BeginArea(new Rect(inner.x, inner.y + 52, inner.width, inner.height - 120));
-            if (pauseTab == 0) SettingsRows(inner.width); else if (pauseTab == 1) ControlLines(); else ExtrasRows(inner.width);
+            if (pauseTab == 0) SettingsRows(inner.width); else if (pauseTab == 1) ControlLines(); else if (pauseTab == 2) ExtrasRows(inner.width);
+            else if (DevTools.Draw(inner.width)) help = false;   // v0.25: dev tools for testing (DevTools.cs)
             GUILayout.EndArea();
             float by = r.yMax - 92, bx = inner.x;
             if (Ui.Button(new Rect(bx, by, 190, 52), "Back to work")) help = false;
