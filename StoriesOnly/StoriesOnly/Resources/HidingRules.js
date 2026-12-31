@@ -105,11 +105,13 @@ globalThis.StoriesOnlyRules = {
     /^\/two_factor/,
     /^\/(consent|privacy|legal|oauth|fxcal|checkpoint|suspended)(\/|$)/
   ],
-  // The same goes for any page showing one of these: a password box, or a link
-  // to log in or sign up. Instagram's start page uses the address "/" for both
+  // The same goes for any page showing one of these: a password box, a link to
+  // log in or sign up, or Instagram's start page. Instagram's start page uses the address "/" for both
   // the login screen and your home feed, so the address alone isn't enough.
   loginSigns: 'input[type="password"], a[href*="/accounts/login"], a[href*="/accounts/emailsignup"], ' +
-              'a[href*="/accounts/signup"], form[action*="/accounts/login"]',
+              'a[href*="/accounts/signup"], form[action*="/accounts/login"], ' +
+              // The start page: a profile link without a name, and one big box.
+              'body:has(a[href^="/u/profile"]) main > article',
 
   // --------------------------------------------------------------------------
   // 3. ROUTES - blocked addresses
@@ -325,7 +327,13 @@ globalThis.StoriesOnlyRules = {
         }).map(function (el) {
           var dialog = el.closest('[role="dialog"]');
           if (dialog && !h.has(dialog, "input, textarea, article, video")) return h.popup(dialog);
-          return h.boxWithout(el, h.KEEP + ', main, video, canvas, a[href^="/"]');
+          return h.boxWithout(el, h.KEEP + ', main, video, canvas, a[href^="/"]', function (parent) {
+            // Never take another button along: on Instagram's start page, "Log in"
+            // is in the same box as "Open Instagram". A bare X to close is fine.
+            return h.all('a, button, [role="button"]', parent).some(function (other) {
+              return other.textContent.trim() && !h.isWord(other.textContent, "openApp") && !other.contains(el);
+            });
+          });
         });
       }
     }

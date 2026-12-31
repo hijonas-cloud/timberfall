@@ -23,11 +23,23 @@ final class RulesOnPageTests: XCTestCase, WKScriptMessageHandler {
         controller.add(self, contentWorld: RuleEngine.world, name: RuleEngine.messageName)
         engine.userScripts(config: RuleConfig(hidden: hidden, allowMessageReel: true)).forEach(controller.addUserScript)
         webView = WKWebView(frame: CGRect(x: 0, y: 0, width: 390, height: 800), configuration: configuration)
+        showOnScreen()
         let file = try XCTUnwrap(Bundle(for: Self.self).url(forResource: fixture, withExtension: "html"))
         let html = try String(contentsOf: file, encoding: .utf8)
         webView.loadHTMLString(html, baseURL: URL(string: "https://www.instagram.com" + path))
         try await wait { !self.webView.isLoading && !self.messages.isEmpty }
         try await Task.sleep(for: .milliseconds(400))
+    }
+
+    /// iOS puts web pages that aren't on screen to sleep.
+    private func showOnScreen() {
+        let scene = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first
+        scene?.windows.first?.addSubview(webView)
+    }
+
+    override func tearDown() async throws {
+        webView?.removeFromSuperview()
+        webView = nil
     }
 
     private func wait(until condition: () -> Bool) async throws {
@@ -79,7 +91,7 @@ final class RulesOnPageTests: XCTestCase, WKScriptMessageHandler {
             (.comments, ["cbtn", "ccount", "allc", "cform", "fcbtn"]),
             (.notifications, ["notifwrap"]),
             (.messages, ["dm"]),
-            (.appBanners, ["banner"])
+            (.appBanners, ["banner", "getapp"])
         ]
         for (option, ids) in expected {
             try await apply([option])
@@ -178,6 +190,7 @@ final class RulesOnPageTests: XCTestCase, WKScriptMessageHandler {
         let config = RuleConfig(hidden: Set(HideOption.allCases), allowMessageReel: true)
         RuleEngine().userScripts(config: config).forEach(controller.addUserScript)
         webView = WKWebView(frame: CGRect(x: 0, y: 0, width: 390, height: 800), configuration: configuration)
+        showOnScreen()
         webView.load(URLRequest(url: BrowserModel.home))
         for _ in 0..<40 where webView.isLoading || webView.url == nil { try await Task.sleep(for: .milliseconds(500)) }
         for _ in 0..<90 {
@@ -201,5 +214,8 @@ final class RulesOnPageTests: XCTestCase, WKScriptMessageHandler {
         try XCTSkipIf(outline.count < 200, "Instagram could not be loaded")
         let report = messages.last { $0["type"] as? String == "report" }
         XCTAssertEqual(report?["safePage"] as? Bool, true, "The login screen must be recognised")
+        let visibleButtons = try await webView.evaluateJavaScript(
+            "[...document.querySelectorAll('main button, main input')].filter(e => e.getClientRects().length).length") as? Int ?? 0
+        XCTAssertGreaterThanOrEqual(visibleButtons, 2, "Buttons on the login screen must be visible")
     }
 }
