@@ -37,7 +37,7 @@ jobs:
           xcodebuild test-without-building -project StoriesOnly.xcodeproj -scheme StoriesOnly -destination "id=$ID" \
             -only-testing:${{ matrix.suite }} -resultBundlePath "$RUNNER_TEMP/r.xcresult" 2>&1 | tee "$RUNNER_TEMP/log.txt" \
             | grep -E "error:|warning:|Test Case|PAGE-TEXTS|DOM\||Testing failed|crashed|\*\* |Executed" || true
-          grep -q "\*\* TEST SUCCEEDED \*\*" "$RUNNER_TEMP/log.txt"
+          grep -qE "\*\* TEST (EXECUTE )?SUCCEEDED \*\*" "$RUNNER_TEMP/log.txt"
       - name: Summary of problems
         if: failure()
         run: |
