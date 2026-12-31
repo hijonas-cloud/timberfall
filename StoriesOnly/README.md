@@ -85,7 +85,7 @@ To block the page as well, add a route in part 3 of the file:
 
 If a text in your language isn't recognised, add it to the lists in part 1.
 
-**5. Install again.** Click **▶** in Xcode. Press **⌘U** to run the tests, which check the rules on made-up pages.
+**5. Install again.** Click **▶** in Xcode. Press **⌘U** to run the tests. They check the rules on made-up pages, and that Instagram's real login page still opens.
 
 A mistake in one rule only stops that rule. If the whole file can't be read, Instagram opens normally with nothing hidden, and Debug shows the line number.
 
@@ -104,6 +104,7 @@ A mistake in one rule only stops that rule. If the whole file can't be read, Ins
 
 ## Known limits
 
+- **Not tested while logged in.** The rules were written without seeing a logged-in account, so expect to adjust one or two. Start with the Debug screen.
 - **Ads between stories** are not hidden. Removing them could break the story viewer.
 - **Sponsored and suggested posts** are recognised partly by words. Languages missing from part 1 of the rules file may let some through.
 - **A shared Reel** opens alone when Instagram opens it as its own page. If Instagram shows it in another way, the rules may need a change.
