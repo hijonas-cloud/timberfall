@@ -1,0 +1,252 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXContainerItemProxy section */
+		5D0A00000000000000000001 = {isa = PBXContainerItemProxy; containerPortal = 5D0A00000000000000000002; proxyType = 1; remoteGlobalIDString = 5D0A00000000000000000003; remoteInfo = StoriesOnly; };
+		5D0A00000000000000000004 = {isa = PBXContainerItemProxy; containerPortal = 5D0A00000000000000000002; proxyType = 1; remoteGlobalIDString = 5D0A00000000000000000003; remoteInfo = StoriesOnly; };
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXFileReference section */
+		5D0A00000000000000000005 /* StoriesOnly.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = StoriesOnly.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		5D0A00000000000000000006 /* StoriesOnlyTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = StoriesOnlyTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		5D0A00000000000000000007 /* StoriesOnlyUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = StoriesOnlyUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		5D0A00000000000000000008 /* README.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = README.md; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFileSystemSynchronizedRootGroup section */
+		5D0A00000000000000000009 /* StoriesOnly */ = {isa = PBXFileSystemSynchronizedRootGroup; path = StoriesOnly; sourceTree = "<group>"; };
+		5D0A0000000000000000000A /* StoriesOnlyTests */ = {isa = PBXFileSystemSynchronizedRootGroup; path = StoriesOnlyTests; sourceTree = "<group>"; };
+		5D0A0000000000000000000B /* StoriesOnlyUITests */ = {isa = PBXFileSystemSynchronizedRootGroup; path = StoriesOnlyUITests; sourceTree = "<group>"; };
+/* End PBXFileSystemSynchronizedRootGroup section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		5D0A0000000000000000000C = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+		5D0A0000000000000000000D = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+		5D0A0000000000000000000E = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		5D0A0000000000000000000F = {isa = PBXGroup; children = (5D0A00000000000000000008, 5D0A00000000000000000009, 5D0A0000000000000000000A, 5D0A0000000000000000000B, 5D0A00000000000000000010); sourceTree = "<group>"; };
+		5D0A00000000000000000010 /* Products */ = {isa = PBXGroup; children = (5D0A00000000000000000005, 5D0A00000000000000000006, 5D0A00000000000000000007); name = Products; sourceTree = "<group>"; };
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		5D0A00000000000000000003 /* StoriesOnly */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 5D0A00000000000000000011;
+			buildPhases = (5D0A00000000000000000012, 5D0A0000000000000000000C, 5D0A00000000000000000013);
+			buildRules = ();
+			dependencies = ();
+			fileSystemSynchronizedGroups = (5D0A00000000000000000009);
+			name = StoriesOnly;
+			productName = StoriesOnly;
+			productReference = 5D0A00000000000000000005;
+			productType = "com.apple.product-type.application";
+		};
+		5D0A00000000000000000014 /* StoriesOnlyTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 5D0A00000000000000000015;
+			buildPhases = (5D0A00000000000000000016, 5D0A0000000000000000000D, 5D0A00000000000000000017);
+			buildRules = ();
+			dependencies = (5D0A00000000000000000018);
+			fileSystemSynchronizedGroups = (5D0A0000000000000000000A);
+			name = StoriesOnlyTests;
+			productName = StoriesOnlyTests;
+			productReference = 5D0A00000000000000000006;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
+		5D0A00000000000000000019 /* StoriesOnlyUITests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 5D0A0000000000000000001A;
+			buildPhases = (5D0A0000000000000000001B, 5D0A0000000000000000000E, 5D0A0000000000000000001C);
+			buildRules = ();
+			dependencies = (5D0A0000000000000000001D);
+			fileSystemSynchronizedGroups = (5D0A0000000000000000000B);
+			name = StoriesOnlyUITests;
+			productName = StoriesOnlyUITests;
+			productReference = 5D0A00000000000000000007;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		5D0A00000000000000000002 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {BuildIndependentTargetsInParallel = 1; LastSwiftUpdateCheck = 1600; LastUpgradeCheck = 1600; TargetAttributes = {5D0A00000000000000000014 = {TestTargetID = 5D0A00000000000000000003; }; 5D0A00000000000000000019 = {TestTargetID = 5D0A00000000000000000003; }; }; };
+			buildConfigurationList = 5D0A0000000000000000001E;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (en, Base);
+			mainGroup = 5D0A0000000000000000000F;
+			minimizedProjectReferenceProxies = 1;
+			preferredProjectObjectVersion = 77;
+			productRefGroup = 5D0A00000000000000000010;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (5D0A00000000000000000003, 5D0A00000000000000000014, 5D0A00000000000000000019);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		5D0A00000000000000000013 = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+		5D0A00000000000000000017 = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+		5D0A0000000000000000001C = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		5D0A00000000000000000012 = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+		5D0A00000000000000000016 = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+		5D0A0000000000000000001B = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		5D0A00000000000000000018 = {isa = PBXTargetDependency; target = 5D0A00000000000000000003; targetProxy = 5D0A00000000000000000001; };
+		5D0A0000000000000000001D = {isa = PBXTargetDependency; target = 5D0A00000000000000000003; targetProxy = 5D0A00000000000000000004; };
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		5D0A0000000000000000001F /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = "NO";
+				CLANG_ENABLE_MODULES = "YES";
+				CLANG_ENABLE_OBJC_ARC = "YES";
+				CODE_SIGN_STYLE = "Automatic";
+				CURRENT_PROJECT_VERSION = "1";
+				DEBUG_INFORMATION_FORMAT = "dwarf";
+				ENABLE_STRICT_OBJC_MSGSEND = "YES";
+				ENABLE_TESTABILITY = "YES";
+				ENABLE_USER_SCRIPT_SANDBOXING = "YES";
+				GCC_OPTIMIZATION_LEVEL = "0";
+				GENERATE_INFOPLIST_FILE = "YES";
+				IPHONEOS_DEPLOYMENT_TARGET = "17.0";
+				LOCALIZATION_PREFERS_STRING_CATALOGS = "YES";
+				MARKETING_VERSION = "1.0";
+				ONLY_ACTIVE_ARCH = "YES";
+				SDKROOT = "iphoneos";
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG";
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = "5.0";
+				TARGETED_DEVICE_FAMILY = "1";
+			};
+			name = Debug;
+		};
+		5D0A00000000000000000020 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = "NO";
+				CLANG_ENABLE_MODULES = "YES";
+				CLANG_ENABLE_OBJC_ARC = "YES";
+				CODE_SIGN_STYLE = "Automatic";
+				CURRENT_PROJECT_VERSION = "1";
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_STRICT_OBJC_MSGSEND = "YES";
+				ENABLE_USER_SCRIPT_SANDBOXING = "YES";
+				GENERATE_INFOPLIST_FILE = "YES";
+				IPHONEOS_DEPLOYMENT_TARGET = "17.0";
+				LOCALIZATION_PREFERS_STRING_CATALOGS = "YES";
+				MARKETING_VERSION = "1.0";
+				SDKROOT = "iphoneos";
+				SWIFT_COMPILATION_MODE = "wholemodule";
+				SWIFT_VERSION = "5.0";
+				TARGETED_DEVICE_FAMILY = "1";
+				VALIDATE_PRODUCT = "YES";
+			};
+			name = Release;
+		};
+		5D0A00000000000000000021 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = "AppIcon";
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = "AccentColor";
+				ENABLE_PREVIEWS = "YES";
+				INFOPLIST_KEY_CFBundleDisplayName = "StoriesOnly";
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.social-networking";
+				INFOPLIST_KEY_NSCameraUsageDescription = "Lets you take a photo or video to share on Instagram.";
+				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Records sound when you film a video for Instagram.";
+				INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription = "Lets you save a picture from Instagram to your photos.";
+				INFOPLIST_KEY_NSPhotoLibraryUsageDescription = "Lets you choose photos to share on Instagram.";
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = "YES";
+				INFOPLIST_KEY_UILaunchScreen_Generation = "YES";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait";
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
+				PRODUCT_BUNDLE_IDENTIFIER = "com.example.StoriesOnly";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+			};
+			name = Debug;
+		};
+		5D0A00000000000000000022 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = "AppIcon";
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = "AccentColor";
+				ENABLE_PREVIEWS = "YES";
+				INFOPLIST_KEY_CFBundleDisplayName = "StoriesOnly";
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.social-networking";
+				INFOPLIST_KEY_NSCameraUsageDescription = "Lets you take a photo or video to share on Instagram.";
+				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Records sound when you film a video for Instagram.";
+				INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription = "Lets you save a picture from Instagram to your photos.";
+				INFOPLIST_KEY_NSPhotoLibraryUsageDescription = "Lets you choose photos to share on Instagram.";
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = "YES";
+				INFOPLIST_KEY_UILaunchScreen_Generation = "YES";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait";
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
+				PRODUCT_BUNDLE_IDENTIFIER = "com.example.StoriesOnly";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+			};
+			name = Release;
+		};
+		5D0A00000000000000000023 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				PRODUCT_BUNDLE_IDENTIFIER = "com.example.StoriesOnlyTests";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/StoriesOnly.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/StoriesOnly";
+			};
+			name = Debug;
+		};
+		5D0A00000000000000000024 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				PRODUCT_BUNDLE_IDENTIFIER = "com.example.StoriesOnlyTests";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/StoriesOnly.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/StoriesOnly";
+			};
+			name = Release;
+		};
+		5D0A00000000000000000025 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				PRODUCT_BUNDLE_IDENTIFIER = "com.example.StoriesOnlyUITests";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				TEST_TARGET_NAME = "StoriesOnly";
+			};
+			name = Debug;
+		};
+		5D0A00000000000000000026 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				PRODUCT_BUNDLE_IDENTIFIER = "com.example.StoriesOnlyUITests";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				TEST_TARGET_NAME = "StoriesOnly";
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		5D0A0000000000000000001E = {isa = XCConfigurationList; buildConfigurations = (5D0A0000000000000000001F, 5D0A00000000000000000020); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
+		5D0A00000000000000000011 = {isa = XCConfigurationList; buildConfigurations = (5D0A00000000000000000021, 5D0A00000000000000000022); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
+		5D0A00000000000000000015 = {isa = XCConfigurationList; buildConfigurations = (5D0A00000000000000000023, 5D0A00000000000000000024); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
+		5D0A0000000000000000001A = {isa = XCConfigurationList; buildConfigurations = (5D0A00000000000000000025, 5D0A00000000000000000026); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
+/* End XCConfigurationList section */
+	};
+	rootObject = 5D0A00000000000000000002 /* Project object */;
+}

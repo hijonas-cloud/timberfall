@@ -1,0 +1,156 @@
+import WebKit
+import XCTest
+@testable import StoriesOnly
+
+/// Runs the real rules in a real iPhone web view, on made-up pages that copy
+/// the structure of Instagram's (see the Fixtures folder). No internet needed.
+@MainActor
+final class RulesOnPageTests: XCTestCase, WKScriptMessageHandler {
+    private var webView: WKWebView!
+    private var messages: [[String: Any]] = []
+
+    nonisolated func userContentController(_ c: WKUserContentController, didReceive message: WKScriptMessage) {
+        MainActor.assumeIsolated { messages.append(message.body as? [String: Any] ?? [:]) }
+    }
+
+    private func open(_ fixture: String, path: String = "/", hiding hidden: Set<HideOption>,
+                      rules: String? = nil) async throws {
+        messages = []
+        let engine = RuleEngine(rules: rules)
+        let configuration = WKWebViewConfiguration()
+        configuration.websiteDataStore = .nonPersistent()
+        let controller = configuration.userContentController
+        controller.add(self, contentWorld: RuleEngine.world, name: RuleEngine.messageName)
+        engine.userScripts(config: RuleConfig(hidden: hidden, allowMessageReel: true)).forEach(controller.addUserScript)
+        webView = WKWebView(frame: CGRect(x: 0, y: 0, width: 390, height: 800), configuration: configuration)
+        let file = try XCTUnwrap(Bundle(for: Self.self).url(forResource: fixture, withExtension: "html"))
+        let html = try String(contentsOf: file, encoding: .utf8)
+        webView.loadHTMLString(html, baseURL: URL(string: "https://www.instagram.com" + path))
+        try await wait { !self.webView.isLoading && !self.messages.isEmpty }
+        try await Task.sleep(for: .milliseconds(400))
+    }
+
+    private func wait(until condition: () -> Bool) async throws {
+        for _ in 0..<100 where !condition() { try await Task.sleep(for: .milliseconds(100)) }
+        XCTAssertTrue(condition(), "Timed out")
+    }
+
+    private func apply(_ hidden: Set<HideOption>) async throws {
+        let json = RuleConfig(hidden: hidden, allowMessageReel: true).json
+        _ = try await webView.evaluateJavaScript("StoriesOnlyEngine.update(\(json)); 1", in: nil, contentWorld: RuleEngine.world)
+    }
+
+    /// Ids of all elements that can't be seen, judged from the page's own world.
+    private func hiddenIDs() async throws -> Set<String> {
+        let script = "[...document.querySelectorAll('[id]')].filter(e => getComputedStyle(e).display === 'none').map(e => e.id)"
+        return Set(try await webView.evaluateJavaScript(script) as? [String] ?? [])
+    }
+
+    private var blocked: [[String: Any]] { messages.filter { $0["type"] as? String == "blocked" } }
+
+    func testEverySwitchHidesOnlyItsOwnThings() async throws {
+        try await open("home", hiding: [])
+        let nothing = try await hiddenIDs()
+        XCTAssertEqual(nothing, [])
+        let expected: [(HideOption, Set<String>)] = [
+            (.reelsTab, ["reelswrap", "reelstab"]),
+            (.feedReels, ["reel", "reelrow"]),
+            (.homeFeed, ["feed", "normal", "reel", "ad", "suggested", "foreign", "sentinel"]),
+            (.suggested, ["suggested", "people"]),
+            (.sponsored, ["ad"]),
+            (.likeCounts, ["likes", "likedby", "esp", "flikes"]),
+            (.comments, ["cbtn", "ccount", "allc", "cform", "fcbtn"]),
+            (.notifications, ["notif"]),
+            (.messages, ["dm"]),
+            (.appBanners, ["banner"])
+        ]
+        for (option, ids) in expected {
+            try await apply([option])
+            let hidden = try await hiddenIDs()
+            XCTAssertEqual(hidden, ids, "\(option)")
+        }
+        try await apply([])
+        let restored = try await hiddenIDs()
+        XCTAssertEqual(restored, [], "Everything must come back")
+    }
+
+    func testStoriesOnlyPresetKeepsStoriesSearchAndMessages() async throws {
+        try await open("home", hiding: Preset.storiesOnly.hidden!)
+        let hidden = try await hiddenIDs()
+        XCTAssertTrue(hidden.isSuperset(of: ["feed", "sentinel", "reelstab", "notif", "banner"]))
+        XCTAssertTrue(hidden.isDisjoint(with: ["traywrap", "tabs", "dm", "top"]))
+    }
+
+    func testPostsLoadedLaterAreHiddenToo() async throws {
+        try await open("home", hiding: [.sponsored])
+        _ = try await webView.evaluateJavaScript("""
+            const a = document.createElement('article'); a.id = 'late';
+            a.innerHTML = '<header><span>Sponsored</span></header>'; document.querySelector('#feed').append(a); 1
+            """)
+        try await Task.sleep(for: .milliseconds(600))
+        let hidden = try await hiddenIDs()
+        XCTAssertEqual(hidden, ["ad", "late"])
+    }
+
+    func testPageChangeWithoutReloadIsNoticed() async throws {
+        try await open("home", hiding: [.reelsTab])
+        _ = try await webView.evaluateJavaScript("history.pushState({}, '', '/reels/ZZZ/'); 1")
+        try await wait { !self.blocked.isEmpty }
+        XCTAssertEqual(blocked.first?["to"] as? String, "/")
+    }
+
+    func testReelFromMessagePlaysAloneButNextOneIsBlocked() async throws {
+        try await open("post", path: "/direct/t/1/", hiding: [.reelsTab])
+        _ = try await webView.evaluateJavaScript("history.pushState({}, '', '/reel/AAA/'); 1")
+        try await wait { self.messages.contains { $0["id"] as? String == "AAA" } }
+        XCTAssertTrue(blocked.isEmpty)
+        let swipeStopped = try await webView.evaluateJavaScript(
+            "!document.body.dispatchEvent(new WheelEvent('wheel', { bubbles: true, cancelable: true, deltaY: 50 }))") as? Bool
+        XCTAssertEqual(swipeStopped, true)
+        _ = try await webView.evaluateJavaScript("history.pushState({}, '', '/reels/BBB/'); 1")
+        try await wait { !self.blocked.isEmpty }
+        XCTAssertEqual(blocked.first?["to"] as? String, "/direct/inbox/")
+    }
+
+    func testExploreHidesGridButKeepsSearchResults() async throws {
+        try await open("explore", path: "/explore/", hiding: [.explore])
+        let hidden = try await hiddenIDs()
+        XCTAssertEqual(hidden, ["grid", "spinner"])
+        _ = try await webView.evaluateJavaScript("document.querySelector('#grid').innerHTML = '<a href=\"/somebody/\">x</a>'; 1")
+        try await Task.sleep(for: .milliseconds(600))
+        let whileSearching = try await hiddenIDs()
+        XCTAssertFalse(whileSearching.contains("grid"))
+    }
+
+    func testCommentsOnPostAreHiddenButCaptionStays() async throws {
+        try await open("post", path: "/p/A/", hiding: [.comments])
+        let hidden = try await hiddenIDs()
+        XCTAssertEqual(hidden, ["cbtn", "c1", "c2", "cform"])
+    }
+
+    func testLoginPageIsNeverTouched() async throws {
+        try await open("login", hiding: Set(HideOption.allCases))
+        let hidden = try await hiddenIDs()
+        XCTAssertEqual(hidden, [])
+    }
+
+    func testBrokenRuleDoesNotStopTheOthers() async throws {
+        let url = try XCTUnwrap(Bundle.main.url(forResource: "HidingRules", withExtension: "js"))
+        let broken = """
+            ;StoriesOnlyRules.rules.unshift({ id: "broken", setting: "sponsored", css: ["a[[["],
+              find: function () { throw new Error("boom"); } });
+            """
+        try await open("home", hiding: [.sponsored], rules: String(contentsOf: url, encoding: .utf8) + broken)
+        let hidden = try await hiddenIDs()
+        XCTAssertEqual(hidden, ["ad"])
+        let rules = messages.last { $0["type"] as? String == "report" }?["rules"] as? [[String: Any]]
+        XCTAssertEqual(rules?.first?["error"] as? String, "boom")
+    }
+
+    func testUnreadableRulesFileLeavesPageWorking() async throws {
+        XCTAssertNotNil(RuleEngine(rules: "globalThis.StoriesOnlyRules = {{{").loadError)
+        try await open("home", hiding: Set(HideOption.allCases), rules: "globalThis.StoriesOnlyRules = {{{")
+        let hidden = try await hiddenIDs()
+        XCTAssertEqual(hidden, [])
+    }
+}
