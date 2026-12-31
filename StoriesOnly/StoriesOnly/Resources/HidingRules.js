@@ -128,7 +128,7 @@ globalThis.StoriesOnlyRules = {
     // Lists of suggested accounts.
     { id: "url-suggested-people", setting: "suggested", path: /^\/explore\/people(\/|$)/ },
     { id: "url-notifications", setting: "notifications", path: /^\/(notifications|accounts\/activity)(\/|$)/ },
-    { id: "url-messages", setting: "messages", path: /^\/direct(\/|$)/ },
+    { id: "url-messages", setting: "messages", path: /^\/(u\/)?direct(\/|$)/ },
     // The comments page of a post: go back to the post itself.
     { id: "url-comments", setting: "comments", path: /^\/(?:[^\/]+\/)?p\/[^\/]+\/comments(\/|$)/,
       to: function (path) { return path.replace(/comments.*$/, ""); } }
@@ -150,7 +150,7 @@ globalThis.StoriesOnlyRules = {
     {
       id: "reels-in-grids", setting: "reelsTab",
       // Reel thumbnails on Explore and profiles. Never in messages.
-      pages: [/^\/explore\//, /^\/(?!(?:direct|stories|p|reels?)\/)[^\/]+\/(?:tagged\/)?$/],
+      pages: [/^\/explore\//, /^\/(?!(?:direct|stories|p|reels?|u)\/)[^\/]+\/(?:tagged\/)?$/],
       css: ['main a[href*="/reel/"]']
     },
 
@@ -305,8 +305,8 @@ globalThis.StoriesOnlyRules = {
     // ---- Messages button ----------------------------------------------------
     {
       id: "messages-button", setting: "messages",
-      css: ['a[href^="/direct/"]'],
-      find: function (h) { return h.all('a[href^="/direct/"]').map(h.wholeButton); }
+      css: ['a[href^="/direct/"]', 'a[href^="/u/direct/"]'],
+      find: function (h) { return h.all('a[href^="/direct/"], a[href^="/u/direct/"]').map(h.wholeButton); }
     },
 
     // ---- "Open in app" and "Get the app" banners ----------------------------

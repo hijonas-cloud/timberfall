@@ -26,6 +26,7 @@ final class LogicTests: XCTestCase {
         XCTAssertEqual(rule("/bob/reel/A/"), "url-profile-reels")
         XCTAssertEqual(rule("/explore/people/"), "url-suggested-people")
         XCTAssertEqual(rule("/direct/inbox/"), "url-messages")
+        XCTAssertEqual(rule("/u/direct/"), "url-messages")
         XCTAssertEqual(rule("/accounts/activity/"), "url-notifications")
         XCTAssertEqual(rule("/reel/A/", from: "/direct/t/1/"), "")
         for fine in ["/", "/explore/", "/explore/search/keyword/?q=reels", "/stories/bob/12/", "/reelsfan/", "/p/A/",

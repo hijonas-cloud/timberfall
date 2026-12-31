@@ -38,7 +38,7 @@
 
     var settings = config.settings || {};
     var id = reelId(path);
-    var fromMessages = /^\/direct\//.test(pathOf(from) || "");
+    var fromMessages = /^\/(u\/)?direct\//.test(pathOf(from) || "");
     if (settings.reelsTab && config.allowMessageReel && id && (fromMessages || id === allowedReel)) {
       result.allowedReel = id;
       result.singleReel = true;
@@ -58,7 +58,7 @@
       } catch (e) { /* a broken route must not stop the others */ }
     }
     // The permission for a reel ends once you leave it and the messages.
-    if (!/^\/direct\//.test(path)) result.allowedReel = null;
+    if (!/^\/(u\/)?direct\//.test(path)) result.allowedReel = null;
     return result;
   }
 
@@ -84,9 +84,9 @@
 
   var h = {
     // Parts that must never disappear together with something else.
-    NAVIGATION: 'nav, a[href="/"], a[href="/explore/"], a[href="/direct/inbox/"]',
+    NAVIGATION: 'nav, a[href="/"], a[href^="/?"], a[href^="/u/"], a[href="/explore/"], a[href="/direct/inbox/"]',
     KEEP: 'nav, header, article, input, textarea, form, [role="tablist"], [data-pagelet="story_tray"], ' +
-          '[role="menu"], a[href^="/stories/"], a[href="/"], a[href="/explore/"], a[href="/direct/inbox/"]',
+          '[role="menu"], a[href^="/stories/"], a[href="/"], a[href^="/?"], a[href^="/u/"], a[href="/explore/"], a[href="/direct/inbox/"]',
 
     all: function (selector, root) { return Array.from((root || document).querySelectorAll(selector)); },
     first: function (selector, root) { return (root || document).querySelector(selector); },
