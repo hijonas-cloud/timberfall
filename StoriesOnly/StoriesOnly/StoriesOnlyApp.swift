@@ -2,23 +2,25 @@ import SwiftUI
 
 @main
 struct StoriesOnlyApp: App {
-    @State private var settings: SettingsStore
-    @State private var browser: BrowserModel
+    @State private var settings = SettingsStore()
     @State private var timeLimit = TimeLimit()
-
-    init() {
-        let settings = SettingsStore()
-        _settings = State(initialValue: settings)
-        _browser = State(initialValue: BrowserModel(settings: settings))
-    }
+    @State private var browser: BrowserModel?
 
     var body: some Scene {
         WindowGroup {
-            RootView()
-                .environment(settings)
-                .environment(browser)
-                .environment(timeLimit)
-                .preferredColorScheme(settings.appearance.colorScheme)
+            Group {
+                if let browser {
+                    RootView().environment(browser)
+                } else {
+                    // The web view must not be created before the app's window is on
+                    // screen. Otherwise iOS crashes at the first tap on the page
+                    // ("Invalid parameter not satisfying: targetNode").
+                    LoadingView().onAppear { browser = BrowserModel(settings: settings) }
+                }
+            }
+            .environment(settings)
+            .environment(timeLimit)
+            .preferredColorScheme(settings.appearance.colorScheme)
         }
     }
 }
