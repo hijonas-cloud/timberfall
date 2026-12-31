@@ -218,4 +218,29 @@ final class RulesOnPageTests: XCTestCase, WKScriptMessageHandler {
             "[...document.querySelectorAll('main button, main input')].filter(e => e.getClientRects().length).length") as? Int ?? 0
         XCTAssertGreaterThanOrEqual(visibleButtons, 2, "Buttons on the login screen must be visible")
     }
+
+    /// Presses Log in on the real start page, using the app's own browser code.
+    func testRealLogInButtonOpensForm() async throws {
+        let browser = BrowserModel(settings: SettingsStore(defaults: UserDefaults(suiteName: "login-test")!))
+        webView = browser.webView
+        webView.frame = CGRect(x: 0, y: 0, width: 390, height: 800)
+        showOnScreen()
+        browser.start()
+        let find = "[...document.querySelectorAll('main button')].find(b => b.textContent.trim() === 'Log in')"
+        var found = false
+        for _ in 0..<90 where !found {
+            try await Task.sleep(for: .seconds(1))
+            found = (try? await webView.evaluateJavaScript("!!" + find)) as? Bool ?? false
+        }
+        try XCTSkipIf(!found, "Instagram could not be loaded, or shows another start page")
+        print("DOM|pressing Log in")
+        _ = try? await webView.evaluateJavaScript("(\(find)).click(); 1")
+        var hasPasswordBox = false
+        for second in 0..<60 where !hasPasswordBox {
+            try await Task.sleep(for: .seconds(1))
+            hasPasswordBox = (try? await webView.evaluateJavaScript("!!document.querySelector('input[type=password]')")) as? Bool ?? false
+            if second % 10 == 0 { print("DOM|page: \(webView.url?.path() ?? "-") password box: \(hasPasswordBox)") }
+        }
+        XCTAssertTrue(hasPasswordBox, "No password box at \(webView.url?.path() ?? "-")")
+    }
 }

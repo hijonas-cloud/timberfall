@@ -275,6 +275,11 @@ extension BrowserModel: WKNavigationDelegate {
     func webView(_ webView: WKWebView, didCommit navigation: WKNavigation!) {
         isOffline = false
         engineError = engine.loadError
+        // Show the page even if one slow picture or script keeps it "loading".
+        Task { [weak self] in
+            try? await Task.sleep(for: .seconds(4))
+            self?.hasLoadedOnce = true
+        }
     }
 
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {

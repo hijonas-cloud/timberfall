@@ -22,7 +22,9 @@ jobs:
       matrix:
         include:
           - { suite: StoriesOnlyTests, phone: iPhone 16 Pro }
-          - { suite: StoriesOnlyUITests, phone: iPhone 16 Pro }
+          - { suite: StoriesOnlyUITests/AppTests/testOpensInstagramAndSettings, phone: iPhone 16 Pro }
+          - { suite: StoriesOnlyUITests/AppTests/testTimeLimitScreen, phone: iPhone 16 Pro }
+          - { suite: StoriesOnlyUITests/AppTests/testLoginFormOpens, phone: iPhone 16 Pro }
     steps:
       - uses: actions/checkout@v5
       - name: Build and test
@@ -42,6 +44,14 @@ jobs:
         run: |
           for f in $(ls -t ~/Library/Logs/DiagnosticReports/StoriesOnly* 2>/dev/null | head -1); do
             echo "CRASH| $f"; head -c 6000 "$f" | cut -c1-300; done
+          # What iOS itself wrote about the app closing.
+          ID=$(xcrun simctl list devices booted -j | python3 -c "import json,sys; print([x['udid'] for v in json.load(sys.stdin)['devices'].values() for x in v][0])")
+          xcrun simctl spawn "$ID" log show --last 25m --style compact --predicate \
+            '(process == "runningboardd" OR process == "SpringBoard" OR process == "ReportCrash" OR process == "tccd") AND eventMessage CONTAINS "StoriesOnly" AND (eventMessage CONTAINS[c] "terminat" OR eventMessage CONTAINS[c] "crash" OR eventMessage CONTAINS[c] "exited" OR eventMessage CONTAINS[c] "usage description")' \
+            2>/dev/null | cut -c1-500 | tail -25 | sed 's/^/CRASH| /' || true
+          xcrun simctl spawn "$ID" log show --last 25m --style compact --predicate \
+            'process == "StoriesOnly" AND (messageType == fault OR eventMessage CONTAINS[c] "fatal" OR eventMessage CONTAINS "NSException" OR eventMessage CONTAINS "uncaught")' \
+            2>/dev/null | cut -c1-500 | tail -25 | sed 's/^/CRASH| /' || true
           grep -E "error:" "$RUNNER_TEMP/log.txt" | sort -u | head -9 | while read -r l; do echo "::error::$l"; done
       - name: Export screenshots
         if: always()
@@ -49,7 +59,7 @@ jobs:
       - uses: actions/upload-artifact@v5
         if: always()
         with:
-          name: screenshots-${{ matrix.suite }}-${{ matrix.phone }}
+          name: screenshots-${{ strategy.job-index }}
           path: ${{ runner.temp }}/shots
           if-no-files-found: ignore
   device-build:
