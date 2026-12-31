@@ -31,7 +31,7 @@ final class RulesOnPageTests: XCTestCase, WKScriptMessageHandler {
     }
 
     private func wait(until condition: () -> Bool) async throws {
-        for _ in 0..<100 where !condition() { try await Task.sleep(for: .milliseconds(100)) }
+        for _ in 0..<600 where !condition() { try await Task.sleep(for: .milliseconds(100)) }
         XCTAssertTrue(condition(), "Timed out")
     }
 
@@ -51,12 +51,24 @@ final class RulesOnPageTests: XCTestCase, WKScriptMessageHandler {
         return Set(try await webView.evaluateJavaScript(script) as? [String] ?? [])
     }
 
+    /// Waits briefly, because WebKit may draw a change a moment after it was made.
+    private func expectHidden(_ ids: Set<String>, _ note: String = "", line: UInt = #line) async throws {
+        var hidden = try await hiddenIDs()
+        var tries = 0
+        while hidden != ids, tries < 30 {
+            try await Task.sleep(for: .milliseconds(100))
+            hidden = try await hiddenIDs()
+            tries += 1
+        }
+        if tries > 0 { print("DOM|SETTLED after \(tries) x 0.1 s: \(note)") }
+        XCTAssertEqual(hidden, ids, note, line: line)
+    }
+
     private var blocked: [[String: Any]] { messages.filter { $0["type"] as? String == "blocked" } }
 
     func testEverySwitchHidesOnlyItsOwnThings() async throws {
         try await open("home", hiding: [])
-        let nothing = try await hiddenIDs()
-        XCTAssertEqual(nothing, [])
+        try await expectHidden([])
         let expected: [(HideOption, Set<String>)] = [
             (.reelsTab, ["reelswrap"]),
             (.feedReels, ["reel", "reelrow"]),
@@ -71,12 +83,10 @@ final class RulesOnPageTests: XCTestCase, WKScriptMessageHandler {
         ]
         for (option, ids) in expected {
             try await apply([option])
-            let hidden = try await hiddenIDs()
-            XCTAssertEqual(hidden, ids, "\(option)")
+            try await expectHidden(ids, "\(option)")
         }
         try await apply([])
-        let restored = try await hiddenIDs()
-        XCTAssertEqual(restored, [], "Everything must come back")
+        try await expectHidden([], "everything must come back")
     }
 
     func testStoriesOnlyPresetKeepsStoriesSearchAndMessages() async throws {
@@ -93,8 +103,7 @@ final class RulesOnPageTests: XCTestCase, WKScriptMessageHandler {
             a.innerHTML = '<header><span>Sponsored</span></header>'; document.querySelector('#feed').append(a); 1
             """)
         try await Task.sleep(for: .milliseconds(600))
-        let hidden = try await hiddenIDs()
-        XCTAssertEqual(hidden, ["ad", "late"])
+        try await expectHidden(["ad", "late"])
     }
 
     func testPageChangeWithoutReloadIsNoticed() async throws {
@@ -119,8 +128,7 @@ final class RulesOnPageTests: XCTestCase, WKScriptMessageHandler {
 
     func testExploreHidesGridButKeepsSearchResults() async throws {
         try await open("explore", path: "/explore/", hiding: [.explore])
-        let hidden = try await hiddenIDs()
-        XCTAssertEqual(hidden, ["grid", "spinner"])
+        try await expectHidden(["grid", "spinner"])
         _ = try await webView.evaluateJavaScript("document.querySelector('#grid').innerHTML = '<a href=\"/somebody/\">x</a>'; 1")
         try await Task.sleep(for: .milliseconds(600))
         let whileSearching = try await hiddenIDs()
@@ -129,14 +137,12 @@ final class RulesOnPageTests: XCTestCase, WKScriptMessageHandler {
 
     func testCommentsOnPostAreHiddenButCaptionStays() async throws {
         try await open("post", path: "/p/A/", hiding: [.comments])
-        let hidden = try await hiddenIDs()
-        XCTAssertEqual(hidden, ["cbtn", "c1", "c2", "cform"])
+        try await expectHidden(["cbtn", "c1", "c2", "cform"])
     }
 
     func testLoginPageIsNeverTouched() async throws {
         try await open("login", hiding: Set(HideOption.allCases))
-        let hidden = try await hiddenIDs()
-        XCTAssertEqual(hidden, [])
+        try await expectHidden([])
     }
 
     func testBrokenRuleDoesNotStopTheOthers() async throws {
@@ -146,8 +152,7 @@ final class RulesOnPageTests: XCTestCase, WKScriptMessageHandler {
               find: function () { throw new Error("boom"); } });
             """
         try await open("home", hiding: [.sponsored], rules: String(contentsOf: url, encoding: .utf8) + broken)
-        let hidden = try await hiddenIDs()
-        XCTAssertEqual(hidden, ["ad"])
+        try await expectHidden(["ad"])
         let rules = messages.last { $0["type"] as? String == "report" }?["rules"] as? [[String: Any]]
         XCTAssertEqual(rules?.first?["error"] as? String, "boom")
     }
@@ -155,14 +160,12 @@ final class RulesOnPageTests: XCTestCase, WKScriptMessageHandler {
     func testUnreadableRulesFileLeavesPageWorking() async throws {
         XCTAssertNotNil(RuleEngine(rules: "globalThis.StoriesOnlyRules = {{{").loadError)
         try await open("home", hiding: Set(HideOption.allCases), rules: "globalThis.StoriesOnlyRules = {{{")
-        let hidden = try await hiddenIDs()
-        XCTAssertEqual(hidden, [])
+        try await expectHidden([])
     }
 
     func testStartScreenWithoutPasswordBoxIsNeverTouched() async throws {
         try await open("landing", hiding: Set(HideOption.allCases))
-        let hidden = try await hiddenIDs()
-        XCTAssertEqual(hidden, [])
+        try await expectHidden([])
     }
 
     /// The real instagram.com, logged out. Needs internet, and is skipped without it.
@@ -177,7 +180,12 @@ final class RulesOnPageTests: XCTestCase, WKScriptMessageHandler {
         webView = WKWebView(frame: CGRect(x: 0, y: 0, width: 390, height: 800), configuration: configuration)
         webView.load(URLRequest(url: BrowserModel.home))
         for _ in 0..<40 where webView.isLoading || webView.url == nil { try await Task.sleep(for: .milliseconds(500)) }
-        try await Task.sleep(for: .seconds(10))
+        for _ in 0..<90 {
+            let size = try await webView.evaluateJavaScript("document.querySelectorAll('main a, main button, main input, main [role=button]').length") as? Int ?? 0
+            if size > 1 { break }
+            try await Task.sleep(for: .seconds(1))
+        }
+        try await Task.sleep(for: .seconds(5))
         let outline = try await webView.evaluateJavaScript("""
             (() => { const out = []; const walk = (e, d) => {
               if (/^(SCRIPT|STYLE|LINK|SVG|PATH|NOSCRIPT)$/i.test(e.tagName) || out.length > 150) return;
@@ -190,7 +198,7 @@ final class RulesOnPageTests: XCTestCase, WKScriptMessageHandler {
               return location.pathname + '\\n' + out.join('\\n'); })()
             """) as? String ?? ""
         for line in outline.split(separator: "\n") { print("DOM|\(line)") }
-        try XCTSkipIf(outline.count < 100, "Instagram could not be loaded")
+        try XCTSkipIf(outline.count < 200, "Instagram could not be loaded")
         let report = messages.last { $0["type"] as? String == "report" }
         XCTAssertEqual(report?["safePage"] as? Bool, true, "The login screen must be recognised")
     }
