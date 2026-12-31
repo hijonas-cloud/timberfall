@@ -15,7 +15,7 @@ defaults:
 jobs:
   test:
     name: ${{ matrix.suite }}
-    runs-on: macos-15
+    runs-on: macos-15-intel
     timeout-minutes: 30
     strategy:
       fail-fast: false
@@ -47,7 +47,7 @@ jobs:
           if-no-files-found: ignore
   device-build:
     name: Release build for a real iPhone
-    runs-on: macos-15
+    runs-on: macos-15-intel
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
