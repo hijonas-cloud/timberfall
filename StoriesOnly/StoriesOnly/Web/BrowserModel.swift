@@ -304,8 +304,8 @@ extension BrowserModel: WKUIDelegate {
         nil                 // new windows are handled in decidePolicyFor
     }
 
-    func webView(_ webView: WKWebView, requestMediaCapturePermissionFor origin: WKSecurityOrigin,
-                 initiatedByFrame frame: WKFrameInfo, type: WKMediaCaptureType) async -> WKPermissionDecision {
+    func webView(_ webView: WKWebView, decideMediaCapturePermissionsFor origin: WKSecurityOrigin,
+                 initiatedBy frame: WKFrameInfo, type: WKMediaCaptureType) async -> WKPermissionDecision {
         LinkPolicy.belongs(origin.host, to: "instagram.com") ? .prompt : .deny
     }
 

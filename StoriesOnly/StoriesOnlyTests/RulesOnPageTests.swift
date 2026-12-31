@@ -40,9 +40,14 @@ final class RulesOnPageTests: XCTestCase, WKScriptMessageHandler {
         _ = try await webView.evaluateJavaScript("StoriesOnlyEngine.update(\(json)); 1", in: nil, contentWorld: RuleEngine.world)
     }
 
-    /// Ids of all elements that can't be seen, judged from the page's own world.
+    /// Ids of the hidden elements, judged from the page's own world. Things inside
+    /// a hidden box are left out: they can't be seen, whatever their own style says.
     private func hiddenIDs() async throws -> Set<String> {
-        let script = "[...document.querySelectorAll('[id]')].filter(e => getComputedStyle(e).display === 'none').map(e => e.id)"
+        let script = """
+            (() => { const gone = e => getComputedStyle(e).display === 'none';
+              const inside = e => { for (let p = e.parentElement; p; p = p.parentElement) if (gone(p)) return true; return false; };
+              return [...document.querySelectorAll('body [id]')].filter(e => gone(e) && !inside(e)).map(e => e.id); })()
+            """
         return Set(try await webView.evaluateJavaScript(script) as? [String] ?? [])
     }
 
@@ -53,9 +58,9 @@ final class RulesOnPageTests: XCTestCase, WKScriptMessageHandler {
         let nothing = try await hiddenIDs()
         XCTAssertEqual(nothing, [])
         let expected: [(HideOption, Set<String>)] = [
-            (.reelsTab, ["reelswrap", "reelstab"]),
+            (.reelsTab, ["reelswrap"]),
             (.feedReels, ["reel", "reelrow"]),
-            (.homeFeed, ["feed", "normal", "reel", "ad", "suggested", "foreign", "sentinel"]),
+            (.homeFeed, ["feed", "sentinel"]),
             (.suggested, ["suggested", "people"]),
             (.sponsored, ["ad"]),
             (.likeCounts, ["likes", "likedby", "esp", "flikes"]),
@@ -77,7 +82,7 @@ final class RulesOnPageTests: XCTestCase, WKScriptMessageHandler {
     func testStoriesOnlyPresetKeepsStoriesSearchAndMessages() async throws {
         try await open("home", hiding: Preset.storiesOnly.hidden!)
         let hidden = try await hiddenIDs()
-        XCTAssertTrue(hidden.isSuperset(of: ["feed", "sentinel", "reelstab", "notif", "banner"]))
+        XCTAssertTrue(hidden.isSuperset(of: ["feed", "sentinel", "reelswrap", "notif", "banner"]))
         XCTAssertTrue(hidden.isDisjoint(with: ["traywrap", "tabs", "dm", "top"]))
     }
 

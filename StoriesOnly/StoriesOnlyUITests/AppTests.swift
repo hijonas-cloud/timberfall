@@ -23,8 +23,9 @@ final class AppTests: XCTestCase {
         sleep(8)
         screenshot("1-first-page")
         // What the page shows without logging in, for the test log.
-        let texts = app.webViews.descendants(matching: .any).allElementsBoundByIndex.prefix(40).map(\.label)
-        print("PAGE-TEXTS:", texts.filter { !$0.isEmpty }.joined(separator: " | "))
+        let page = app.webViews.firstMatch.debugDescription
+        let labels = page.components(separatedBy: "label: '").dropFirst().compactMap { $0.components(separatedBy: "'").first }
+        print("PAGE-TEXTS:", labels.prefix(40).joined(separator: " | "))
 
         settings.tap()
         XCTAssertTrue(app.buttons["preset-storiesOnly"].waitForExistence(timeout: 5))
