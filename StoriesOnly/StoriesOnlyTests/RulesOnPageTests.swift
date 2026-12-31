@@ -77,7 +77,7 @@ final class RulesOnPageTests: XCTestCase, WKScriptMessageHandler {
             (.sponsored, ["ad"]),
             (.likeCounts, ["likes", "likedby", "esp", "flikes"]),
             (.comments, ["cbtn", "ccount", "allc", "cform", "fcbtn"]),
-            (.notifications, ["notif"]),
+            (.notifications, ["notifwrap"]),
             (.messages, ["dm"]),
             (.appBanners, ["banner"])
         ]
@@ -92,7 +92,7 @@ final class RulesOnPageTests: XCTestCase, WKScriptMessageHandler {
     func testStoriesOnlyPresetKeepsStoriesSearchAndMessages() async throws {
         try await open("home", hiding: Preset.storiesOnly.hidden!)
         let hidden = try await hiddenIDs()
-        XCTAssertTrue(hidden.isSuperset(of: ["feed", "sentinel", "reelswrap", "notif", "banner"]))
+        XCTAssertTrue(hidden.isSuperset(of: ["feed", "sentinel", "reelswrap", "notifwrap", "banner"]))
         XCTAssertTrue(hidden.isDisjoint(with: ["traywrap", "tabs", "dm", "top"]))
     }
 
@@ -188,9 +188,9 @@ final class RulesOnPageTests: XCTestCase, WKScriptMessageHandler {
         try await Task.sleep(for: .seconds(5))
         let outline = try await webView.evaluateJavaScript("""
             (() => { const out = []; const walk = (e, d) => {
-              if (/^(SCRIPT|STYLE|LINK|SVG|PATH|NOSCRIPT)$/i.test(e.tagName) || out.length > 150) return;
+              if (/^(SCRIPT|STYLE|LINK|SVG|PATH|NOSCRIPT|OPTION)$/i.test(e.tagName) || out.length > 300) return;
               const own = [...e.childNodes].filter(n => n.nodeType === 3).map(n => n.data.trim()).join(' ').slice(0, 40);
-              const about = ['role', 'href', 'type', 'aria-label'].map(a => e.getAttribute(a) ? a + '=' + e.getAttribute(a).slice(0, 50) : '').filter(Boolean).join(' ');
+              const about = ['id', 'role', 'href', 'type', 'name', 'action', 'aria-label'].map(a => e.getAttribute(a) ? a + '=' + e.getAttribute(a).slice(0, 50) : '').filter(Boolean).join(' ');
               const gone = getComputedStyle(e).display === 'none' ? ' HIDDEN' : '';
               if (own || about || gone || /^(MAIN|ARTICLE|FORM|HEADER|NAV|SECTION|BUTTON|INPUT)$/.test(e.tagName))
                 out.push(d + ' ' + e.tagName + ' ' + about + ' "' + own + '"' + gone);

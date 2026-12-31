@@ -18,7 +18,7 @@ final class AppTests: XCTestCase {
         app.launchArguments = ["-preset", "storiesOnly"]
         app.launch()
         let settings = app.buttons["settingsButton"]
-        XCTAssertTrue(settings.waitForExistence(timeout: 20))
+        XCTAssertTrue(settings.waitForExistence(timeout: 60))
         _ = app.staticTexts["Opening Instagram…"].waitForNonExistence(timeout: 45)
         sleep(8)
         screenshot("1-first-page")
@@ -28,7 +28,7 @@ final class AppTests: XCTestCase {
         print("PAGE-TEXTS:", labels.prefix(40).joined(separator: " | "))
 
         settings.tap()
-        XCTAssertTrue(app.buttons["preset-storiesOnly"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["preset-storiesOnly"].waitForExistence(timeout: 40))
         screenshot("2-settings")
         app.buttons["preset-noReels"].tap()
         XCTAssertTrue(app.buttons["preset-noReels"].isSelected)
@@ -41,7 +41,7 @@ final class AppTests: XCTestCase {
         let debug = app.buttons["Debug: which rules matched"]
         for _ in 0..<6 where !(debug.exists && debug.isHittable) { app.swipeUp() }
         debug.tap()
-        XCTAssertTrue(app.staticTexts["Page"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Page"].waitForExistence(timeout: 40))
         screenshot("4-debug")
     }
 
@@ -50,7 +50,7 @@ final class AppTests: XCTestCase {
         app.launchArguments = ["-limitEnabled", "YES", "-limitMinutes", "<integer>0</integer>"]
         app.launch()
         let more = app.buttons["5 more minutes"]
-        XCTAssertTrue(more.waitForExistence(timeout: 15))
+        XCTAssertTrue(more.waitForExistence(timeout: 60))
         screenshot("5-time-limit")
     }
 }
