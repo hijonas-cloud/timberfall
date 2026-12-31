@@ -14,17 +14,18 @@ defaults:
     working-directory: StoriesOnly
 jobs:
   test:
-    name: ${{ matrix.suite }} (${{ matrix.phone }})
-    runs-on: macos-15-intel
+    name: ${{ matrix.suite }} (${{ matrix.mac }})
+    runs-on: ${{ matrix.mac }}
     timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
         include:
-          - { suite: StoriesOnlyTests, phone: iPhone 16 Pro }
-          - { suite: StoriesOnlyUITests/AppTests/testOpensInstagramAndSettings, phone: iPhone 16 Pro }
-          - { suite: StoriesOnlyUITests/AppTests/testTimeLimitScreen, phone: iPhone 16 Pro }
-          - { suite: StoriesOnlyUITests/AppTests/testLoginFormOpens, phone: iPhone 16 Pro }
+          - { suite: StoriesOnlyTests, phone: iPhone 16 Pro, mac: macos-15-intel }
+          - { suite: StoriesOnlyUITests/AppTests/testLoginFormOpens, phone: iPhone 16 Pro, mac: macos-15-intel }
+          # Apple-silicon Macs: much faster, but GitHub doesn't always have one free.
+          - { suite: StoriesOnlyUITests/AppTests/testLoginFormOpens, phone: iPhone 16 Pro, mac: macos-15 }
+          - { suite: StoriesOnlyUITests, phone: iPhone 16 Pro, mac: macos-15 }
     steps:
       - uses: actions/checkout@v5
       - name: Build and test

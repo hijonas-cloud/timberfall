@@ -31,6 +31,7 @@ final class BrowserModel: NSObject {
     @ObservationIgnored private let engine: RuleEngine
     @ObservationIgnored private var allowedReel: String?
     @ObservationIgnored private var redirectGuard = RedirectGuard()
+    @ObservationIgnored private var pageStopGuard = RedirectGuard()
     @ObservationIgnored private var observations: [NSKeyValueObservation] = []
     @ObservationIgnored private var toastTask: Task<Void, Never>?
     @ObservationIgnored private let network = NWPathMonitor()
@@ -297,7 +298,9 @@ extension BrowserModel: WKNavigationDelegate {
     }
 
     func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
-        reload()            // iOS freed the page's memory while in the background
+        // Usually iOS just freed the page's memory while the app was in the background.
+        // If it keeps happening, stop and show "Try again" instead of reloading forever.
+        if pageStopGuard.shouldPause() { isOffline = true } else { reload() }
     }
 }
 
