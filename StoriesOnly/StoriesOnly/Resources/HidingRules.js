@@ -97,7 +97,6 @@ globalThis.StoriesOnlyRules = {
   // --------------------------------------------------------------------------
   // 2. SAFE PAGES
   // Nothing is hidden or blocked here, so login and security checks can't break.
-  // (Any page showing a password box is also left alone automatically.)
   // --------------------------------------------------------------------------
   safePages: [
     /^\/accounts\/(?!activity)/,     // login, sign up, password reset, account settings
@@ -106,6 +105,11 @@ globalThis.StoriesOnlyRules = {
     /^\/two_factor/,
     /^\/(consent|privacy|legal|oauth|fxcal|checkpoint|suspended)(\/|$)/
   ],
+  // The same goes for any page showing one of these: a password box, or a link
+  // to log in or sign up. Instagram's start page uses the address "/" for both
+  // the login screen and your home feed, so the address alone isn't enough.
+  loginSigns: 'input[type="password"], a[href*="/accounts/login"], a[href*="/accounts/emailsignup"], ' +
+              'a[href*="/accounts/signup"], form[action*="/accounts/login"]',
 
   // --------------------------------------------------------------------------
   // 3. ROUTES - blocked addresses
@@ -168,7 +172,8 @@ globalThis.StoriesOnlyRules = {
     // ---- Entire home feed, keeping the stories bar --------------------------
     {
       id: "home-feed-posts", setting: "homeFeed", pages: [/^\/$/],
-      css: ["main article"]
+      // Only boxes that look like a post. The login screen is an <article> too!
+      css: ['main article:has(header, time, a[href*="/p/"], a[href*="/reel/"])']
     },
     {
       // Hides everything below the stories bar, including the invisible marker

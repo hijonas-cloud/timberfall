@@ -158,4 +158,40 @@ final class RulesOnPageTests: XCTestCase, WKScriptMessageHandler {
         let hidden = try await hiddenIDs()
         XCTAssertEqual(hidden, [])
     }
+
+    func testStartScreenWithoutPasswordBoxIsNeverTouched() async throws {
+        try await open("landing", hiding: Set(HideOption.allCases))
+        let hidden = try await hiddenIDs()
+        XCTAssertEqual(hidden, [])
+    }
+
+    /// The real instagram.com, logged out. Needs internet, and is skipped without it.
+    func testRealLoggedOutPageStaysUsable() async throws {
+        let configuration = WKWebViewConfiguration()
+        configuration.websiteDataStore = .nonPersistent()
+        configuration.applicationNameForUserAgent = "Version/18.0 Mobile/15E148 Safari/604.1"
+        let controller = configuration.userContentController
+        controller.add(self, contentWorld: RuleEngine.world, name: RuleEngine.messageName)
+        let config = RuleConfig(hidden: Set(HideOption.allCases), allowMessageReel: true)
+        RuleEngine().userScripts(config: config).forEach(controller.addUserScript)
+        webView = WKWebView(frame: CGRect(x: 0, y: 0, width: 390, height: 800), configuration: configuration)
+        webView.load(URLRequest(url: BrowserModel.home))
+        for _ in 0..<40 where webView.isLoading || webView.url == nil { try await Task.sleep(for: .milliseconds(500)) }
+        try await Task.sleep(for: .seconds(10))
+        let outline = try await webView.evaluateJavaScript("""
+            (() => { const out = []; const walk = (e, d) => {
+              if (/^(SCRIPT|STYLE|LINK|SVG|PATH|NOSCRIPT)$/i.test(e.tagName) || out.length > 150) return;
+              const own = [...e.childNodes].filter(n => n.nodeType === 3).map(n => n.data.trim()).join(' ').slice(0, 40);
+              const about = ['role', 'href', 'type', 'aria-label'].map(a => e.getAttribute(a) ? a + '=' + e.getAttribute(a).slice(0, 50) : '').filter(Boolean).join(' ');
+              const gone = getComputedStyle(e).display === 'none' ? ' HIDDEN' : '';
+              if (own || about || gone || /^(MAIN|ARTICLE|FORM|HEADER|NAV|SECTION|BUTTON|INPUT)$/.test(e.tagName))
+                out.push(d + ' ' + e.tagName + ' ' + about + ' "' + own + '"' + gone);
+              [...e.children].forEach(c => walk(c, d + 1)); }; walk(document.body, 0);
+              return location.pathname + '\\n' + out.join('\\n'); })()
+            """) as? String ?? ""
+        for line in outline.split(separator: "\n") { print("DOM|\(line)") }
+        try XCTSkipIf(outline.count < 100, "Instagram could not be loaded")
+        let report = messages.last { $0["type"] as? String == "report" }
+        XCTAssertEqual(report?["safePage"] as? Bool, true, "The login screen must be recognised")
+    }
 }

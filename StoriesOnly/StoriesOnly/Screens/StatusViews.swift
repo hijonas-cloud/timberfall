@@ -38,7 +38,7 @@ struct TimeLimitView: View {
                 .accessibilityHidden(true)
             Text("That’s your time for today")
                 .font(.title.bold())
-            Text("You’ve spent \(timeLimit.usedMinutes) minutes here. The stories will still be around later.")
+            Text("You’ve spent ^[\(timeLimit.usedMinutes) minute](inflect: true) here. The stories will still be around later.")
                 .foregroundStyle(.secondary)
             Spacer()
             Button { timeLimit.addFiveMinutes() } label: {

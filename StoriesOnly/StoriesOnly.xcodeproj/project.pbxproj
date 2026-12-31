@@ -163,7 +163,6 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = "AppIcon";
-				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = "AccentColor";
 				ENABLE_PREVIEWS = "YES";
 				INFOPLIST_KEY_CFBundleDisplayName = "StoriesOnly";
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.social-networking";
@@ -184,7 +183,6 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = "AppIcon";
-				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = "AccentColor";
 				ENABLE_PREVIEWS = "YES";
 				INFOPLIST_KEY_CFBundleDisplayName = "StoriesOnly";
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.social-networking";

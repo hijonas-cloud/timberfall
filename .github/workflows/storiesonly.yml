@@ -26,11 +26,11 @@ jobs:
       - name: Build and test
         run: |
           xcodebuild -version
-          ID=$(xcrun simctl list devices available -j | python3 -c "import json,sys; d=json.load(sys.stdin)['devices']; print([x['udid'] for k in sorted(d) if 'iOS' in k for x in d[k] if x['name'].startswith('iPhone')][-1])")
+          ID=$(xcrun simctl list devices available -j | python3 -c "import json,sys; d=json.load(sys.stdin)['devices']; print([x['udid'] for k in sorted(d) if 'iOS' in k for x in d[k] if x['name'].startswith('iPhone 16')][0])")
           xcrun simctl list devices | grep "$ID"
           xcodebuild test -project StoriesOnly.xcodeproj -scheme StoriesOnly -destination "id=$ID" \
             -only-testing:${{ matrix.suite }} -resultBundlePath "$RUNNER_TEMP/r.xcresult" 2>&1 | tee "$RUNNER_TEMP/log.txt" \
-            | grep -E "error:|warning:|Test Case|PAGE-TEXTS|\*\* |Executed" || true
+            | grep -E "error:|warning:|Test Case|PAGE-TEXTS|DOM\||\*\* |Executed" || true
           grep -q "\*\* TEST SUCCEEDED \*\*" "$RUNNER_TEMP/log.txt"
       - name: Summary of problems
         if: failure()

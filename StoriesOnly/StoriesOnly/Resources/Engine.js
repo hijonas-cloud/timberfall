@@ -205,7 +205,7 @@
   }
 
   function isSafePage(path) {
-    return matches(RULES.safePages, path) || !!document.querySelector('input[type="password"]');
+    return matches(RULES.safePages, path) || !!document.querySelector(RULES.loginSigns || 'input[type="password"]');
   }
 
   // Normally a <style> tag. If the page's security policy (CSP) refuses it, an
