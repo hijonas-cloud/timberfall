@@ -49,6 +49,9 @@ final class BrowserModel: NSObject {
         configuration.applicationNameForUserAgent = "Version/\(version) Mobile/15E148 Safari/604.1"
         webView = WKWebView(frame: .zero, configuration: configuration)
         super.init()
+        #if DEBUG
+        webView.isInspectable = true                         // for fixing rules, see the README
+        #endif
 
         engineError = self.engine.loadError
         configuration.userContentController.add(self, contentWorld: RuleEngine.world, name: RuleEngine.messageName)

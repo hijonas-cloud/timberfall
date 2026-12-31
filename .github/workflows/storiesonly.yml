@@ -6,13 +6,21 @@ on:
     paths: ["StoriesOnly/**", ".github/workflows/storiesonly.yml"]
 permissions:
   contents: read
+concurrency:
+  group: storiesonly-${{ github.ref }}
+  cancel-in-progress: true
+defaults:
+  run:
+    working-directory: StoriesOnly
 jobs:
   test:
+    name: ${{ matrix.suite }}
     runs-on: macos-15
-    timeout-minutes: 45
-    defaults:
-      run:
-        working-directory: StoriesOnly
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [StoriesOnlyTests, StoriesOnlyUITests]
     steps:
       - uses: actions/checkout@v4
       - name: Build and test
@@ -20,24 +28,30 @@ jobs:
           xcodebuild -version
           ID=$(xcrun simctl list devices available -j | python3 -c "import json,sys; d=json.load(sys.stdin)['devices']; print([x['udid'] for k in sorted(d) if 'iOS' in k for x in d[k] if x['name'].startswith('iPhone')][-1])")
           xcrun simctl list devices | grep "$ID"
-          set -o pipefail
           xcodebuild test -project StoriesOnly.xcodeproj -scheme StoriesOnly -destination "id=$ID" \
-            -resultBundlePath "$RUNNER_TEMP/r.xcresult" 2>&1 | tee "$RUNNER_TEMP/log.txt" \
+            -only-testing:${{ matrix.suite }} -resultBundlePath "$RUNNER_TEMP/r.xcresult" 2>&1 | tee "$RUNNER_TEMP/log.txt" \
             | grep -E "error:|warning:|Test Case|PAGE-TEXTS|\*\* |Executed" || true
           grep -q "\*\* TEST SUCCEEDED \*\*" "$RUNNER_TEMP/log.txt"
-      - name: Release build for a real iPhone
-        run: |
-          xcodebuild build -project StoriesOnly.xcodeproj -scheme StoriesOnly -configuration Release \
-            -destination "generic/platform=iOS" CODE_SIGNING_ALLOWED=NO | tail -3
       - name: Summary of problems
         if: failure()
         run: |
-          grep -E "error:|PAGE-TEXTS" "$RUNNER_TEMP/log.txt" | sort -u | head -9 | while read -r l; do echo "::error::$l"; done
+          grep -E "error:" "$RUNNER_TEMP/log.txt" | sort -u | head -9 | while read -r l; do echo "::error::$l"; done
       - name: Export screenshots
         if: always()
         run: xcrun xcresulttool export attachments --path "$RUNNER_TEMP/r.xcresult" --output-path "$RUNNER_TEMP/shots" || true
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: screenshots
+          name: screenshots-${{ matrix.suite }}
           path: ${{ runner.temp }}/shots
+          if-no-files-found: ignore
+  device-build:
+    name: Release build for a real iPhone
+    runs-on: macos-15
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          set -o pipefail
+          xcodebuild build -project StoriesOnly.xcodeproj -scheme StoriesOnly -configuration Release \
+            -destination "generic/platform=iOS" CODE_SIGNING_ALLOWED=NO | grep -E "error:|warning:|\*\* "
