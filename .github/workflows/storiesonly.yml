@@ -34,7 +34,7 @@ jobs:
             | grep -E "error:|warning: (inst|var|call|unu)" || true
           xcrun simctl bootstatus "$ID" -b | tail -1   # start it completely before testing
           xcodebuild test-without-building -project StoriesOnly.xcodeproj -scheme StoriesOnly -destination "id=$ID" \
-            -only-testing:${{ matrix.suite }} -resultBundlePath "$RUNNER_TEMP/r.xcresult" 2>&1 | tee "$RUNNER_TEMP/log.txt" \
+            -retry-tests-on-failure -test-iterations 2 -only-testing:${{ matrix.suite }} -resultBundlePath "$RUNNER_TEMP/r.xcresult" 2>&1 | tee "$RUNNER_TEMP/log.txt" \
             | grep -E "error:|warning:|Test Case|PAGE-TEXTS|DOM\||Testing failed|crashed|\*\* |Executed" || true
           grep -qE "\*\* TEST (EXECUTE )?SUCCEEDED \*\*" "$RUNNER_TEMP/log.txt"
       - name: Summary of problems

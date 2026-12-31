@@ -45,6 +45,19 @@ final class AppTests: XCTestCase {
         screenshot("4-debug")
     }
 
+    /// The Log in button on Instagram's real start page must work inside the app.
+    /// Stops at the empty form: nothing is typed.
+    func testLoginFormOpens() {
+        app.launchArguments = ["-preset", "storiesOnly"]
+        app.launch()
+        let login = app.webViews.buttons["Log in"].firstMatch
+        XCTAssertTrue(login.waitForExistence(timeout: 120), "No Log in button")
+        login.tap()
+        XCTAssertTrue(app.webViews.secureTextFields.firstMatch.waitForExistence(timeout: 90), "No password box")
+        print("PAGE-TEXTS: password box is shown")
+        screenshot("6-login-form")
+    }
+
     func testTimeLimitScreen() {
         // Launch arguments override saved settings for this launch only.
         app.launchArguments = ["-limitEnabled", "YES", "-limitMinutes", "<integer>0</integer>"]
