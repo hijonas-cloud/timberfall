@@ -35,10 +35,13 @@ jobs:
           xcodebuild build-for-testing -quiet -project StoriesOnly.xcodeproj -scheme StoriesOnly -destination "id=$ID" 2>&1 \
             | grep -E "error:|warning: (inst|var|call|unu)" || true
           xcrun simctl bootstatus "$ID" -b | tail -1   # start it completely before testing
-          xcodebuild test-without-building -project StoriesOnly.xcodeproj -scheme StoriesOnly -destination "id=$ID" \
-            -retry-tests-on-failure -test-iterations 2 -only-testing:${{ matrix.suite }} -resultBundlePath "$RUNNER_TEMP/r.xcresult" 2>&1 | tee "$RUNNER_TEMP/log.txt" \
-            | grep -E "error:|warning:|Test Case|PAGE-TEXTS|DOM\||Testing failed|crashed|\*\* |Executed" || true
-          grep -qE "\*\* TEST (EXECUTE )?SUCCEEDED \*\*" "$RUNNER_TEMP/log.txt"
+          run_tests() { rm -rf "$RUNNER_TEMP/r.xcresult"; xcodebuild test-without-building -project StoriesOnly.xcodeproj -scheme StoriesOnly -destination "id=$ID" \
+            -only-testing:${{ matrix.suite }} -resultBundlePath "$RUNNER_TEMP/r.xcresult" 2>&1 | tee "$RUNNER_TEMP/log.txt" \
+            | LC_ALL=C grep --line-buffered -aE "error:|warning:|Test Case|PAGE-TEXTS|DOM\||Testing failed|crash|Restarting|Terminating|skipped|\*\* |Executed" || true; }
+          run_tests
+          # The simulator itself sometimes fails to start the test program. Only then: try again.
+          if ! grep -aq "Test Case.*started" "$RUNNER_TEMP/log.txt"; then echo "Nothing started, trying again"; run_tests; fi
+          grep -aqE "\*\* TEST (EXECUTE )?SUCCEEDED \*\*" "$RUNNER_TEMP/log.txt"
       - name: Summary of problems
         if: failure()
         run: |
@@ -47,12 +50,12 @@ jobs:
           # What iOS itself wrote about the app closing.
           ID=$(xcrun simctl list devices booted -j | python3 -c "import json,sys; print([x['udid'] for v in json.load(sys.stdin)['devices'].values() for x in v][0])")
           xcrun simctl spawn "$ID" log show --last 25m --style compact --predicate \
-            '(process == "runningboardd" OR process == "SpringBoard" OR process == "ReportCrash" OR process == "tccd") AND eventMessage CONTAINS "StoriesOnly" AND (eventMessage CONTAINS[c] "terminat" OR eventMessage CONTAINS[c] "crash" OR eventMessage CONTAINS[c] "exited" OR eventMessage CONTAINS[c] "usage description")' \
+            '(process == "runningboardd" OR process == "SpringBoard" OR process == "ReportCrash" OR process == "tccd") AND eventMessage CONTAINS "com.example.StoriesOnly" AND NOT eventMessage CONTAINS "xctrunner" AND (eventMessage CONTAINS[c] "terminat" OR eventMessage CONTAINS[c] "crash" OR eventMessage CONTAINS[c] "exited" OR eventMessage CONTAINS[c] "usage description")' \
             2>/dev/null | cut -c1-500 | tail -25 | sed 's/^/CRASH| /' || true
           xcrun simctl spawn "$ID" log show --last 25m --style compact --predicate \
             'process == "StoriesOnly" AND (messageType == fault OR eventMessage CONTAINS[c] "fatal" OR eventMessage CONTAINS "NSException" OR eventMessage CONTAINS "uncaught")' \
             2>/dev/null | cut -c1-500 | tail -25 | sed 's/^/CRASH| /' || true
-          grep -E "error:" "$RUNNER_TEMP/log.txt" | sort -u | head -9 | while read -r l; do echo "::error::$l"; done
+          grep -aE "error:" "$RUNNER_TEMP/log.txt" | sort -u | head -9 | while read -r l; do echo "::error::$l"; done
       - name: Export screenshots
         if: always()
         run: xcrun xcresulttool export attachments --path "$RUNNER_TEMP/r.xcresult" --output-path "$RUNNER_TEMP/shots" || true
